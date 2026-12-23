@@ -2,7 +2,7 @@
 
 Private self-hosted publishing workspace built on [irfnrdh/blogger-publisher](https://github.com/irfnrdh/blogger-publisher) (MIT).
 
-## v1.6.0-beta.1 — Auto Blogging
+## v1.6.0-rc.1 — Auto Blogging
 
 - Batch generation (maximum 10 topics) and scheduled generation (maximum four specified daily times, one queued topic per run); defaults to reviewable drafts. The optional queue switch authorizes later publishing via a separately enabled publishing schedule. API usage incurs provider charges; no calls are made until user configures and confirms.
 - Article import/edit for existing live and draft Blogger posts, bulk draft/publish/queue controls, SEO checks and relevance-based internal links from the same blog. Descriptions are local suggestions, not a guarantee of ranking or remote Blogger meta-tag changes.
@@ -24,7 +24,7 @@ Private self-hosted publishing workspace built on [irfnrdh/blogger-publisher](ht
 ## Windows installation
 
 1. Stop the previous API server with Ctrl+C; keep the whole existing workspace and home account storage.
-2. Download the repository ZIP (requires GitHub sign-in), extract to C:\BloggerPublisherPro.
+2. Download the repository ZIP (requires GitHub sign-in), extract to C:\BloggerPublisherPro (keep the original C:\BloggerPublisher workspace).
 3. Double-click `Install-and-Start.cmd` (Node.js 24 recommended). After the first successful installation, use `Start-Dashboard.cmd`. Alternatively, run the commands below in CMD:
 
 ```cmd
@@ -41,13 +41,13 @@ Account addition must be completed in the server computer's local browser with G
 
 ## MCP & tunnel
 
-Use `http://localhost:1826/mcp` locally, or your Cloudflare Tunnel HTTPS hostname with suffix `/mcp`. Client must support stateless MCP Streamable HTTP and supply `Authorization: Bearer <your server API key>` or `X-API-Key`. This beta has not been verified against Muse. If the client requires OAuth, SSE or Cloudflare Access service-token headers, compatibility must be validated.
+Use `http://localhost:1826/mcp` locally, or your Cloudflare Tunnel HTTPS hostname with suffix `/mcp`. Client must support stateless MCP Streamable HTTP and supply `Authorization: Bearer <your server API key>` or `X-API-Key`. This release candidate has not been verified against Muse. If the client requires OAuth, SSE or Cloudflare Access service-token headers, compatibility must be validated.
 
 Before exposing the service remotely configure Cloudflare Access, HTTPS and a client authentication method. Restrict access to the server; do not publish keys or embed them in a URL. Credential configuration and Google OAuth addition are local-browser only.
 
 ## Validation and limitations
 
-Run `npm test` after dependency installation. Automated tests use fictional credentials and mocked external requests. Real Google OAuth, actual publishing, provider quota/credentials, CDN upload, pageviews and Muse/Cloudflare integration require live testing after installation. Dashboard Studio imports existing live/draft posts for editing; it does not delete remote posts or edit scheduled posts. If an insert's outcome is uncertain, the article is blocked from retries until manually reviewed in Blogger; recovery UI is not included in this beta. Analytics reports actual available pageviews and local Studio counts, not MGID income. Generation automation and publication schedules are disabled until explicitly created. Review drafts before opting into automatic queuing. Live Windows startup, watchdog, and update scripts require user-side validation. GitHub updater checks/downloads but does not silently install or replace an active version.
+Run `npm test` after dependency installation. This candidate passed 22 local automated checks, including a real local HTTP handshake with the MCP SDK. Automated tests use fictional credentials and mocked external requests. Real Google OAuth, actual publishing, provider quota/credentials, CDN upload, pageviews and Muse/Cloudflare integration require live testing after installation. Dashboard Studio imports existing live/draft posts for editing; it does not delete remote posts or edit scheduled posts. If an insert's outcome is uncertain (including a server crash during insertion), the article is blocked from automatic retry. Check Blogger, then use **Pulihkan** with the existing post ID; the server verifies the blog and exact title before binding it. If no existing post can be confirmed, the draft remains blocked: investigate before manually creating a replacement. No retry is performed by recovery. Analytics reports actual available pageviews and local Studio counts, not MGID income. Generation automation and publication schedules are disabled until explicitly created. Review drafts before opting into automatic queuing. Live Windows startup, watchdog, and update scripts require user-side validation. GitHub updater checks/downloads but does not silently install or replace an active version.
 
 ## License
 

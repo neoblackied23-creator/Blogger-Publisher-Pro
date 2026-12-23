@@ -1,3 +1,9 @@
+# v1.6.0-rc.1 — Integration candidate
+
+- Durable uncertain state before Blogger insert, preventing automatic duplicate insertion on interruption.
+- Manual recovery by verified existing Blogger post ID, account, blog and matching title.
+- Real local HTTP MCP SDK handshake and draft creation integration checks.
+
 # v1.6.0-beta.1 — Auto Blogging
 
 - Added bounded bulk and scheduled AI generation per account/blog, draft-first workflow and optional queue authorization.
