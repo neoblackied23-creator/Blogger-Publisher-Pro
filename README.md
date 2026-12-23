@@ -1,54 +1,46 @@
 # Blogger Publisher Pro
 
-Private development project for a self-hosted Blogger dashboard, built on [irfnrdh/blogger-publisher](https://github.com/irfnrdh/blogger-publisher).
+Private self-hosted publishing workspace built on [irfnrdh/blogger-publisher](https://github.com/irfnrdh/blogger-publisher) (MIT).
 
-## Current status
+## v1.5.0-beta.1 — Integrated dashboard
 
-Baseline source imported from upstream commit `9e51b9740b340c96be7aa93159d1c3532906c9f3` (v1.3.4). **v1.4.0** introduces a first web dashboard on the existing local API server. Account discovery, authorization initiation, blog refresh, and schedule overview are supported. Full Google OAuth and Windows/tunnel operation require validation with a real account.
+- Multi-account Google Blogger and blog selection.
+- Article Studio: per-blog local Markdown drafts, edit, submit to Blogger as draft, or explicitly publish; list remote posts.
+- AI Writer: Gemini, OpenAI, Anthropic, and a configurable OpenAI-compatible chat completion endpoint. Model ID and API key are supplied by admin. AI output remains an editable draft.
+- Scheduler: cron and timezone; each run publishes one **explicitly queued** article for the selected account and blog. Pause/resume included. Server must remain running; missed jobs are not backfilled.
+- Image CDN: Google Drive, ImgBB, Cloudinary, GitHub + jsDelivr; settings and manual public image upload (max 5 MB). Existing environment values take precedence. GitHub CDN requires an authorized public image repository, not this private project.
+- Analytics: local operational metrics/log and on-demand Blogger pageviews where available.
+- MCP: authenticated, stateless Streamable HTTP POST at /mcp with nine multi-account Studio tools. Use Bearer API Key or X-API-Key. Original STDIO CLI can operate with BLOGGER_ACCOUNT_ID set to the specific legacy account.
+- API and CLI compatibility preserved. No external account, CDN, AI or Blogger publishing tests have been executed with real credentials.
 
-## Start the dashboard (Windows)
+## Windows installation
 
-1. Stop the old server with Ctrl+C. Download/extract this private repository or clone it after signing in to GitHub (do not copy credentials into it).
-2. In the source directory, run `npm ci` (Node.js 24 recommended).
-3. From the existing workspace, run the new CLI, for example:
+1. Stop the previous API server with Ctrl+C; keep the whole existing workspace and home account storage.
+2. Download the repository ZIP (requires GitHub sign-in), extract to C:\BloggerPublisherPro.
+3. Run the commands below in CMD (Node.js 24 recommended):
 
 ```cmd
-cd /d C:\BloggerPublisher
-node C:\BloggerPublisherPro\bin\cli.js serve
+cd /d C:\BloggerPublisherPro
+scripts\setup-windows.cmd
+scripts\start-dashboard.cmd
 ```
 
-Open <http://localhost:1826>. Sign in with the existing key from `%USERPROFILE%\.blogger-publisher\api.key`. The app uses an expiring, HttpOnly session cookie; the API key is never persisted in browser storage. The old CLI and X-API-Key API still work.
+Use an alternative workspace via `scripts\start-dashboard.cmd "D:\MyWorkspace"`.
 
-Use **Akun & Blog** to select an account, view its cached blogs, initiate Google authorization, or refresh a selected account's blogs. Google authorization must be started on the server computer with the local browser and the registered callback `http://localhost:1826/api/accounts/_callback`. Every account has its own credential store. Existing accounts and workspace files are not replaced.
+Open http://localhost:1826. Use your **existing** API key from `%USERPROFILE%\.blogger-publisher\api.key`. Login sessions expire; secrets are not sent in dashboard configuration responses or stored in browser storage. New Studio data lives in `~/.blogger-publisher/studio`, separate from your current account files. Do not commit or share this directory.
 
-The scheduler screen is read-only in this version. AI Writer, article editor, CDN manager, and remote MCP setup are not implemented yet.
+Account addition must be completed in the server computer's local browser with Google OAuth redirect URI `http://localhost:1826/api/accounts/_callback`. Existing .env configuration is read from your chosen workspace. Legacy CLI OAuth uses port 3030 callback; no reauthorization is required for existing authorized accounts.
 
-Before exposing via Cloudflare Tunnel, use HTTPS and restrict access with Cloudflare Access. Do not expose an unauthenticated endpoint or edit existing credentials. Dashboard connect-account is local only.
+## MCP & tunnel
 
-## Tests
+Use `http://localhost:1826/mcp` locally, or your Cloudflare Tunnel HTTPS hostname with suffix `/mcp`. Client must support stateless MCP Streamable HTTP and supply `Authorization: Bearer <your server API key>` or `X-API-Key`. This beta has not been verified against Muse. If the client requires OAuth, SSE or Cloudflare Access service-token headers, compatibility must be validated.
 
-Run `npm test` for local API, dashboard login/session, multi-account data isolation, OAuth-start and logout tests with fictional credentials. No real Google account is contacted.
+Before exposing the service remotely configure Cloudflare Access, HTTPS and a client authentication method. Restrict access to the server; do not publish keys or embed them in a URL. Credential configuration and Google OAuth addition are local-browser only.
 
-## Development targets
+## Validation and limitations
 
-- v1.4.0 — Secure responsive dashboard and API status.
-- v1.4.1 — Multi-account and blog manager.
-- v1.4.2 — Article editor and publishing manager.
-- v1.4.3 — AI writer with configurable providers.
-- v1.4.4 — Scheduler and publishing progress.
-- v1.4.5 — Image CDN manager.
-- v1.4.6 — MCP/Muse integration.
-- v1.4.7 — Analytics and activity log.
-- v1.5.0 — Integration testing and stable release.
-
-## Baseline usage (upstream CLI)
-
-Run `npm ci` in a local source checkout. Run the existing CLI from the intended workspace (e.g. `C:\BloggerPublisher`) using the path to the cloned repository's `bin/cli.js`. The existing API serves on localhost:1826 when started using `serve`. Preserve existing local account configuration under `~/.blogger-publisher` and workspace `.env`.
-
-Never commit credentials, refresh tokens, API keys, or local article data. Keep the API authenticated and review tunnel access before publication.
-
-This initial import includes the CLI, engine, API, MCP, dependency files, article template and original MIT license; the upstream documentation website, image assets, Obsidian plugin, and release workflows were intentionally not imported.
+Run `npm test` after dependency installation. Automated tests use fictional credentials and mocked external requests. Real Google OAuth, actual publishing, provider quota/credentials, CDN upload, pageviews and Muse/Cloudflare integration require live testing after installation. Dashboard Studio manages its own drafts; it lists but does not edit or delete existing posts created outside Studio. If an insert's outcome is uncertain, the article is blocked from retries until manually reviewed in Blogger; recovery UI is not included in this beta. Analytics reports actual available pageviews and local Studio counts, not MGID income. No background auto-generation is enabled: AI drafts require review and intentional queuing.
 
 ## License
 
-MIT — see [LICENSE](LICENSE). Original copyright © 2026 @irfnrdh - Irfannur Diah (or respective authors).
+MIT, original copyright © 2026 @irfnrdh - Irfannur Diah (or respective authors). Baseline imported from upstream commit `9e51b9740b340c96be7aa93159d1c3532906c9f3`. See [LICENSE](LICENSE).

@@ -1,3 +1,14 @@
+# v1.5.0-beta.1 — Studio integration
+
+- Added article editor, per-account drafts and publication controls.
+- Added AI Writer provider settings, generation, manual review.
+- Added timezone-aware publishing queues and persistent schedules.
+- Added CDN settings, safe image upload, dashboard analytics and activity log.
+- Added authenticated stateless Streamable HTTP MCP tools.
+- Added Windows setup and start scripts; retained legacy workspace and API.
+- Fixed missing CLI credential setter/getter and CDN config readers.
+- 14 automated checks with mocked external services; live Windows, Google and Muse testing pending.
+
 # v1.4.0 — Blogger Publisher Pro dashboard
 
 - New dashboard on port 1826: status, multi-account and cached blog list, account filter, search, schedule overview.
