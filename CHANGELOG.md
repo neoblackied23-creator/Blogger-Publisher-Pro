@@ -1,3 +1,11 @@
+# v1.4.0 — Blogger Publisher Pro dashboard
+
+- New dashboard on port 1826: status, multi-account and cached blog list, account filter, search, schedule overview.
+- Login with existing server key; HttpOnly session cookie with expiry, logout, key rotation invalidation, attempt limit.
+- Local Google account authorization initiation, per-account blog refresh. OAuth state is random, expires, and is single-use.
+- Fixed missing fs import in interactive workspace scaffolding. Tightened local CORS and OAuth callback authentication exception.
+- Preserved existing CLI, workspace and account store. No AI writer, editor, schedule editing or remote MCP in this release.
+
 # Changelog
 
 All notable changes to this project will be documented in this file.

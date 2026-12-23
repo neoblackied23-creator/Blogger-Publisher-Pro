@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="id">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Blogger Publisher Pro</title><link rel="stylesheet" href="/dashboard/assets/style.css"><script src="/dashboard/assets/app.js" defer></script></head>
+<body>
+<section id="login" class="login-screen">
+  <div class="login-brand"><div class="brand-mark">B</div><h1>Blogger Publisher Pro</h1><p>Kelola seluruh akun dan blog Anda dalam satu workspace.</p></div>
+  <form id="login-form" class="login-card">
+    <div class="eyebrow">ADMIN WORKSPACE</div><h2>Selamat datang</h2><p>Masuk dengan API Key Blogger Publisher yang sudah tersedia di komputer server.</p>
+    <label for="key">API Key</label><input id="key" type="password" required autocomplete="off" placeholder="bp_••••••••••••••••">
+    <button type="submit" id="login-button">Masuk ke dashboard <span>→</span></button>
+    <p class="form-message" id="login-message" role="alert"></p><p class="hint">Lokasi key: <code>~/.blogger-publisher/api.key</code></p>
+  </form>
+</section>
+<div id="workspace" class="shell" hidden>
+  <aside class="sidebar">
+    <div class="brand"><div class="brand-mark">B</div><div><strong>Blogger Publisher</strong><small>PRO WORKSPACE</small></div></div>
+    <nav aria-label="Menu workspace">
+      <div class="nav-label">WORKSPACE</div>
+      <button class="nav active" data-view="overview"><span>▦</span> Ringkasan</button>
+      <button class="nav" data-view="blogs"><span>◎</span> Akun & Blog</button>
+      <button class="nav" data-view="schedules"><span>▤</span> Jadwal posting</button>
+      <div class="nav-label">PENGATURAN</div>
+      <button class="nav" data-view="settings"><span>⚙</span> Server & Integrasi</button>
+    </nav>
+    <div class="sidebar-bottom"><div class="version">Blogger Publisher <span id="version">—</span></div><button id="logout" class="nav"><span>↪</span> Keluar</button></div>
+  </aside>
+  <main class="main">
+    <header class="topbar"><div class="breadcrumb">Workspace / <span id="crumb">Ringkasan</span></div><div class="top-right"><span class="status"><i id="status-dot"></i><span id="status-text">Memeriksa</span></span><button id="refresh" class="secondary">↻ Muat ulang</button></div></header>
+    <div class="content">
+      <div class="heading"><div><h1 id="view-title">Ringkasan</h1><p id="view-description">Pantau akun, blog, dan jadwal yang tersimpan.</p></div><span class="version-tag" id="updated">Belum dimuat</span></div>
+      <p id="notice" role="alert" class="notice" hidden></p>
+      <section id="view-overview" class="view">
+        <div class="stats"><div class="stat"><span>Akun Google</span><strong id="account-count">—</strong><small id="auth-count">—</small></div><div class="stat"><span>Total blog</span><strong id="blog-count">—</strong><small>Blog tersimpan di semua akun</small></div><div class="stat"><span>Jadwal posting</span><strong id="schedule-count">—</strong><small>Jadwal terdaftar</small></div></div>
+        <div class="dashboard-grid"><article class="panel"><div class="panel-head"><div><h2>Akun Blogger</h2><p>Akun dengan status otorisasi Google.</p></div><button class="link-button" data-open="blogs">Lihat semua →</button></div><div id="account-preview" class="accounts"></div></article>
+        <article class="panel"><div class="panel-head"><div><h2>Kondisi server</h2><p>Data real-time dari aplikasi lokal.</p></div></div><dl class="server-detail"><div><dt>API Server</dt><dd id="server-status">—</dd></div><div><dt>Port</dt><dd id="server-port">—</dd></div><div><dt>Uptime</dt><dd id="server-uptime">—</dd></div><div><dt>Login admin</dt><dd>API Key + sesi</dd></div></dl></article></div>
+      </section>
+      <section id="view-blogs" class="view" hidden>
+        <div class="panel"><div class="panel-head"><div><h2>Akun terdaftar</h2><p>Pilih akun untuk melihat blog terkait.</p></div><button class="secondary" id="refresh-blogs">Sinkronkan blog</button></div><form id="connect-form" class="connection"><div><label for="account-id">Hubungkan akun Google</label><input id="account-id" required pattern="[A-Za-z0-9_-]+" maxlength="64" placeholder="misal: blog-mgid"></div><button type="submit" class="primary">+ Hubungkan akun</button><p id="connect-message" role="status" class="hint"></p></form><div id="oauth-link" hidden></div><div class="filter"><label for="account-filter">Akun Google</label><select id="account-filter"></select><label for="blog-search">Cari blog</label><input id="blog-search" type="search" placeholder="Nama atau URL blog"></div><div id="account-list" class="accounts"></div></div>
+        <div class="panel"><div class="panel-head"><div><h2>Daftar blog</h2><p id="blog-result-count"></p></div></div><div class="table-wrap"><table><thead><tr><th>Nama blog</th><th>Akun</th><th>Blog ID</th><th>Alamat</th></tr></thead><tbody id="blogs-body"></tbody></table></div></div>
+      </section>
+      <section id="view-schedules" class="view" hidden><div class="panel"><div class="panel-head"><div><h2>Jadwal tersimpan</h2><p>Jadwal yang dibuat melalui API atau konfigurasi lama. Pengeditan menyusul.</p></div></div><div class="table-wrap"><table><thead><tr><th>Jadwal</th><th>Akun</th><th>Blog</th><th>Cron</th></tr></thead><tbody id="schedules-body"></tbody></table></div></div></section>
+      <section id="view-settings" class="view" hidden><article class="panel"><div class="panel-head"><div><h2>Koneksi & integrasi</h2><p>Informasi konfigurasi server yang tersedia.</p></div></div><dl class="server-detail"><div><dt>Dashboard</dt><dd id="dashboard-url">—</dd></div><div><dt>API status</dt><dd><code>/api/status</code></dd></div><div><dt>API account</dt><dd><code>/api/accounts</code></dd></div><div><dt>MCP</dt><dd>CLI tersedia; koneksi Muse belum diuji</dd></div><div><dt>CDN / AI Writer</dt><dd>Pengaturan dashboard menyusul</dd></div></dl><p class="hint">Akses remote memerlukan HTTPS. Jangan membagikan API key; gunakan Cloudflare Access sebelum membuka server ke publik.</p></article></section>
+    </div>
+  </main>
+</div>
+</body></html>
