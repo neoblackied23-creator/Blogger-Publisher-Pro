@@ -17,7 +17,7 @@ Private self-hosted publishing workspace built on [irfnrdh/blogger-publisher](ht
 
 1. Stop the previous API server with Ctrl+C; keep the whole existing workspace and home account storage.
 2. Download the repository ZIP (requires GitHub sign-in), extract to C:\BloggerPublisherPro.
-3. Run the commands below in CMD (Node.js 24 recommended):
+3. Double-click `Install-and-Start.cmd` (Node.js 24 recommended). After the first successful installation, use `Start-Dashboard.cmd`. Alternatively, run the commands below in CMD:
 
 ```cmd
 cd /d C:\BloggerPublisherPro
