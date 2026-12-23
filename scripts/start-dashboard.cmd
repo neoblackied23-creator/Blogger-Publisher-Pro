@@ -8,5 +8,5 @@ if not exist "%SOURCE%\node_modules\express\" (echo Jalankan setup-windows.cmd t
 cd /d "%WORKSPACE%"
 echo Dashboard: http://localhost:1826
 echo Gunakan API Key lama dari %%USERPROFILE%%\.blogger-publisher\api.key.
-node "%SOURCE%\bin\serve.js"
+node "%SOURCE%\bin\supervise.js"
 exit /b %errorlevel%

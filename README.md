@@ -2,7 +2,15 @@
 
 Private self-hosted publishing workspace built on [irfnrdh/blogger-publisher](https://github.com/irfnrdh/blogger-publisher) (MIT).
 
-## v1.5.0-beta.1 — Integrated dashboard
+## v1.6.0-beta.1 — Auto Blogging
+
+- Batch generation (maximum 10 topics) and scheduled generation (maximum four specified daily times, one queued topic per run); defaults to reviewable drafts. The optional queue switch authorizes later publishing via a separately enabled publishing schedule. API usage incurs provider charges; no calls are made until user configures and confirms.
+- Article import/edit for existing live and draft Blogger posts, bulk draft/publish/queue controls, SEO checks and relevance-based internal links from the same blog. Descriptions are local suggestions, not a guarantee of ranking or remote Blogger meta-tag changes.
+- Optional OpenAI GPT Image generation + chosen CDN upload, one image per article. Provider key and quota required. If generation/upload fails, the article stays a draft.
+- Backup export/import without credentials; restore as new drafts (duplicates skipped), optional paused schedule definitions. Never shares account tokens.
+- Windows watchdog restarts crashes with a bounded retry count. Enable/Disable-AutoStart.cmd controls a per-user Startup shortcut (starts at login, not before login). Check-Update.cmd and Update-From-GitHub.cmd check/download the authorized private repository with GitHub CLI; new version is downloaded side-by-side and requires manual launch.
+
+### Base dashboard
 
 - Multi-account Google Blogger and blog selection.
 - Article Studio: per-blog local Markdown drafts, edit, submit to Blogger as draft, or explicitly publish; list remote posts.
@@ -10,7 +18,7 @@ Private self-hosted publishing workspace built on [irfnrdh/blogger-publisher](ht
 - Scheduler: cron and timezone; each run publishes one **explicitly queued** article for the selected account and blog. Pause/resume included. Server must remain running; missed jobs are not backfilled.
 - Image CDN: Google Drive, ImgBB, Cloudinary, GitHub + jsDelivr; settings and manual public image upload (max 5 MB). Existing environment values take precedence. GitHub CDN requires an authorized public image repository, not this private project.
 - Analytics: local operational metrics/log and on-demand Blogger pageviews where available.
-- MCP: authenticated, stateless Streamable HTTP POST at /mcp with nine multi-account Studio tools. Use Bearer API Key or X-API-Key. Original STDIO CLI can operate with BLOGGER_ACCOUNT_ID set to the specific legacy account.
+- MCP: authenticated, stateless Streamable HTTP POST at /mcp with twelve multi-account Studio tools. Use Bearer API Key or X-API-Key. Original STDIO CLI can operate with BLOGGER_ACCOUNT_ID set to the specific legacy account.
 - API and CLI compatibility preserved. No external account, CDN, AI or Blogger publishing tests have been executed with real credentials.
 
 ## Windows installation
@@ -39,7 +47,7 @@ Before exposing the service remotely configure Cloudflare Access, HTTPS and a cl
 
 ## Validation and limitations
 
-Run `npm test` after dependency installation. Automated tests use fictional credentials and mocked external requests. Real Google OAuth, actual publishing, provider quota/credentials, CDN upload, pageviews and Muse/Cloudflare integration require live testing after installation. Dashboard Studio manages its own drafts; it lists but does not edit or delete existing posts created outside Studio. If an insert's outcome is uncertain, the article is blocked from retries until manually reviewed in Blogger; recovery UI is not included in this beta. Analytics reports actual available pageviews and local Studio counts, not MGID income. No background auto-generation is enabled: AI drafts require review and intentional queuing.
+Run `npm test` after dependency installation. Automated tests use fictional credentials and mocked external requests. Real Google OAuth, actual publishing, provider quota/credentials, CDN upload, pageviews and Muse/Cloudflare integration require live testing after installation. Dashboard Studio imports existing live/draft posts for editing; it does not delete remote posts or edit scheduled posts. If an insert's outcome is uncertain, the article is blocked from retries until manually reviewed in Blogger; recovery UI is not included in this beta. Analytics reports actual available pageviews and local Studio counts, not MGID income. Generation automation and publication schedules are disabled until explicitly created. Review drafts before opting into automatic queuing. Live Windows startup, watchdog, and update scripts require user-side validation. GitHub updater checks/downloads but does not silently install or replace an active version.
 
 ## License
 

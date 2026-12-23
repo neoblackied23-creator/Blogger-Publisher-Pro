@@ -1,3 +1,12 @@
+# v1.6.0-beta.1 — Auto Blogging
+
+- Added bounded bulk and scheduled AI generation per account/blog, draft-first workflow and optional queue authorization.
+- SEO checks, same-blog internal link suggestions, existing live/draft import/edit, bulk publication and HTML sanitization.
+- Optional OpenAI image generation with selected CDN; handles image failure by leaving article as draft.
+- Non-secret backup export and duplicate-safe draft restore with optional paused schedules.
+- Windows startup shortcut, bounded crash supervisor, GitHub check and side-by-side update download.
+- Expanded MCP tools; live Muse and provider integrations not tested.
+
 # v1.5.0-beta.1 — Studio integration
 
 - Added article editor, per-account drafts and publication controls.
