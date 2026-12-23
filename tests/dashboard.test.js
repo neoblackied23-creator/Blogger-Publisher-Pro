@@ -34,7 +34,7 @@ test('session TTL, remember, logout, and credential rotation',()=>{
 });
 test('dashboard HTML and static assets load with CSP',async()=>{
   const r=await fetch(base);assert.equal(r.status,200);const html=await r.text();assert.match(html,/Blogger Publisher Pro/);assert.match(html,/data-view="social"/);assert.match(r.headers.get('content-security-policy'),/frame-ancestors 'none'/);
-  for(const asset of ['app.js','style.css','social.js','native-social.js','facebook-personal.js'])assert.equal((await fetch(base+'/dashboard/assets/'+asset)).status,200);
+  for(const asset of ['app.js','style.css','social.js','native-social.js','facebook-personal.js','native-publish.js','repurpose.js'])assert.equal((await fetch(base+'/dashboard/assets/'+asset)).status,200);
 });
 test('existing API is still protected and functional',async()=>{
   assert.equal((await fetch(base+'/api/status')).status,200);assert.equal((await fetch(base+'/api/accounts')).status,401);
@@ -46,6 +46,9 @@ test('dashboard rejects unauthenticated and cross-origin requests',async()=>{
   assert.equal((await fetch(base+'/dashboard/api/overview')).status,401);
   assert.equal((await fetch(base+'/dashboard/api/studio/social')).status,401);
   assert.equal((await post('/dashboard/api/studio/social/dispatch',{})).status,401);
+  assert.equal((await fetch(base+'/dashboard/api/studio/repurpose?articleId=demo')).status,401);
+  assert.equal((await post('/dashboard/api/studio/repurpose/generate',{})).status,401);
+  assert.equal((await post('/dashboard/api/studio/repurpose/save',{})).status,401);
   assert.equal((await fetch(base+'/dashboard/api/native-social')).status,401);
   assert.equal((await post('/dashboard/api/native-social/google/connect',{})).status,401);
   assert.equal((await fetch(base+'/dashboard/oauth/google/callback?state=bad&code=fake')).status,403);
@@ -63,6 +66,17 @@ test('login uses HttpOnly strict cookie; overview isolates accounts and redacts 
   assert.equal(data.accounts.length,2);assert.deepEqual(data.accounts.map(x=>[x.accountId,x.blogs[0].blogId]),[['first','123'],['second','456']]);assert.equal(data.schedules.length,1);assert.equal(data.version,require('../package.json').version);assert.doesNotMatch(raw,/fixture-first|fixture-second|private\/path|refresh_token/);
   assert.equal((await fetch(base+'/api/accounts',{headers:{Cookie:cookie}})).status,401);
   assert.equal((await fetch(base+'/dashboard/api/studio/social',{headers:{Cookie:cookie}})).status,200);
+});
+test('authenticated repurpose HTTP workflow saves only local drafts',async()=>{
+ const s=require('../lib/dashboard/studio');
+ s.write('articles',[{id:'demo',accountId:'first',blogId:'123',title:'Demo',description:'Article fixture',remoteStatus:'published',remoteUrl:'https://example.test/demo'}]);
+ const headers={Cookie:cookie};
+ const res=await post('/dashboard/api/studio/repurpose/generate',{articleId:'demo',hashtags:['Blog']},headers);assert.equal(res.status,200);
+ const r=await res.json();assert.equal(r.variants.length,13);
+ assert.equal((await post('/dashboard/api/studio/repurpose/save',{articleId:'demo',variants:r.variants},{...headers,Origin:'https://evil.example'})).status,403);
+ assert.equal((await post('/dashboard/api/studio/repurpose/save',{articleId:'demo',variants:r.variants},headers)).status,200);
+ const saved=await fetch(base+'/dashboard/api/studio/repurpose?articleId=demo',{headers});assert.equal(saved.status,200);assert.equal((await saved.json()).draft.variants.length,13);
+ assert.deepEqual(s.read('native-publications',[]),[]);assert.deepEqual(s.read('social-dispatch',[]),[]);
 });
 test('account connect starts OAuth with distinct random state, local callback, no real Google call',async()=>{
   const headers={Cookie:cookie};const r1=await post('/dashboard/api/accounts/newone/connect',{},headers);assert.equal(r1.status,200);const a=new URL((await r1.json()).authUrl);

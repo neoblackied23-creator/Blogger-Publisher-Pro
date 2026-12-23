@@ -2,6 +2,13 @@
 
 Private self-hosted publishing workspace built on [irfnrdh/blogger-publisher](https://github.com/irfnrdh/blogger-publisher) (MIT).
 
+## v1.6.0-rc.8 — Content Repurposing
+
+- In Social Publisher, select a published Blogger article and generate editable local templates for Facebook Page/Personal, Instagram, Threads, X, LinkedIn/Page, Bluesky, Mastodon, Telegram, YouTube Community, TikTok and Pinterest. Content uses the existing article title, description or body excerpt and original URL. No AI request, translation or additional API credits are used; the language selector controls CTA language only.
+- Choose style, CTA, up to 8 hashtags (a smaller subset for short platforms) and optional public HTTPS image URL. A Markdown image in the article can be suggested. The app never downloads or generates an image here. Character limits are conservative local budgets, not a guarantee of provider validation.
+- Save reviewed variants as local drafts (one per article). Reselect the article in the native/Postiz publisher or personal sharing form to load saved captions. Instagram can reuse its saved image URL; other dispatch paths remain text/link only. YouTube Community, TikTok and Pinterest are draft/copy only, not native publishing integrations.
+- Drafts are independently persisted in the Studio directory, URL-bound, and not sent automatically or included in current backup export. Native permissions, scheduling and manual posting constraints from RC7 remain. Live provider testing is pending.
+
 ## v1.6.0-rc.7 — Native Social Publishing
 
 - In Social Publisher, opt in to publication permission when connecting Meta (pages_manage_posts, instagram_content_publish) or Threads (threads_content_publish). Existing read-only connections remain read-only until reauthorized. The provider may require app review, appropriate roles and permissions. Meta checks granted scopes and CREATE_CONTENT page task; Threads requests publishing scope and the provider enforces it at publish time.

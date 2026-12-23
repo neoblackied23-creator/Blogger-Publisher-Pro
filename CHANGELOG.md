@@ -1,3 +1,9 @@
+## 1.6.0-rc.8 — Content Repurposing
+
+- Local editable per-platform captions, CTA presets, custom hashtags, optional image URL suggestions and character budgets.
+- Persistent article-bound drafts, reusable in native, Postiz and assisted manual workflows; manual-only caption variants for unsupported destinations.
+- No external AI usage or automatic publication.
+
 ## 1.6.0-rc.7 — Native Social Publishing
 
 - Opt-in publishing OAuth for Facebook Pages, linked Instagram professional accounts and Threads.
