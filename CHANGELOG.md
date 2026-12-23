@@ -1,3 +1,9 @@
+# v1.6.0-rc.2 — Admin login
+
+- Replaced dashboard API key login with local username/password, salted scrypt hashes and cookie sessions.
+- Interactive first-run admin setup and local reset; settings credential change invalidates sessions.
+- Optional Remember Me for 30 days while server remains running; API/MCP key and Blogger data unchanged.
+
 # v1.6.0-rc.1 — Integration candidate
 
 - Durable uncertain state before Blogger insert, preventing automatic duplicate insertion on interruption.

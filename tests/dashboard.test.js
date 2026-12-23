@@ -12,6 +12,8 @@ process.env.CLIENT_SECRET = 'fixture-secret';
 const { createApiServer } = require('../lib/api/server');
 const { createSessions } = require('../lib/dashboard/session');
 const cfg = require('../lib/multiconfig');
+const admin=require('../lib/dashboard/admin');
+const credentials={username:'admin-test',password:'fixture-pass-12345'};
 let server, base, key, cookie;
 before(async () => {
   key=cfg.getOrCreateApiKey();
@@ -26,9 +28,9 @@ before(async () => {
 });
 after(async()=>{if(server)await new Promise(resolve=>server.close(resolve));fs.rmSync(tmp,{recursive:true,force:true});});
 async function post(route,body,headers={}){return fetch(base+route,{method:'POST',headers:{'Content-Type':'application/json',...headers},body:JSON.stringify(body)});}
-test('session TTL, logout, invalidation on API key rotation',()=>{
-  let time=0;let secret='correct';const s=createSessions({getKey:()=>secret,now:()=>time,ttl:10});
-  assert.equal(s.login('bad'),null);const token=s.login(secret);assert.ok(s.valid(token));time=11;assert.equal(s.valid(token),false);const token2=s.login(secret);secret='new';assert.equal(s.valid(token2),false);const token3=s.login(secret);s.logout(token3);assert.equal(s.valid(token3),false);
+test('session TTL, remember, logout, and credential rotation',()=>{
+ let time=0, revision='initial';const s=createSessions({getRevision:()=>revision,now:()=>time,ttl:10,rememberTtl:100});
+ const normal=s.issue(),remember=s.issue(true);assert.equal(normal.maxAge,10);assert.equal(remember.maxAge,100);time=11;assert.equal(s.valid(normal.token),false);assert.equal(s.valid(remember.token),true);revision='new';assert.equal(s.valid(remember.token),false);const third=s.issue();s.logout(third.token);assert.equal(s.valid(third.token),false);
 });
 test('dashboard HTML and static assets load with CSP',async()=>{
   const r=await fetch(base);assert.equal(r.status,200);assert.match(await r.text(),/Blogger Publisher Pro/);assert.match(r.headers.get('content-security-policy'),/frame-ancestors 'none'/);
@@ -42,15 +44,18 @@ test('existing API is still protected and functional',async()=>{
 });
 test('dashboard rejects unauthenticated and cross-origin requests',async()=>{
   assert.equal((await fetch(base+'/dashboard/api/overview')).status,401);
-  assert.equal((await post('/dashboard/api/login',{key:'wrong'})).status,401);
-  assert.equal((await post('/dashboard/api/login',{key},{Origin:'https://evil.example'})).status,403);
+  assert.equal((await post('/dashboard/api/login',{key})).status,409);
+  admin.setAdmin(credentials.username,credentials.password);
+  assert.equal((await post('/dashboard/api/login',{key})).status,401);
+  assert.equal((await post('/dashboard/api/login',{...credentials,password:'incorrect-password'})).status,401);
+  assert.equal((await post('/dashboard/api/login',credentials,{Origin:'https://evil.example'})).status,403);
   assert.equal((await post('/dashboard/api/accounts/first/connect',{})).status,401);
 });
 test('login uses HttpOnly strict cookie; overview isolates accounts and redacts tokens',async()=>{
-  const login=await post('/dashboard/api/login',{key});
+  const login=await post('/dashboard/api/login',credentials);
   assert.equal(login.status,200);const full=login.headers.get('set-cookie');assert.match(full,/HttpOnly/);assert.match(full,/SameSite=Strict/);assert.match(full,/Path=\/dashboard/);cookie=full.split(';')[0];
   const r=await fetch(base+'/dashboard/api/overview',{headers:{Cookie:cookie}});assert.equal(r.status,200);const raw=await r.text();const data=JSON.parse(raw);
-  assert.equal(data.accounts.length,2);assert.deepEqual(data.accounts.map(x=>[x.accountId,x.blogs[0].blogId]),[['first','123'],['second','456']]);assert.equal(data.schedules.length,1);assert.equal(data.version,'1.6.0-rc.1');assert.doesNotMatch(raw,/fixture-first|fixture-second|private\/path|refresh_token/);
+  assert.equal(data.accounts.length,2);assert.deepEqual(data.accounts.map(x=>[x.accountId,x.blogs[0].blogId]),[['first','123'],['second','456']]);assert.equal(data.schedules.length,1);assert.equal(data.version,'1.6.0-rc.2');assert.doesNotMatch(raw,/fixture-first|fixture-second|private\/path|refresh_token/);
   assert.equal((await fetch(base+'/api/accounts',{headers:{Cookie:cookie}})).status,401);
 });
 test('account connect starts OAuth with distinct random state, local callback, no real Google call',async()=>{
@@ -62,4 +67,16 @@ test('account connect starts OAuth with distinct random state, local callback, n
 });
 test('logout revokes session',async()=>{
   assert.equal((await post('/dashboard/api/logout',{},{Cookie:cookie})).status,200);assert.equal((await fetch(base+'/dashboard/api/overview',{headers:{Cookie:cookie}})).status,401);
+});
+
+test('admin change requires old password, invalidates every session and preserves API key',async()=>{
+ const login=await post('/dashboard/api/login',{...credentials,remember:true});assert.equal(login.status,200);
+ assert.match(login.headers.get('set-cookie'),/Max-Age=2592000/);const c=login.headers.get('set-cookie').split(';')[0];
+ assert.equal((await post('/dashboard/api/admin',{username:'renamed',currentPassword:'incorrect-password',newPassword:'new-fixture-pass-123'},{Cookie:c})).status,401);
+ const updated=await post('/dashboard/api/admin',{username:'renamed',currentPassword:credentials.password,newPassword:'new-fixture-pass-123'},{Cookie:c});assert.equal(updated.status,200);
+ assert.equal((await fetch(base+'/dashboard/api/overview',{headers:{Cookie:c}})).status,401);
+ assert.equal((await post('/dashboard/api/login',credentials)).status,401);
+ assert.equal((await post('/dashboard/api/login',{username:'renamed',password:'new-fixture-pass-123'})).status,200);
+ assert.equal(cfg.getOrCreateApiKey(),key);assert.equal(cfg.listAccounts().length,4);
+ const raw=fs.readFileSync(path.join(cfg.BASE_DIR,'dashboard-admin.json'),'utf8');assert.doesNotMatch(raw,/new-fixture-pass-123|fixture-pass-12345/);
 });

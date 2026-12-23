@@ -2,7 +2,7 @@
 
 Private self-hosted publishing workspace built on [irfnrdh/blogger-publisher](https://github.com/irfnrdh/blogger-publisher) (MIT).
 
-## v1.6.0-rc.1 — Auto Blogging
+## v1.6.0-rc.2 — Auto Blogging
 
 - Batch generation (maximum 10 topics) and scheduled generation (maximum four specified daily times, one queued topic per run); defaults to reviewable drafts. The optional queue switch authorizes later publishing via a separately enabled publishing schedule. API usage incurs provider charges; no calls are made until user configures and confirms.
 - Article import/edit for existing live and draft Blogger posts, bulk draft/publish/queue controls, SEO checks and relevance-based internal links from the same blog. Descriptions are local suggestions, not a guarantee of ranking or remote Blogger meta-tag changes.
@@ -21,6 +21,10 @@ Private self-hosted publishing workspace built on [irfnrdh/blogger-publisher](ht
 - MCP: authenticated, stateless Streamable HTTP POST at /mcp with twelve multi-account Studio tools. Use Bearer API Key or X-API-Key. Original STDIO CLI can operate with BLOGGER_ACCOUNT_ID set to the specific legacy account.
 - API and CLI compatibility preserved. No external account, CDN, AI or Blogger publishing tests have been executed with real credentials.
 
+## Upgrade RC1 to RC2
+
+Stop the old server, back up the application folder, and extract the RC2 patch into the RC1 application directory (for example `C:\BloggerPublisherPro`), replacing matching files. Run `Start-Dashboard.cmd` to create the admin and launch. No dependency changes; no workspace or home account files are overwritten.
+
 ## Windows installation
 
 1. Stop the previous API server with Ctrl+C; keep the whole existing workspace and home account storage.
@@ -35,7 +39,7 @@ scripts\start-dashboard.cmd
 
 Use an alternative workspace via `scripts\start-dashboard.cmd "D:\MyWorkspace"`.
 
-Open http://localhost:1826. Use your **existing** API key from `%USERPROFILE%\.blogger-publisher\api.key`. Login sessions expire; secrets are not sent in dashboard configuration responses or stored in browser storage. New Studio data lives in `~/.blogger-publisher/studio`, separate from your current account files. Do not commit or share this directory.
+On first launch the Windows launcher prompts for a local admin username and password (12–128 characters, hidden input). Open http://localhost:1826 and sign in with those credentials. Change credentials in Server & Integrasi, or run `Reset-Admin.cmd` locally to reset them. Passwords are salted and hashed with scrypt, stored separately in `%USERPROFILE%\.blogger-publisher\dashboard-admin.json`. All sessions are invalidated after changing credentials. Remember Me uses a persistent cookie for up to 30 days; server restart clears sessions. The existing API key is unchanged and used only for API/MCP access. New Studio data lives in `~/.blogger-publisher/studio`, separate from your current account files. Do not commit or share this directory.
 
 Account addition must be completed in the server computer's local browser with Google OAuth redirect URI `http://localhost:1826/api/accounts/_callback`. Existing .env configuration is read from your chosen workspace. Legacy CLI OAuth uses port 3030 callback; no reauthorization is required for existing authorized accounts.
 
@@ -47,7 +51,7 @@ Before exposing the service remotely configure Cloudflare Access, HTTPS and a cl
 
 ## Validation and limitations
 
-Run `npm test` after dependency installation. This candidate passed 22 local automated checks, including a real local HTTP handshake with the MCP SDK. Automated tests use fictional credentials and mocked external requests. Real Google OAuth, actual publishing, provider quota/credentials, CDN upload, pageviews and Muse/Cloudflare integration require live testing after installation. Dashboard Studio imports existing live/draft posts for editing; it does not delete remote posts or edit scheduled posts. If an insert's outcome is uncertain (including a server crash during insertion), the article is blocked from automatic retry. Check Blogger, then use **Pulihkan** with the existing post ID; the server verifies the blog and exact title before binding it. If no existing post can be confirmed, the draft remains blocked: investigate before manually creating a replacement. No retry is performed by recovery. Analytics reports actual available pageviews and local Studio counts, not MGID income. Generation automation and publication schedules are disabled until explicitly created. Review drafts before opting into automatic queuing. Live Windows startup, watchdog, and update scripts require user-side validation. GitHub updater checks/downloads but does not silently install or replace an active version.
+Run `npm test` after dependency installation. This candidate passed 23 local automated checks, including a real local HTTP handshake with the MCP SDK. Automated tests use fictional credentials and mocked external requests. Real Google OAuth, actual publishing, provider quota/credentials, CDN upload, pageviews and Muse/Cloudflare integration require live testing after installation. Dashboard Studio imports existing live/draft posts for editing; it does not delete remote posts or edit scheduled posts. If an insert's outcome is uncertain (including a server crash during insertion), the article is blocked from automatic retry. Check Blogger, then use **Pulihkan** with the existing post ID; the server verifies the blog and exact title before binding it. If no existing post can be confirmed, the draft remains blocked: investigate before manually creating a replacement. No retry is performed by recovery. Analytics reports actual available pageviews and local Studio counts, not MGID income. Generation automation and publication schedules are disabled until explicitly created. Review drafts before opting into automatic queuing. Live Windows startup, watchdog, and update scripts require user-side validation. GitHub updater checks/downloads but does not silently install or replace an active version.
 
 ## License
 
