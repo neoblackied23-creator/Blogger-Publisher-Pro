@@ -33,8 +33,8 @@ test('session TTL, remember, logout, and credential rotation',()=>{
  const normal=s.issue(),remember=s.issue(true);assert.equal(normal.maxAge,10);assert.equal(remember.maxAge,100);time=11;assert.equal(s.valid(normal.token),false);assert.equal(s.valid(remember.token),true);revision='new';assert.equal(s.valid(remember.token),false);const third=s.issue();s.logout(third.token);assert.equal(s.valid(third.token),false);
 });
 test('dashboard HTML and static assets load with CSP',async()=>{
-  const r=await fetch(base);assert.equal(r.status,200);assert.match(await r.text(),/Blogger Publisher Pro/);assert.match(r.headers.get('content-security-policy'),/frame-ancestors 'none'/);
-  for(const asset of ['app.js','style.css'])assert.equal((await fetch(base+'/dashboard/assets/'+asset)).status,200);
+  const r=await fetch(base);assert.equal(r.status,200);const html=await r.text();assert.match(html,/Blogger Publisher Pro/);assert.match(html,/data-view="social"/);assert.match(r.headers.get('content-security-policy'),/frame-ancestors 'none'/);
+  for(const asset of ['app.js','style.css','social.js'])assert.equal((await fetch(base+'/dashboard/assets/'+asset)).status,200);
 });
 test('existing API is still protected and functional',async()=>{
   assert.equal((await fetch(base+'/api/status')).status,200);assert.equal((await fetch(base+'/api/accounts')).status,401);
@@ -44,6 +44,8 @@ test('existing API is still protected and functional',async()=>{
 });
 test('dashboard rejects unauthenticated and cross-origin requests',async()=>{
   assert.equal((await fetch(base+'/dashboard/api/overview')).status,401);
+  assert.equal((await fetch(base+'/dashboard/api/studio/social')).status,401);
+  assert.equal((await post('/dashboard/api/studio/social/dispatch',{})).status,401);
   assert.equal((await post('/dashboard/api/login',{key})).status,409);
   admin.setAdmin(credentials.username,credentials.password);
   assert.equal((await post('/dashboard/api/login',{key})).status,401);
@@ -55,8 +57,9 @@ test('login uses HttpOnly strict cookie; overview isolates accounts and redacts 
   const login=await post('/dashboard/api/login',credentials);
   assert.equal(login.status,200);const full=login.headers.get('set-cookie');assert.match(full,/HttpOnly/);assert.match(full,/SameSite=Strict/);assert.match(full,/Path=\/dashboard/);cookie=full.split(';')[0];
   const r=await fetch(base+'/dashboard/api/overview',{headers:{Cookie:cookie}});assert.equal(r.status,200);const raw=await r.text();const data=JSON.parse(raw);
-  assert.equal(data.accounts.length,2);assert.deepEqual(data.accounts.map(x=>[x.accountId,x.blogs[0].blogId]),[['first','123'],['second','456']]);assert.equal(data.schedules.length,1);assert.equal(data.version,'1.6.0-rc.3');assert.doesNotMatch(raw,/fixture-first|fixture-second|private\/path|refresh_token/);
+  assert.equal(data.accounts.length,2);assert.deepEqual(data.accounts.map(x=>[x.accountId,x.blogs[0].blogId]),[['first','123'],['second','456']]);assert.equal(data.schedules.length,1);assert.equal(data.version,require('../package.json').version);assert.doesNotMatch(raw,/fixture-first|fixture-second|private\/path|refresh_token/);
   assert.equal((await fetch(base+'/api/accounts',{headers:{Cookie:cookie}})).status,401);
+  assert.equal((await fetch(base+'/dashboard/api/studio/social',{headers:{Cookie:cookie}})).status,200);
 });
 test('account connect starts OAuth with distinct random state, local callback, no real Google call',async()=>{
   const headers={Cookie:cookie};const r1=await post('/dashboard/api/accounts/newone/connect',{},headers);assert.equal(r1.status,200);const a=new URL((await r1.json()).authUrl);

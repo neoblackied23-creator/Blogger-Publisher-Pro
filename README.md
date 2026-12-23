@@ -2,6 +2,15 @@
 
 Private self-hosted publishing workspace built on [irfnrdh/blogger-publisher](https://github.com/irfnrdh/blogger-publisher) (MIT).
 
+## v1.6.0-rc.4 — Social Publisher (Postiz bridge, first phase)
+
+- Use an existing Postiz Cloud or self-hosted instance. Connect personal/authorized social channels in Postiz first. Set its public API base URL ending in /public/v1 and API key in the server workspace .env (do not commit credentials). Restart Blogger Publisher Pro.
+- Open Social Publisher, select an already published Blogger article, load connected channels, review the editable per-channel text/link captions and explicitly choose draft or scheduled publication. Date is converted from browser local time to UTC. Postiz handles delivery, so it must remain operational.
+- First phase supports text/link posts to Threads, X, Facebook, LinkedIn (personal/page), Bluesky, Mastodon and Telegram, subject to platform/provider authorization and restrictions. No image/video dispatch yet. Other channels are listed but not selectable. No auto-post or auto-generated images. Native OAuth and analytics are not implemented.
+- Duplicate overlapping dispatches for the same article/channel/mode/time are blocked; unknown outcomes are retained for manual review in Postiz. Draft is the default. A scheduled response means accepted by Postiz, not delivered. Actual delivery, edits and cancellations are managed in Postiz. Local dispatch history is stored in Studio and not included in existing backup export; back up the Studio directory privately.
+- Postiz is an independent service; self-hosting uses separate infrastructure and provider developer apps. See https://docs.postiz.com/public-api and https://docs.postiz.com/self-host/providers/overview. No Postiz source is copied into this MIT repository.
+- Automated tests mock the Postiz API; live connection and publication require user's Postiz instance and authorized accounts.
+
 ## v1.6.0-rc.3 — Muse / MCP Integration Center
 
 - Muse AI is an external MCP client, not an OpenAI-compatible provider. Select Muse in AI Writer to transfer the brief into the Muse task center; no provider API key needed.

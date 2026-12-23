@@ -1,3 +1,9 @@
+## 1.6.0-rc.4 — Social Publisher
+
+- Postiz API bridge for user-reviewed article captions, text/link drafts and multi-channel schedules.
+- Persistent dispatch history, duplicate suppression, no automatic publication after Blogger publishing.
+- Media platforms and real Postiz credentials require further testing.
+
 # v1.6.0-rc.3 — Muse / MCP Integration Center
 
 - AI Writer includes Muse task handoff, per-blog writing queue, claim leases, cancellation and retry.
