@@ -2,6 +2,15 @@
 
 Private self-hosted publishing workspace built on [irfnrdh/blogger-publisher](https://github.com/irfnrdh/blogger-publisher) (MIT).
 
+## v1.6.0-rc.6 — Facebook Personal assisted publishing + Muse handoff
+
+- Social Publisher now has a Facebook Personal queue for published Blogger articles. The user picks a profile label (a reminder only), an explicit time and caption. At the scheduled time the task becomes ready; no worker posts to Facebook. The open dashboard refreshes tasks every 30 seconds. There are no push notifications or background browser actions.
+- Copy the caption and link, then open Facebook. If META_CLIENT_ID and HTTPS SOCIAL_OAUTH_ORIGIN are configured, the Facebook Feed Dialog URL is generated with a return URL at the dashboard; register that return URI in your Meta app and verify behavior live. Otherwise the button opens Facebook's homepage for manual sharing. A dialog return is never treated as success.
+- After sharing and checking the correct personal profile, the user can mark it as reported-shared; this is self-reported, not verified by Facebook. Duplicate article/profile/time tasks are reused. Cancelling only cancels the local task. The queue persists separately and is not included in the existing backup export.
+- Muse can call create_facebook_share_task(articleId, profileLabel, caption, scheduledAt) and list_facebook_share_tasks(accountId, blogId, dueOnly). Use ISO 8601 with timezone, e.g. 2027-01-01T08:00:00+07:00. The existing MCP API key and endpoint are unchanged. Refresh connector tools or reconnect if cached.
+- Muse may use an independently authorized official connector for a supported destination when the user has explicitly approved publication. For a personal Facebook profile, use the manual sharing handoff; do not automate profile publication through browser/cookies or mark it successful from a connector response. No new credentials needed for manual sharing. Native Page publishing remains future work; Postiz remains optional.
+- Tests use mocked Blogger publishing and real local MCP HTTP, not real Facebook accounts.
+
 ## v1.6.0-rc.5 — Native OAuth account discovery
 
 Open Social Publisher > Native Social Accounts. Set SOCIAL_OAUTH_ORIGIN to your actual dashboard origin; register exact redirect URLs displayed in the UI. For Google, local HTTP localhost is supported; for Meta and Threads use HTTPS. The OAuth start must happen on the configured origin (e.g. the Cloudflare-protected dashboard). Keep the callback protected by the existing Cloudflare Access policy; do not bypass the dashboard for OAuth.
@@ -44,7 +53,7 @@ Open Social Publisher > Native Social Accounts. Set SOCIAL_OAUTH_ORIGIN to your 
 - Scheduler: cron and timezone; each run publishes one **explicitly queued** article for the selected account and blog. Pause/resume included. Server must remain running; missed jobs are not backfilled.
 - Image CDN: Google Drive, ImgBB, Cloudinary, GitHub + jsDelivr; settings and manual public image upload (max 5 MB). Existing environment values take precedence. GitHub CDN requires an authorized public image repository, not this private project.
 - Analytics: local operational metrics/log and on-demand Blogger pageviews where available.
-- MCP: authenticated, stateless Streamable HTTP POST at /mcp with sixteen multi-account Studio tools. Use Bearer API Key or X-API-Key. Original STDIO CLI can operate with BLOGGER_ACCOUNT_ID set to the specific legacy account.
+- MCP: authenticated, stateless Streamable HTTP POST at /mcp with eighteen multi-account Studio tools. Use Bearer API Key or X-API-Key. Original STDIO CLI can operate with BLOGGER_ACCOUNT_ID set to the specific legacy account.
 - API and CLI compatibility preserved. No external account, CDN, AI or Blogger publishing tests have been executed with real credentials.
 
 ## Upgrade RC2 to RC3

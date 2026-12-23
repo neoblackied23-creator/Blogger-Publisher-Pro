@@ -69,3 +69,29 @@ test('Muse task lease expiry and interrupted completion recovery',()=>{
  assert.equal(m.complete({id:t.id,leaseToken:newClaim.leaseToken,title:'Recovered draft',body:'Recovered'}).id,a.id);
  assert.equal(s.listArticles().filter(x=>x.sourceTaskId===t.id).length,1);
 });
+test('Facebook Personal scheduling via MCP is manual-only, blog-scoped, and duplicate-safe',async()=>{
+ const {Client}=require('@modelcontextprotocol/sdk/client/index.js'),{StreamableHTTPClientTransport}=require('@modelcontextprotocol/sdk/client/streamableHttp.js');
+ const client=new Client({name:'fb-share-fixture',version:'1.0.0'}),transport=new StreamableHTTPClientTransport(new URL(base+'/mcp'),{requestInit:{headers:{Authorization:'Bearer '+key}}});
+ const tool=async(name,args)=>{const out=await client.callTool({name,arguments:args});assert.notEqual(out.isError,true,out.content[0]?.text);return JSON.parse(out.content[0].text);};
+ try{await client.connect(transport);
+ assert.equal((await fetch(base+'/dashboard/api/studio/facebook-personal')).status,401);
+ const payload={articleId:article.id,profileLabel:'Profile A',caption:'Review this link',scheduledAt:new Date(Date.now()+3600000).toISOString()};
+ const t=await tool('create_facebook_share_task',payload),again=await tool('create_facebook_share_task',payload);
+ assert.equal(t.id,again.id);assert.equal(t.state,'scheduled');assert.equal(t.manualOnly,true);
+ assert.deepEqual(await tool('list_facebook_share_tasks',{accountId:'beta',blogId:'2'}),[]);
+ assert.deepEqual(await tool('list_facebook_share_tasks',{accountId:'alpha',blogId:'1',dueOnly:true}),[]);
+ assert.equal((await req('/dashboard/api/studio/facebook-personal/'+t.id+'/share')).status,409);
+ assert.equal((await req('/dashboard/api/studio/facebook-personal/'+t.id+'/change',{action:'shared',confirm:true})).status,409);
+ const ready=await tool('create_facebook_share_task',{...payload,scheduledAt:new Date(Date.now()-1000).toISOString()});
+ assert.equal(ready.state,'ready');
+ assert.equal((await tool('list_facebook_share_tasks',{accountId:'alpha',blogId:'1',dueOnly:true}))[0].id,ready.id);
+ const link=await (await req('/dashboard/api/studio/facebook-personal/'+ready.id+'/share')).json();assert.equal(new URL(link.url).hostname,'www.facebook.com');assert.equal(link.manualOnly,true);
+ assert.equal((await req('/dashboard/api/studio/facebook-personal/'+ready.id+'/change',{action:'shared',confirm:false})).status,400);
+ const confirmed=await (await req('/dashboard/api/studio/facebook-personal/'+ready.id+'/change',{action:'shared',confirm:true})).json();assert.equal(confirmed.status,'reported-shared');
+ assert.equal((await req('/dashboard/api/studio/facebook-personal/'+ready.id+'/share')).status,409);
+ assert.equal((await tool('list_facebook_share_tasks',{accountId:'alpha',blogId:'1',dueOnly:true})).length,0);
+ assert(!((await client.listTools()).tools.some(x=>x.name==='mark_facebook_published')));
+ const a=s.saveArticle({accountId:'alpha',blogId:'1',title:'Unpublished',body:'Draft'});
+ assert.equal((await client.callTool({name:'create_facebook_share_task',arguments:{...payload,articleId:a.id}})).isError,true);
+ }finally{await client.close();}
+});

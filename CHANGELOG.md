@@ -1,3 +1,8 @@
+## 1.6.0-rc.6 — Facebook Personal Assisted Publishing
+
+- Scheduled local sharing tasks, manual Facebook handoff and explicit self-reported confirmation.
+- Two MCP tools for Muse to create and list sharing tasks; no Facebook publication or cookie access.
+
 ## 1.6.0-rc.5 — Native Social OAuth
 
 - Read-only Google/YouTube, Meta Page + linked Instagram and separate Threads OAuth account discovery.
