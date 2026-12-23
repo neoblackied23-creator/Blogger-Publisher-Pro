@@ -55,7 +55,7 @@ test('login uses HttpOnly strict cookie; overview isolates accounts and redacts 
   const login=await post('/dashboard/api/login',credentials);
   assert.equal(login.status,200);const full=login.headers.get('set-cookie');assert.match(full,/HttpOnly/);assert.match(full,/SameSite=Strict/);assert.match(full,/Path=\/dashboard/);cookie=full.split(';')[0];
   const r=await fetch(base+'/dashboard/api/overview',{headers:{Cookie:cookie}});assert.equal(r.status,200);const raw=await r.text();const data=JSON.parse(raw);
-  assert.equal(data.accounts.length,2);assert.deepEqual(data.accounts.map(x=>[x.accountId,x.blogs[0].blogId]),[['first','123'],['second','456']]);assert.equal(data.schedules.length,1);assert.equal(data.version,'1.6.0-rc.2');assert.doesNotMatch(raw,/fixture-first|fixture-second|private\/path|refresh_token/);
+  assert.equal(data.accounts.length,2);assert.deepEqual(data.accounts.map(x=>[x.accountId,x.blogs[0].blogId]),[['first','123'],['second','456']]);assert.equal(data.schedules.length,1);assert.equal(data.version,'1.6.0-rc.3');assert.doesNotMatch(raw,/fixture-first|fixture-second|private\/path|refresh_token/);
   assert.equal((await fetch(base+'/api/accounts',{headers:{Cookie:cookie}})).status,401);
 });
 test('account connect starts OAuth with distinct random state, local callback, no real Google call',async()=>{

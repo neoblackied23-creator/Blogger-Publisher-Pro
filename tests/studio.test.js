@@ -34,3 +34,38 @@ test('official MCP SDK negotiates, lists tools and creates an isolated draft ove
  const refused=await client.callTool({name:'publish_article',arguments:{id:a.id,confirm:false}});assert.equal(refused.isError,true);
  }finally{await client.close();}
 });
+test('Muse dashboard tasks are authenticated, blog-bound and completed by official MCP SDK without publication',async()=>{
+ const payload={accountId:'alpha',blogId:'1',topics:['Muse integration','Second topic'],words:800};
+ const unauthorized=await fetch(base+'/dashboard/api/studio/muse');assert.equal(unauthorized.status,401);
+ assert.equal((await req('/dashboard/api/studio/muse/tasks',{...payload,blogId:'2'})).status,404);
+ const r=await req('/dashboard/api/studio/muse/tasks',payload);assert.equal(r.status,200);const [first,second]=(await r.json()).tasks;
+ const {Client}=require('@modelcontextprotocol/sdk/client/index.js'),{StreamableHTTPClientTransport}=require('@modelcontextprotocol/sdk/client/streamableHttp.js');
+ const client=new Client({name:'muse-fixture',version:'1.0.0'}),transport=new StreamableHTTPClientTransport(new URL(base+'/mcp'),{requestInit:{headers:{Authorization:'Bearer '+key}}});
+ const tool=async(name,args)=>{const out=await client.callTool({name,arguments:args});assert.notEqual(out.isError,true,out.content[0]?.text);return JSON.parse(out.content[0].text);};
+ try{await client.connect(transport);assert.ok((await client.listTools()).tools.some(t=>t.name==='complete_writing_task'));
+ assert.ok((await tool('list_writing_tasks',{})).some(t=>t.id===first.id));
+ const claim=await tool('claim_writing_task',{id:first.id});assert.equal(claim.status,'claimed');assert.ok(claim.leaseToken);
+ const duplicate=await client.callTool({name:'claim_writing_task',arguments:{id:first.id}});assert.equal(duplicate.isError,true);
+ const dashboard=await req('/dashboard/api/studio/muse');const raw=await dashboard.text();assert.ok(!raw.includes(claim.leaseToken));
+ const input={id:first.id,leaseToken:claim.leaseToken,title:'Muse article',body:'## Draft body'};
+ assert.equal((await client.callTool({name:'complete_writing_task',arguments:{...input,leaseToken:'invalid'}})).isError,true);
+ const a=await tool('complete_writing_task',input),again=await tool('complete_writing_task',input);assert.equal(a.id,again.id);assert.equal(a.accountId,'alpha');assert.equal(a.blogId,'1');assert.equal(a.status,'draft');assert.equal(a.source,'mcp');assert.equal(a.remoteId,undefined);
+ assert.equal(s.listArticles().filter(x=>x.sourceTaskId===first.id).length,1);
+ const secondClaim=await tool('claim_writing_task',{id:second.id});
+ assert.equal((await tool('fail_writing_task',{id:second.id,leaseToken:secondClaim.leaseToken,reason:'fixture failure'})).status,'failed');
+ assert.equal((await (await req('/dashboard/api/studio/muse/tasks/'+second.id+'/change',{action:'retry'})).json()).status,'pending');
+ const latest=await (await req('/dashboard/api/studio/muse')).json();assert.ok(latest.drafts.some(d=>d.id===a.id));assert.ok(latest.activity.some(x=>x.tool==='complete_writing_task'));assert.ok(!JSON.stringify(latest).includes(secondClaim.leaseToken));
+ }finally{await client.close();}
+});
+test('Muse task lease expiry and interrupted completion recovery',()=>{
+ const m=require('../lib/dashboard/muse');const [t]=m.create({accountId:'beta',blogId:'2',topics:['Recovery fixture']});
+ const c=m.claim(t.id);const tasks=s.read('muse-tasks',[]);tasks.find(x=>x.id===t.id).leaseUntil=new Date(0).toISOString();s.write('muse-tasks',tasks);
+ assert.equal(m.list().find(x=>x.id===t.id).status,'pending');
+ const newClaim=m.claim(t.id);assert.notEqual(newClaim.leaseToken,c.leaseToken);
+ assert.throws(()=>m.complete({id:t.id,leaseToken:c.leaseToken,title:'Old',body:'Old'}));
+ // Simulate interruption after atomic article write but before task status write.
+ const a=s.saveArticle({accountId:'beta',blogId:'2',title:'Recovered draft',body:'Recovered'},undefined,{source:'mcp',sourceTaskId:t.id});
+ assert.equal(m.list().find(x=>x.id===t.id).status,'completed');
+ assert.equal(m.complete({id:t.id,leaseToken:newClaim.leaseToken,title:'Recovered draft',body:'Recovered'}).id,a.id);
+ assert.equal(s.listArticles().filter(x=>x.sourceTaskId===t.id).length,1);
+});

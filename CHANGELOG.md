@@ -1,3 +1,9 @@
+# v1.6.0-rc.3 — Muse / MCP Integration Center
+
+- AI Writer includes Muse task handoff, per-blog writing queue, claim leases, cancellation and retry.
+- MCP tools list, claim, complete and fail writing tasks. Completion saves local drafts only and is idempotent.
+- Dashboard shows actual MCP tool activity and source-tagged drafts. No direct call to Muse or automatic agent polling.
+
 # v1.6.0-rc.2 — Admin login
 
 - Replaced dashboard API key login with local username/password, salted scrypt hashes and cookie sessions.

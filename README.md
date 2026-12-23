@@ -2,7 +2,14 @@
 
 Private self-hosted publishing workspace built on [irfnrdh/blogger-publisher](https://github.com/irfnrdh/blogger-publisher) (MIT).
 
-## v1.6.0-rc.2 — Auto Blogging
+## v1.6.0-rc.3 — Muse / MCP Integration Center
+
+- Muse AI is an external MCP client, not an OpenAI-compatible provider. Select Muse in AI Writer to transfer the brief into the Muse task center; no provider API key needed.
+- Create up to 10 writing tasks per batch for an explicitly selected blog; paste the displayed instruction into Muse to fetch and claim them. Claims expire after 30 minutes, failed tasks may be retried, and repeated completion returns the same draft. A completed task never queues or publishes by itself.
+- The dashboard displays local MCP activity and drafts created by MCP clients. The shared API key cannot identify which external agent called a tool. Existing older drafts have no source metadata. No direct push to Muse or automatic task polling is provided. Writing tasks are stored in the local Studio directory; existing JSON backup export does not include this queue.
+- Refresh or reconnect the custom connector if Muse caches the old tool list. No tunnel, hostname, account credentials, or dependency changes are required.
+
+## Auto Blogging
 
 - Batch generation (maximum 10 topics) and scheduled generation (maximum four specified daily times, one queued topic per run); defaults to reviewable drafts. The optional queue switch authorizes later publishing via a separately enabled publishing schedule. API usage incurs provider charges; no calls are made until user configures and confirms.
 - Article import/edit for existing live and draft Blogger posts, bulk draft/publish/queue controls, SEO checks and relevance-based internal links from the same blog. Descriptions are local suggestions, not a guarantee of ranking or remote Blogger meta-tag changes.
@@ -18,12 +25,12 @@ Private self-hosted publishing workspace built on [irfnrdh/blogger-publisher](ht
 - Scheduler: cron and timezone; each run publishes one **explicitly queued** article for the selected account and blog. Pause/resume included. Server must remain running; missed jobs are not backfilled.
 - Image CDN: Google Drive, ImgBB, Cloudinary, GitHub + jsDelivr; settings and manual public image upload (max 5 MB). Existing environment values take precedence. GitHub CDN requires an authorized public image repository, not this private project.
 - Analytics: local operational metrics/log and on-demand Blogger pageviews where available.
-- MCP: authenticated, stateless Streamable HTTP POST at /mcp with twelve multi-account Studio tools. Use Bearer API Key or X-API-Key. Original STDIO CLI can operate with BLOGGER_ACCOUNT_ID set to the specific legacy account.
+- MCP: authenticated, stateless Streamable HTTP POST at /mcp with sixteen multi-account Studio tools. Use Bearer API Key or X-API-Key. Original STDIO CLI can operate with BLOGGER_ACCOUNT_ID set to the specific legacy account.
 - API and CLI compatibility preserved. No external account, CDN, AI or Blogger publishing tests have been executed with real credentials.
 
-## Upgrade RC1 to RC2
+## Upgrade RC2 to RC3
 
-Stop the old server, back up the application folder, and extract the RC2 patch into the RC1 application directory (for example `C:\BloggerPublisherPro`), replacing matching files. Run `Start-Dashboard.cmd` to create the admin and launch. No dependency changes; no workspace or home account files are overwritten.
+Stop the old server, back up the application folder, and extract the RC3 patch into the RC2 application directory (for example `C:\BloggerPublisherPro`), replacing matching files. Run `Start-Dashboard.cmd` to restart with your existing admin. No dependency changes; no workspace or home account files are overwritten.
 
 ## Windows installation
 
@@ -51,7 +58,7 @@ Before exposing the service remotely configure Cloudflare Access, HTTPS and a cl
 
 ## Validation and limitations
 
-Run `npm test` after dependency installation. This candidate passed 23 local automated checks, including a real local HTTP handshake with the MCP SDK. Automated tests use fictional credentials and mocked external requests. Real Google OAuth, actual publishing, provider quota/credentials, CDN upload, pageviews and Muse/Cloudflare integration require live testing after installation. Dashboard Studio imports existing live/draft posts for editing; it does not delete remote posts or edit scheduled posts. If an insert's outcome is uncertain (including a server crash during insertion), the article is blocked from automatic retry. Check Blogger, then use **Pulihkan** with the existing post ID; the server verifies the blog and exact title before binding it. If no existing post can be confirmed, the draft remains blocked: investigate before manually creating a replacement. No retry is performed by recovery. Analytics reports actual available pageviews and local Studio counts, not MGID income. Generation automation and publication schedules are disabled until explicitly created. Review drafts before opting into automatic queuing. Live Windows startup, watchdog, and update scripts require user-side validation. GitHub updater checks/downloads but does not silently install or replace an active version.
+Run `npm test` after dependency installation. This candidate passed 25 local automated checks, including a real local HTTP handshake with the MCP SDK. Automated tests use fictional credentials and mocked external requests. Real Google OAuth, actual publishing, provider quota/credentials, CDN upload, pageviews and Muse/Cloudflare integration require live testing after installation. Dashboard Studio imports existing live/draft posts for editing; it does not delete remote posts or edit scheduled posts. If an insert's outcome is uncertain (including a server crash during insertion), the article is blocked from automatic retry. Check Blogger, then use **Pulihkan** with the existing post ID; the server verifies the blog and exact title before binding it. If no existing post can be confirmed, the draft remains blocked: investigate before manually creating a replacement. No retry is performed by recovery. Analytics reports actual available pageviews and local Studio counts, not MGID income. Generation automation and publication schedules are disabled until explicitly created. Review drafts before opting into automatic queuing. Live Windows startup, watchdog, and update scripts require user-side validation. GitHub updater checks/downloads but does not silently install or replace an active version.
 
 ## License
 
