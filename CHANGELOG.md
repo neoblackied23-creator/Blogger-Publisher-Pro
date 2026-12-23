@@ -1,3 +1,9 @@
+## 1.6.0-rc.7 — Native Social Publishing
+
+- Opt-in publishing OAuth for Facebook Pages, linked Instagram professional accounts and Threads.
+- Reviewed article caption + explicit confirmation, official provider API dispatch, per-target durable duplicate protection and publication history.
+- Google/YouTube remains read-only; no live provider tests or native scheduling yet.
+
 ## 1.6.0-rc.6 — Facebook Personal Assisted Publishing
 
 - Scheduled local sharing tasks, manual Facebook handoff and explicit self-reported confirmation.
