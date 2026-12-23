@@ -1,3 +1,9 @@
+## 1.6.0-rc.5 — Native Social OAuth
+
+- Read-only Google/YouTube, Meta Page + linked Instagram and separate Threads OAuth account discovery.
+- Browser-bound one-time state, Google PKCE, token-safe dashboard and local disconnect.
+- Native scheduling/publishing is not enabled until publish permissions and live tests are implemented.
+
 ## 1.6.0-rc.4 — Social Publisher
 
 - Postiz API bridge for user-reviewed article captions, text/link drafts and multi-channel schedules.

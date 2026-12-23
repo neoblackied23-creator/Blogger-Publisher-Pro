@@ -2,6 +2,16 @@
 
 Private self-hosted publishing workspace built on [irfnrdh/blogger-publisher](https://github.com/irfnrdh/blogger-publisher) (MIT).
 
+## v1.6.0-rc.5 — Native OAuth account discovery
+
+Open Social Publisher > Native Social Accounts. Set SOCIAL_OAUTH_ORIGIN to your actual dashboard origin; register exact redirect URLs displayed in the UI. For Google, local HTTP localhost is supported; for Meta and Threads use HTTPS. The OAuth start must happen on the configured origin (e.g. the Cloudflare-protected dashboard). Keep the callback protected by the existing Cloudflare Access policy; do not bypass the dashboard for OAuth.
+
+- Google / YouTube: enable YouTube Data API v3, add /dashboard/oauth/google/callback to the Google OAuth client. Use the existing Blogger OAuth client or a separate GOOGLE_SOCIAL_CLIENT_ID and SECRET pair. No old Blogger tokens are altered. YouTube readonly consent grants channel discovery, not upload.
+- Meta: configure the Meta app with Facebook Login and Instagram API with Facebook Login; set META_CLIENT_ID, META_CLIENT_SECRET and META_GRAPH_VERSION. Register /dashboard/oauth/meta/callback. Authorized Pages and linked Instagram professional accounts are discovered together using pages_show_list, pages_read_engagement, instagram_basic. Personal profiles are not supported.
+- Threads: configure Threads OAuth app credentials separately (THREADS_CLIENT_ID, THREADS_CLIENT_SECRET), register /dashboard/oauth/threads/callback. Google cannot authorize Meta/Threads. Permissions remain read-only in RC5.
+- Tokens are stored only in the server user home Studio directory, with restricted file mode where supported; they are not included in dashboard JSON or existing export. Protect that directory with OS permissions, especially Windows ACLs. Disconnect removes local credentials, not the provider-side grant. Reauthorize expired credentials. Native publishing, token refresh jobs, and additional platform approvals remain future work. Postiz bridge remains available independently.
+- OAuth state is one-use, expires in 10 minutes, bound to the admin session and browser cookie; Google also uses PKCE. Tests use mocked provider endpoints only; real OAuth configuration and callback behavior through Cloudflare require live testing.
+
 ## v1.6.0-rc.4 — Social Publisher (Postiz bridge, first phase)
 
 - Use an existing Postiz Cloud or self-hosted instance. Connect personal/authorized social channels in Postiz first. Set its public API base URL ending in /public/v1 and API key in the server workspace .env (do not commit credentials). Restart Blogger Publisher Pro.

@@ -34,7 +34,7 @@ test('session TTL, remember, logout, and credential rotation',()=>{
 });
 test('dashboard HTML and static assets load with CSP',async()=>{
   const r=await fetch(base);assert.equal(r.status,200);const html=await r.text();assert.match(html,/Blogger Publisher Pro/);assert.match(html,/data-view="social"/);assert.match(r.headers.get('content-security-policy'),/frame-ancestors 'none'/);
-  for(const asset of ['app.js','style.css','social.js'])assert.equal((await fetch(base+'/dashboard/assets/'+asset)).status,200);
+  for(const asset of ['app.js','style.css','social.js','native-social.js'])assert.equal((await fetch(base+'/dashboard/assets/'+asset)).status,200);
 });
 test('existing API is still protected and functional',async()=>{
   assert.equal((await fetch(base+'/api/status')).status,200);assert.equal((await fetch(base+'/api/accounts')).status,401);
@@ -46,6 +46,9 @@ test('dashboard rejects unauthenticated and cross-origin requests',async()=>{
   assert.equal((await fetch(base+'/dashboard/api/overview')).status,401);
   assert.equal((await fetch(base+'/dashboard/api/studio/social')).status,401);
   assert.equal((await post('/dashboard/api/studio/social/dispatch',{})).status,401);
+  assert.equal((await fetch(base+'/dashboard/api/native-social')).status,401);
+  assert.equal((await post('/dashboard/api/native-social/google/connect',{})).status,401);
+  assert.equal((await fetch(base+'/dashboard/oauth/google/callback?state=bad&code=fake')).status,403);
   assert.equal((await post('/dashboard/api/login',{key})).status,409);
   admin.setAdmin(credentials.username,credentials.password);
   assert.equal((await post('/dashboard/api/login',{key})).status,401);

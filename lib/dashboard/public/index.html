@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="id">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Blogger Publisher Pro</title><link rel="stylesheet" href="/dashboard/assets/style.css"><script src="/dashboard/assets/app.js" defer></script><script src="/dashboard/assets/studio.js" defer></script><script src="/dashboard/assets/automation.js" defer></script><script src="/dashboard/assets/muse.js" defer></script><script src="/dashboard/assets/social.js" defer></script></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Blogger Publisher Pro</title><link rel="stylesheet" href="/dashboard/assets/style.css"><script src="/dashboard/assets/app.js" defer></script><script src="/dashboard/assets/studio.js" defer></script><script src="/dashboard/assets/automation.js" defer></script><script src="/dashboard/assets/muse.js" defer></script><script src="/dashboard/assets/social.js" defer></script><script src="/dashboard/assets/native-social.js" defer></script></head>
 <body>
 <section id="login" class="login-screen">
   <div class="login-brand"><div class="brand-mark">B</div><h1>Blogger Publisher Pro</h1><p>Kelola seluruh akun dan blog Anda dalam satu workspace.</p></div>
@@ -70,7 +70,11 @@
  <section id="view-analytics" class="view" hidden><div class="stats"><div class="stat"><span>Draft Studio</span><strong id="metric-draft">—</strong></div><div class="stat"><span>Antrean publikasi</span><strong id="metric-queued">—</strong></div><div class="stat"><span>Terbit dari Studio</span><strong id="metric-published">—</strong></div></div><article class="panel"><div class="panel-head"><h2>Pageviews Blogger</h2><button id="load-views" class="secondary">Ambil statistik</button></div><label>Target blog<select id="analytics-target"></select></label><p id="pageviews-result" class="hint" role="status">Belum diambil.</p></article><article class="panel"><div class="panel-head"><h2>Log aktivitas Studio</h2><button id="refresh-metrics" class="secondary">Muat ulang</button></div><div class="table-wrap"><table><thead><tr><th>Waktu</th><th>Aktivitas</th><th>Akun</th><th>Hasil</th></tr></thead><tbody id="activity-list"></tbody></table></div></article></section>
 
  <section id="view-social" class="view" hidden>
- <article class="panel"><div class="panel-head"><div><h2>Promosi artikel</h2><p id="social-config" role="status"></p></div><button id="social-refresh" class="secondary">Muat ulang</button></div>
+ <article class="panel"><div class="panel-head"><div><h2>Native Social Accounts</h2><p>Hubungkan akun resmi melalui OAuth. Tahap ini membaca channel, belum mempublikasikan.</p></div><button type="button" id="native-refresh" class="secondary">Muat akun</button></div>
+ <div id="native-providers" class="studio-actions"></div><p id="native-message" role="status"></p>
+ <div class="table-wrap"><table><thead><tr><th>Platform</th><th>Akun / channel</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="native-accounts"></tbody></table></div></article>
+
+ <article class="panel"><div class="panel-head"><div><h2>Promosi artikel melalui Postiz (opsional)</h2><p id="social-config" role="status"></p></div><button id="social-refresh" class="secondary">Muat ulang</button></div>
  <form id="social-form" class="studio-form"><label class="wide">Artikel Blogger yang sudah tayang<select id="social-article" required></select></label><button type="button" id="social-preview" class="secondary">Siapkan caption & channel</button>
  <label>Mode<select id="social-mode"><option value="draft">Simpan draft di Postiz</option><option value="schedule">Jadwalkan publikasi</option></select></label>
  <label id="social-time-label" hidden>Waktu publikasi (zona waktu browser)<input id="social-time" type="datetime-local"></label>
