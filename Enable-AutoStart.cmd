@@ -1,8 +1,9 @@
 @echo off
 setlocal
 set "BP_LAUNCHER=%~dp0Start-Dashboard.cmd"
-set "BP_WORKSPACE=%~1"
-if not defined BP_WORKSPACE set "BP_WORKSPACE=C:\BloggerPublisher"
+if not "%~1"=="" set "BP_WORKSPACE=%~1"
+if not defined BP_WORKSPACE set "BP_WORKSPACE=%~dp0"
+for %%I in ("%BP_WORKSPACE%") do set "BP_WORKSPACE=%%~fI"
 if not exist "%BP_WORKSPACE%\" (echo Workspace tidak ditemukan & pause & exit /b 1)
 choice /M "Jalankan dashboard otomatis ketika akun Windows ini login"
 if errorlevel 2 exit /b 0

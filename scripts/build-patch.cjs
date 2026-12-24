@@ -1,0 +1,22 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
+const root=path.resolve(__dirname,'..');
+const out=path.resolve(process.argv[2]||path.join(root,'..','patch-rc12'));
+if(fs.existsSync(out))throw Error('Output folder must not exist: '+out);
+const allowExt=/\.(js|cjs|json|md|txt|cmd|html|css)$/i;
+const dirs=['lib','bin','scripts','docs','tests'];
+const top=['package.json','package-lock.json','README.md','CHANGELOG.md','SECURITY.md','LICENSE','Start-Dashboard.cmd','Install-and-Start.cmd','Enable-AutoStart.cmd','Disable-AutoStart.cmd','Update-From-GitHub.cmd','Check-Update.cmd','Reset-Admin.cmd'];
+const manifest={};
+function copy(rel){
+ const src=path.join(root,rel),dst=path.join(out,'payload',rel);
+ fs.mkdirSync(path.dirname(dst),{recursive:true});fs.copyFileSync(src,dst);
+ manifest[rel]=crypto.createHash('sha256').update(fs.readFileSync(dst)).digest('hex');
+}
+function walk(rel){for(const e of fs.readdirSync(path.join(root,rel),{withFileTypes:true})){
+ if(e.name.startsWith('.')||/^(node_modules|credentials\.json|token\.json)$/i.test(e.name))continue;
+ const r=rel+'/'+e.name;if(e.isDirectory())walk(r);else if(e.isFile()&&allowExt.test(e.name))copy(r);
+}}
+for(const f of top)copy(f);for(const dir of dirs)walk(dir);
+for(const f of ['Apply-Patch.cjs','Apply-Patch.cmd','Verify-Dashboard.cjs','Verify-Dashboard.cmd','PETUNJUK.txt'])fs.copyFileSync(path.join(root,'scripts','patch',f),path.join(out,f));
+fs.writeFileSync(path.join(out,'manifest.json'),JSON.stringify(manifest,null,2));
+console.log('Patch: '+out+' | '+Object.keys(manifest).length+' files');

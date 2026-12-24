@@ -1,6 +1,6 @@
 # Referensi pengembangan: SEO Writing & Content Studio
 
-**Status:** acuan requirement, belum merupakan fitur yang dirilis. Baseline: v1.6.0-rc.11.
+**Status:** acuan requirement, belum merupakan fitur yang dirilis. Baseline: v1.6.0-rc.12.
 **Sumber:** file `seowriting_feature_map_2026-12-24.json` yang diberikan pemilik proyek, observasi read-only 24 Desember 2026.
 Halaman yang dipetakan: [dashboard](https://seowriting.ai/dashboard), [single article](https://seowriting.ai/tools/generation), [bulk](https://seowriting.ai/tools/bulk-generation), [rewriter](https://seowriting.ai/tools/rewriter).
 Ini benchmark fungsi, bukan desain yang akan disalin atau integrasi API yang sudah dikonfirmasi.
@@ -43,6 +43,13 @@ Nomor berikut adalah usulan, dapat berubah sebelum implementasi.
 4. **RC16 — Bulk & Content Calendar.** Import CSV/XLSX, preview baris, template, antrean resumable dan status job; target hingga 100 topik setelah uji beban. Tidak menjalankan semua permintaan provider sekaligus. Integrasikan scheduler yang sudah ada, bukan scheduler kedua.
 5. **RC17 — Content Editor & Rewriter.** Empat mode revisi, diff dan riwayat versi, save draft, export; Muse dan provider langsung memakai kontrak revisi yang sama. Pertahankan URL, sumber, fakta dan markup yang tidak diminta untuk diubah.
 6. **RC18 — Campaign Workflow.** Satu brief menghasilkan artikel, aset dan varian sosial; pakai repurpose, social calendar, native publisher/Postiz dan MCP yang ada. Pantau status aktual per kanal; publish hanya ke target yang dipilih dan diotorisasi.
+
+7. **RC19 — Super Page.** Halaman CTA/landing page orisinal, editable, draft dan target Blogger jika didukung; tautan afiliasi yang jelas.
+8. **RC20 — Brand Voice & Multi-Blog.** Preset brand, target pembaca, bahasa, kategori dan preferensi media berbeda per blog.
+9. **RC21 — Muse MCP Integration audit.** Kontrak editorial/media dan publikasi terdokumentasi, tanpa approval tambahan untuk tindakan langsung yang diotorisasi; fitur MCP harus hadir sejak masing-masing RC, bukan menunggu RC21.
+10. **RC22 — Final Integration.** Uji workflow dari brief sampai distribusi, migrasi, restart, perilaku provider nyata dan patch kumulatif.
+
+Tidak mengadopsi sistem kredit, paywall, atau kuota komersial SEOwriting. Kuota asli provider dan keamanan operasional tetap berlaku.
 
 ## Acceptance lintas fase
 

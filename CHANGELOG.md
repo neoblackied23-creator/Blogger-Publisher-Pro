@@ -1,3 +1,10 @@
+## 1.6.0-rc.12 — Universal cumulative upgrade
+
+- Portable launcher and autostart; preserve explicit previous workspace.
+- Source-only cumulative patch, integrity manifest, backups, local version/asset/API/MCP verification.
+- Restore workers after successful bind; no-store dashboard assets and accurate status port.
+- SEO roadmap expanded; no credit system or new provider requirement.
+
 ## 1.6.0-rc.11 — Analytics & Monitoring
 
 - Operational monitoring dashboard with account/blog filters, timeline, destination summaries, upcoming and attention lists.

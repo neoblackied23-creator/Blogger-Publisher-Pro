@@ -4,13 +4,7 @@ title Blogger Publisher Pro - Setup
 echo.
 echo Blogger Publisher Pro - installer dan launcher
 echo Tutup server lama pada port 1826 sebelum melanjutkan.
-echo Workspace default: C:\BloggerPublisher
-if not exist "C:\BloggerPublisher\" if "%~1"=="" (
-  echo Workspace default belum ditemukan.
-  echo Jalankan: "%~f0" "D:\FolderWorkspace"
-  pause
-  exit /b 1
-)
+echo Default workspace: folder aplikasi; atau berikan argumen folder workspace lama.
 call "%~dp0scripts\setup-windows.cmd"
 if errorlevel 1 (
   echo Instalasi gagal. Periksa pesan di atas.

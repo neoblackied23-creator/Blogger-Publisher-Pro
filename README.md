@@ -6,6 +6,13 @@ Private self-hosted publishing workspace built on [irfnrdh/blogger-publisher](ht
 
 - [SEO Writing & Content Studio — feature reference and proposed roadmap](docs/seo-writing-reference.md) (24 Dec 2026). This is a requirements reference, not shipped functionality.
 
+## v1.6.0-rc.12 — Universal cumulative upgrade
+
+- Windows launcher defaults to its own application directory, not a fixed drive. For existing separate data workspace use `Start-Dashboard.cmd "D:\YourWorkspace"` (same with Install-and-Start and Enable-AutoStart) or set BP_WORKSPACE. Keep the previous workspace when it holds .env and articles. Home storage and credentials do not move automatically.
+- Cumulative source patch builder: `node scripts/build-patch.cjs <new-output-folder>`. Package the generated folder as ZIP. Apply-Patch prompts for the existing installation (detects active Windows server when possible), requires stopped port 1826, checks SHA-256, backs up replaced source and verifies the new files. No .env or home data is included. Verify-Dashboard checks the local server version, assets and unauthenticated API/MCP.
+- Restore scheduled jobs only after successful HTTP listen; public status reports actual port, and dashboard assets/status use no-store.
+- Automated fixture tests are not Windows VPS or live-provider tests. Back up private workspace/home data separately before upgrade. No new paid service or provider key is required.
+
 ## v1.6.0-rc.11 — Analytics, Monitoring & Recovery
 
 - Analytics & Log now has local social operational monitoring: per-blog/account filters, 7/30/90-day trend, current totals, upcoming schedules, native/API publication IDs, Postiz accepted dispatch batches and user-reported manual shares as separate categories. Scheduled native history and its linked publication are deduplicated. The history list is capped at 100 rows; totals use retained records. These are not audience, reach, click or engagement statistics; existing Blogger pageviews are unchanged.
@@ -94,23 +101,23 @@ Open Social Publisher > Native Social Accounts. Set SOCIAL_OAUTH_ORIGIN to your 
 - MCP: authenticated, stateless Streamable HTTP POST at /mcp with eighteen multi-account Studio tools. Use Bearer API Key or X-API-Key. Original STDIO CLI can operate with BLOGGER_ACCOUNT_ID set to the specific legacy account.
 - API and CLI compatibility preserved. No external account, CDN, AI or Blogger publishing tests have been executed with real credentials.
 
-## Upgrade RC2 to RC3
+## Historical upgrade RC2 to RC3 (superseded by RC12)
 
 Stop the old server, back up the application folder, and extract the RC3 patch into the RC2 application directory (for example `C:\BloggerPublisherPro`), replacing matching files. Run `Start-Dashboard.cmd` to restart with your existing admin. No dependency changes; no workspace or home account files are overwritten.
 
 ## Windows installation
 
 1. Stop the previous API server with Ctrl+C; keep the whole existing workspace and home account storage.
-2. Download the repository ZIP (requires GitHub sign-in), extract to C:\BloggerPublisherPro (keep the original C:\BloggerPublisher workspace).
+2. Download the repository ZIP (requires GitHub sign-in), extract to any application directory (keep the original workspace if separate).
 3. Double-click `Install-and-Start.cmd` (Node.js 24 recommended). After the first successful installation, use `Start-Dashboard.cmd`. Alternatively, run the commands below in CMD:
 
 ```cmd
-cd /d C:\BloggerPublisherPro
+cd /d "D:\YourApplicationFolder"
 scripts\setup-windows.cmd
 scripts\start-dashboard.cmd
 ```
 
-Use an alternative workspace via `scripts\start-dashboard.cmd "D:\MyWorkspace"`.
+For an existing separate workspace, preserve the previous path via `scripts\start-dashboard.cmd "D:\MyWorkspace"`.
 
 On first launch the Windows launcher prompts for a local admin username and password (12–128 characters, hidden input). Open http://localhost:1826 and sign in with those credentials. Change credentials in Server & Integrasi, or run `Reset-Admin.cmd` locally to reset them. Passwords are salted and hashed with scrypt, stored separately in `%USERPROFILE%\.blogger-publisher\dashboard-admin.json`. All sessions are invalidated after changing credentials. Remember Me uses a persistent cookie for up to 30 days; server restart clears sessions. The existing API key is unchanged and used only for API/MCP access. New Studio data lives in `~/.blogger-publisher/studio`, separate from your current account files. Do not commit or share this directory.
 

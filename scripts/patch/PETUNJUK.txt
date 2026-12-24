@@ -1,0 +1,9 @@
+BLOGGER PUBLISHER PRO — PATCH KUMULATIF RC1–RC12
+1. Extract ZIP ke folder sementara terpisah; jangan langsung timpa instalasi.
+2. Klik Apply-Patch.cmd. Masukkan path aplikasi yang sebenarnya, atau Enter jika server aktif terdeteksi. Bukan folder workspace data jika terpisah.
+3. Hentikan dashboard lama dengan Ctrl+C, bukan Cloudflare Tunnel. Jangan biarkan watchdog restart server selama patch.
+4. Konfirmasi Y; patch membackup file source yang ditimpa, memverifikasi SHA-256 dan tidak menyentuh .env, akun, API key, draft, jadwal, node_modules atau data home.
+5. Jalankan Start-Dashboard.cmd di folder target. Jika sebelumnya memakai workspace terpisah (tempat .env/artikel), jalankan Start-Dashboard.cmd "PATH WORKSPACE LAMA" dari CMD (atau tetapkan BP_WORKSPACE). Default baru adalah folder aplikasi. Jika diminta instal dependensi, gunakan Install-and-Start.cmd dengan argumen workspace yang sama.
+6. Jalankan Verify-Dashboard.cmd; jika PASS, refresh browser Ctrl+F5. Domain dan Cloudflare Tunnel tidak berubah.
+7. Jika autostart Windows diperlukan, Enable-AutoStart.cmd menerima argumen workspace yang sama.
+8. Backup source ada di folder sebelah instalasi. Simpan backup data home .blogger-publisher dan .env secara privat sebelum upgrade; jangan hapus setelah patch.
