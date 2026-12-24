@@ -142,3 +142,27 @@ test('RC13 MCP creates an immutable advanced writing task snapshot without publi
  assert.equal(a.status,'draft');assert.equal(a.blogId,'2');assert.equal(a.remoteId,undefined);
  }finally{await client.close();}
 });
+
+test('RC14 research documents are blog-scoped and Markdown audit distinguishes local heuristics from source checks',async()=>{
+ const scope={accountId:'alpha',blogId:'1'},payload={...scope,topic:'Coffee research',keywords:['coffee maker','filter'],outline:'Introduction',notes:'Facts to review',sources:[{url:'https://example.net/study#section',title:'Study',type:'academic',reviewed:true,notes:'Fixture source'}]};
+ const r=await req('/dashboard/api/studio/research',payload);assert.equal(r.status,200);const d=await r.json();assert.equal(d.sources[0].url,'https://example.net/study');assert.equal(d.sources[0].reviewedBySubmitter,true);
+ const other=await req('/dashboard/api/studio/research/'+d.id+'?accountId=beta&blogId=2');assert.equal(other.status,404);
+ assert.equal((await req('/dashboard/api/studio/research',{...payload,sources:[{url:'javascript:alert(1)'}]})).status,400);
+ assert.equal((await req('/dashboard/api/studio/research',{...payload,sources:[{url:'https://user:pass@example.net/'}]})).status,400);
+ const body='## Coffee maker\n\nCoffee maker and filter. [Study](https://example.net/study#section) [Duplicate](https://example.net/study)\n\n![](https://example.net/image.jpg)\n\n#### Details\n\n[Relative](/local)';
+ const out=await req('/dashboard/api/studio/seo',{...scope,title:'Coffee maker guide',body,keyword:'coffee maker',secondaryKeywords:['filter'],researchId:d.id,targetDensity:1.5});assert.equal(out.status,200);const audit=await out.json();
+ assert.equal(audit.keyword.occurrences,2);assert.equal(audit.keyword.secondary[0].occurrences,1);assert.equal(audit.structure.skips,1);assert.equal(audit.images.missingAlt,1);assert.equal(audit.sourceSummary.matched,2);assert.equal(audit.linkAudit[1].duplicate,true);assert.equal(audit.linkAudit[2].kind,'relative-or-unsupported');assert.equal(audit.limitations.networkChecked,false);
+ assert.equal((await req('/dashboard/api/studio/seo',{accountId:'beta',blogId:'2',title:'Test',body:'Text',researchId:d.id})).status,404);
+});
+test('RC14 MCP research snapshots survive dossier deletion and proposed article audit does not create a draft',async()=>{
+ const {Client}=require('@modelcontextprotocol/sdk/client/index.js'),{StreamableHTTPClientTransport}=require('@modelcontextprotocol/sdk/client/streamableHttp.js');
+ const client=new Client({name:'research-fixture',version:'1'}),transport=new StreamableHTTPClientTransport(new URL(base+'/mcp'),{requestInit:{headers:{Authorization:'Bearer '+key}}});
+ const call=async(name,args)=>{const r=await client.callTool({name,arguments:args});assert.notEqual(r.isError,true,r.content[0]?.text);return JSON.parse(r.content[0].text);};
+ try{await client.connect(transport);const scope={accountId:'beta',blogId:'2'},d=await call('save_research_dossier',{...scope,topic:'Fixture research',sources:[{url:'https://example.net/source',notes:'Original note'}]});
+ const before=s.listArticles().length;const audit=await call('audit_article_content',{...scope,title:'Fixture',body:'[Source](https://example.net/source)',researchId:d.id});assert.equal(audit.sourceSummary.matched,1);assert.equal(s.listArticles().length,before);
+ const preview=await call('prepare_editorial_brief',{...scope,topic:'Fixture',researchId:d.id});assert.match(preview.prompt,/Original note/);assert.match(preview.prompt,/not independently verified/);
+ const [task]=await call('create_writing_tasks',{...scope,topics:['Fixture research'],researchId:d.id});
+ await call('delete_research_dossier',{...scope,id:d.id});
+ const claim=await call('claim_writing_task',{id:task.id});assert.equal(claim.research.sources[0].notes,'Original note');assert.match(claim.editorialPrompt,/https:\/\/example.net\/source/);
+ }finally{await client.close();}
+});

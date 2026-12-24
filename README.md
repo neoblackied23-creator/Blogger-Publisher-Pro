@@ -6,6 +6,13 @@ Private self-hosted publishing workspace built on [irfnrdh/blogger-publisher](ht
 
 - [SEO Writing & Content Studio — feature reference and proposed roadmap](docs/seo-writing-reference.md) (24 Dec 2026). This is a requirements reference, not shipped functionality.
 
+## v1.6.0-rc.14 — Advanced SEO & Research
+
+- Article editor SEO report: heuristic score, focus/secondary keyword frequency and phrase density, title/description presence, suggested metadata/slug, heading hierarchy, image alt text, simple average sentence length, Markdown link audit, same-blog published internal-link suggestions and optional source matches. An optional density target is displayed for comparison, not enforced. The existing Apply button only inserts suggested description and related links into the editable article; the slug is a suggestion, not a Blogger permalink change. Score is not a ranking prediction. Raw HTML links, live link health, actual SERP, search volume and keyword difficulty are not checked.
+- SEO & Riset stores per-blog research dossiers with related keywords, outline, notes and up to 20 source URLs, source categories and submitter-reported review flags. No network fetch or automatic verification is performed. Research can be selected in AI Writer or passed as researchId on prepare_editorial_brief / create_writing_tasks. Muse performs its own research with available external tools, then saves findings. Task snapshots preserve the dossier and prompt even if the source document changes or is deleted. Direct-provider generation includes the selected dossier as untrusted source material; no independent web research.
+- MCP adds list_research_dossiers, get_research_dossier, save_research_dossier, delete_research_dossier and audit_article_content; analyze_seo retains its previous fields and adds detailed results. No paid SEO subscription or new provider key. Research dossiers live in Studio; existing backup export does not include them. Back up Studio privately.
+- Mock/local integration tests do not prove external search ranking, source accuracy, browser/VPS compatibility, or live Muse availability.
+
 ## v1.6.0-rc.13 — Advanced AI Writer / Editorial Engine
 
 - AI Writer supports topic, main keyword or text brief, exact-keyword title, secondary keywords, article format, language/tone, audience/country, POV, readability, brand voice, outline, instructions and eight optional structure directives. TXT/Markdown reference input up to 12,000 characters is pasted as unverified source notes, not fetched or fact-checked. Article length is a prompt target, not a guarantee. Direct provider output remains an editable preview; no automatic publication.

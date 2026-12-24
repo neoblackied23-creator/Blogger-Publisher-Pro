@@ -1,3 +1,9 @@
+## 1.6.0-rc.14 — Advanced SEO & Research
+
+- Detailed local on-page audit, keyword density, metadata suggestions, heading/alt text/link checks and source matching.
+- Blog-scoped research dossiers; source URLs, notes, keyword list, and outline; attach immutable snapshots to Muse tasks.
+- Five research/audit MCP tools, expanded existing SEO tool, and dashboard research workspace. No network fetch or ranking claim.
+
 ## 1.6.0-rc.13 — Editorial Engine
 
 - Advanced single-article brief, structure directives, outline, text reference attachment and preview.
