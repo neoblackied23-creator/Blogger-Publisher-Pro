@@ -1,3 +1,9 @@
+## 1.6.0-rc.9 — Social Calendar
+
+- WIB monthly calendar, per-account native publication schedule, unified Postiz scheduling history and manual Facebook tasks.
+- Durable scheduler with explicit confirmation, cancellation/rescheduling, 15-minute missed-job guard and conservative restart recovery.
+- Native validation and duplicate protection at creation and dispatch.
+
 ## 1.6.0-rc.8 — Content Repurposing
 
 - Local editable per-platform captions, CTA presets, custom hashtags, optional image URL suggestions and character budgets.

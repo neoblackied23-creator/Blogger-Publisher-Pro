@@ -34,7 +34,7 @@ test('session TTL, remember, logout, and credential rotation',()=>{
 });
 test('dashboard HTML and static assets load with CSP',async()=>{
   const r=await fetch(base);assert.equal(r.status,200);const html=await r.text();assert.match(html,/Blogger Publisher Pro/);assert.match(html,/data-view="social"/);assert.match(r.headers.get('content-security-policy'),/frame-ancestors 'none'/);
-  for(const asset of ['app.js','style.css','social.js','native-social.js','facebook-personal.js','native-publish.js','repurpose.js'])assert.equal((await fetch(base+'/dashboard/assets/'+asset)).status,200);
+  for(const asset of ['app.js','style.css','social.js','native-social.js','facebook-personal.js','native-publish.js','repurpose.js','social-calendar.js'])assert.equal((await fetch(base+'/dashboard/assets/'+asset)).status,200);
 });
 test('existing API is still protected and functional',async()=>{
   assert.equal((await fetch(base+'/api/status')).status,200);assert.equal((await fetch(base+'/api/accounts')).status,401);
@@ -49,6 +49,9 @@ test('dashboard rejects unauthenticated and cross-origin requests',async()=>{
   assert.equal((await fetch(base+'/dashboard/api/studio/repurpose?articleId=demo')).status,401);
   assert.equal((await post('/dashboard/api/studio/repurpose/generate',{})).status,401);
   assert.equal((await post('/dashboard/api/studio/repurpose/save',{})).status,401);
+  assert.equal((await fetch(base+'/dashboard/api/studio/social-calendar')).status,401);
+  assert.equal((await post('/dashboard/api/studio/social-calendar',{})).status,401);
+  assert.equal((await post('/dashboard/api/studio/social-calendar/fixture/change',{})).status,401);
   assert.equal((await fetch(base+'/dashboard/api/native-social')).status,401);
   assert.equal((await post('/dashboard/api/native-social/google/connect',{})).status,401);
   assert.equal((await fetch(base+'/dashboard/oauth/google/callback?state=bad&code=fake')).status,403);
@@ -66,6 +69,7 @@ test('login uses HttpOnly strict cookie; overview isolates accounts and redacts 
   assert.equal(data.accounts.length,2);assert.deepEqual(data.accounts.map(x=>[x.accountId,x.blogs[0].blogId]),[['first','123'],['second','456']]);assert.equal(data.schedules.length,1);assert.equal(data.version,require('../package.json').version);assert.doesNotMatch(raw,/fixture-first|fixture-second|private\/path|refresh_token/);
   assert.equal((await fetch(base+'/api/accounts',{headers:{Cookie:cookie}})).status,401);
   assert.equal((await fetch(base+'/dashboard/api/studio/social',{headers:{Cookie:cookie}})).status,200);
+  const cal=await fetch(base+'/dashboard/api/studio/social-calendar?month=2027-01',{headers:{Cookie:cookie}});assert.equal(cal.status,200);assert.equal((await cal.json()).timezone,'Asia/Jakarta');
 });
 test('authenticated repurpose HTTP workflow saves only local drafts',async()=>{
  const s=require('../lib/dashboard/studio');

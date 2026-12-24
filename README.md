@@ -2,6 +2,13 @@
 
 Private self-hosted publishing workspace built on [irfnrdh/blogger-publisher](https://github.com/irfnrdh/blogger-publisher) (MIT).
 
+## v1.6.0-rc.9 — Social Calendar
+
+- Calendar menu displays native scheduled jobs, Postiz scheduled dispatch history (remote acceptance, not delivery status), and Facebook personal manual tasks in Asia/Jakarta (WIB). Postiz schedules remain managed by Postiz; manual tasks remain managed in Social Publisher.
+- Native schedules use explicit reviewed article/caption/image/account snapshots and confirmation, one destination per job; select different times/accounts as needed. The server runs a single worker every 15 seconds, processing one publication per tick. Keep the VPS/server running and use one server process per Studio directory. Browser may be closed.
+- Pending jobs persist across server restart. After 15 minutes late, a schedule is marked missed rather than automatically posting a backlog. Cancel or manually reschedule pending/missed/validation-failed jobs. The worker revalidates account identity, publish permission, token and source URL before sending. Interrupted/inconclusive sends are marked uncertain, never automatically retried. A recorded native publication ID can confirm recovery. Existing native duplicate protection remains active.
+- Native job data lives in the Studio directory; no credential copies are stored. Jobs are not included in the existing backup/restore export. RC9 is tested locally with mocked provider APIs; real provider scheduling remains untested.
+
 ## v1.6.0-rc.8 — Content Repurposing
 
 - In Social Publisher, select a published Blogger article and generate editable local templates for Facebook Page/Personal, Instagram, Threads, X, LinkedIn/Page, Bluesky, Mastodon, Telegram, YouTube Community, TikTok and Pinterest. Content uses the existing article title, description or body excerpt and original URL. No AI request, translation or additional API credits are used; the language selector controls CTA language only.
