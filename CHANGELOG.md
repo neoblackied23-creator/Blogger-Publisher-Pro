@@ -1,3 +1,9 @@
+## 1.6.0-rc.21 — Muse MCP Integration Audit
+
+- Extended connector to 92 tools, searchable catalog, blog-scoped read/update and queue/schedule management.
+- Enforce advertised nested JSON schemas, redact generic remote errors, and verify known-ID publication recovery.
+- Document execution and authentication boundaries; update cumulative patch verifier.
+
 ## 1.6.0-rc.20 — Brand Voice & Multi-Blog
 
 - Blog-specific brand profiles and inherited editorial settings, labels and image preferences.

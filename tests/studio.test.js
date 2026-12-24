@@ -456,3 +456,60 @@ test('RC20 MCP blog profiles can be managed independently; omitted profile label
  await tool('delete_blog_profile',scope);assert.equal((await tool('get_blog_profile',scope)).profile,null);
  }finally{await client.close();}
 });
+test('RC21 catalog matches advertised schemas; invalid nested arguments are rejected without executing',async()=>{
+ const {Client}=require('@modelcontextprotocol/sdk/client/index.js'),{StreamableHTTPClientTransport}=require('@modelcontextprotocol/sdk/client/streamableHttp.js');
+ const client=new Client({name:'audit-fixture',version:'1.0.0'}),transport=new StreamableHTTPClientTransport(new URL(base+'/mcp'),{requestInit:{headers:{Authorization:'Bearer '+key}}});
+ const scope={accountId:'alpha',blogId:'1'};
+ try{await client.connect(transport);const tools=(await client.listTools()).tools,cap=await client.callTool({name:'get_mcp_capabilities',arguments:{}}),catalog=JSON.parse(cap.content[0].text);
+ assert.equal(catalog.toolCount,92);assert.equal(catalog.toolCount,tools.length);assert.equal(new Set(tools.map(x=>x.name)).size,tools.length);
+ assert.equal((await fetch(base+'/dashboard/api/studio/mcp-capabilities')).status,401);const dashboard=await(await req('/dashboard/api/studio/mcp-capabilities')).json();assert.deepEqual(dashboard,catalog);
+ const count=s.listArticles().length;const bad=[['create_draft',{...scope,title:'invalid',body:'Body',labels:'string'}],['create_draft',{...scope,title:'invalid',body:'Body',unexpected:true}],['save_super_page',{...scope,title:'RC21 invalid page',blocks:[{type:'link',label:'Go',url:'https://example.org',affiliate:'false'}]}],['save_content_plan',{...scope,name:'bad',niche:'Tech',startDate:'2027-01-01',items:[{topic:'bad',role:'bad'}]}],['upload_media_asset',{...scope,title:'bad upload',base64:'ZmFrZQ==',rightToUse:'true'}],['list_writing_tasks',{accountId:'alpha'}]];
+ for(const [name,args] of bad){const r=await client.callTool({name,arguments:args});assert.equal(r.isError,true,name);assert.doesNotMatch(JSON.stringify(r),/refresh_token|fixture-key/);}
+ assert.equal(s.listArticles().length,count);assert.doesNotMatch(JSON.stringify(catalog),/fixture-key|test-admin|refresh_token/);
+ const malformed=await fetch(base+'/mcp',{method:'POST',headers:{'Content-Type':'application/json','X-API-Key':key},body:'{"private":"unique-secret-rc21",broken'});assert.equal(malformed.status,400);assert.doesNotMatch(await malformed.text(),/unique-secret-rc21/);
+ }finally{await client.close();}
+});
+test('RC21 scoped MCP article edits, queue and schedule controls work without dashboard approval',async()=>{
+ const {Client}=require('@modelcontextprotocol/sdk/client/index.js'),{StreamableHTTPClientTransport}=require('@modelcontextprotocol/sdk/client/streamableHttp.js');
+ const client=new Client({name:'operations-fixture',version:'1.0.0'}),transport=new StreamableHTTPClientTransport(new URL(base+'/mcp'),{requestInit:{headers:{'X-API-Key':key}}});
+ const scope={accountId:'alpha',blogId:'1'},foreign={accountId:'beta',blogId:'2'};
+ const tool=async(name,args)=>{const out=await client.callTool({name,arguments:args});assert.notEqual(out.isError,true,out.content[0]?.text);return JSON.parse(out.content[0].text);};
+ const refused=async(name,args)=>assert.equal((await client.callTool({name,arguments:args})).isError,true);
+ try{await client.connect(transport);
+ const a=await tool('create_draft',{...scope,title:'RC21 MCP operations',body:'Original',labels:['Preserved']});
+ await refused('get_article',{...foreign,id:a.id});
+ await refused('update_article',{...scope,id:a.id,body:'Wrong',expectedUpdatedAt:'stale'});
+ const r=await tool('update_article',{...scope,id:a.id,body:'Revised',expectedUpdatedAt:a.updatedAt});assert.equal(r.body,'Revised');assert.deepEqual(r.labels,['Preserved']);
+ assert.equal((await tool('get_article',{...scope,id:a.id})).id,a.id);
+ await tool('queue_draft',{id:a.id,confirm:true});assert.equal((await tool('unqueue_article',{...scope,id:a.id})).status,'draft');
+ const job=await tool('create_publish_schedule',{...scope,cron:'13 4 * * *',timezone:'Asia/Jakarta',enabled:false,label:'RC21 fixture'});assert.equal(job.enabled,false);
+ await refused('create_publish_schedule',{...scope,cron:job.cron,timezone:job.timezone,enabled:false});
+ await refused('set_publish_schedule_enabled',{...foreign,id:job.id,enabled:true});
+ assert.equal((await tool('set_publish_schedule_enabled',{...scope,id:job.id,enabled:false})).enabled,false);
+ const generation=await tool('create_generation_schedule',{...scope,provider:'gemini',topics:['RC21 scheduled generation'],cron:'14 4 * * *',timezone:'Asia/Jakarta',enabled:false,confirm:true});assert.equal(generation.enabled,false);assert.equal((await tool('set_generation_schedule_enabled',{...scope,id:generation.id,enabled:false})).enabled,false);
+ const [task]=await tool('create_writing_tasks',{...scope,topics:['RC21 cancel retry task']});await refused('change_writing_task',{...foreign,id:task.id,action:'cancel'});
+ assert.equal((await tool('change_writing_task',{...scope,id:task.id,action:'cancel'})).status,'cancelled');
+ assert.equal((await tool('change_writing_task',{...scope,id:task.id,action:'retry'})).status,'pending');
+ const tasks=await tool('list_writing_tasks',{...scope,status:'all'});assert.ok(tasks.every(t=>t.accountId==='alpha'&&t.blogId==='1'&&!t.leaseToken));assert.ok(tasks.some(t=>t.id===task.id));
+ const workspace=await tool('get_blog_workspace',scope);assert.ok(workspace.recentArticles.some(t=>t.id===a.id));assert.ok(workspace.schedules.some(t=>t.id===job.id));assert.ok(workspace.generationSchedules.some(t=>t.id===generation.id));assert.doesNotMatch(JSON.stringify(workspace),/fixture-key|refresh_token|leaseToken/);
+ }finally{await client.close();}
+});
+test('RC21 known post write timeout persists uncertainty and recovery never changes linked ID',async()=>{
+ const scope={accountId:'beta',blogId:'2'},a=s.saveArticle({...scope,title:'RC21 known post',body:'Original body'});
+ const id='rc21-known-post',url='https://example.org/rc21-known';
+ await s.publishArticle(a.id,'published',()=>({posts:{insert:async()=>({data:{id,url}})}}));
+ const edited=s.saveArticle({...a,body:'New body'},a.id);assert.equal(edited.status,'edited');
+ let retries=0;const bad=()=>({posts:{patch:async()=>{retries++;assert.equal(s.getArticle(a.id).status,'uncertain');throw Error('network');}}});
+ await assert.rejects(()=>s.publishArticle(a.id,'published',bad));assert.equal(s.getArticle(a.id).remoteId,id);assert.equal(s.getArticle(a.id).status,'uncertain');
+ await assert.rejects(()=>s.publishArticle(a.id,'published',bad),/tidak pasti/);assert.equal(retries,1);
+ const data={id,blog:{id:scope.blogId},title:a.title,content:s.renderMarkdown(a.body),status:'LIVE',url};
+ const fake=d=>()=>({posts:{get:async()=>({data:d})}});await assert.rejects(()=>s.recoverArticle(a.id,'wrong-id',fake(data)),/tidak boleh diganti/);
+ const recovered=await s.recoverArticle(a.id,id,fake(data));assert.equal(recovered.status,'edited');assert.equal(recovered.body,'New body');assert.equal(recovered.remoteId,id);
+ const p=await s.publishArticle(a.id,'published',()=>({posts:{patch:async()=>({data:{id,url}})}}));assert.equal(p.status,'published');assert.equal(p.remoteId,id);
+});
+test('RC21 concurrent import reuses remote ID and rejects mismatched returned blog',async()=>{
+ const scope={accountId:'beta',blogId:'2'},postId='rc21-import';
+ const get=d=>()=>({posts:{get:async()=>({data:d})}}),data={id:postId,blog:{id:'2'},title:'RC21 import',content:'<p>Original</p>',status:'LIVE',url:'https://example.org/rc21-import'};
+ await assert.rejects(()=>s.importRemote(scope.accountId,scope.blogId,postId,get({...data,blog:{id:'1'}})),/tidak cocok/);
+ const results=await Promise.all([s.importRemote(scope.accountId,scope.blogId,postId,get(data)),s.importRemote(scope.accountId,scope.blogId,postId,get(data))]);assert.equal(results[0].id,results[1].id);assert.equal(s.listArticles().filter(a=>a.remoteId===postId).length,1);
+});

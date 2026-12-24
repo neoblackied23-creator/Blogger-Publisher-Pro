@@ -6,6 +6,14 @@ Private self-hosted publishing workspace built on [irfnrdh/blogger-publisher](ht
 
 - [SEO Writing & Content Studio — feature reference and proposed roadmap](docs/seo-writing-reference.md) (24 Dec 2026). This is a requirements reference, not shipped functionality.
 
+## v1.6.0-rc.21 — Muse MCP Integration Audit
+
+- 92 tools on the remote Streamable HTTP endpoint, including explicit blog workspace summary, article read/update/import/recovery, queue and schedule management, writing-task changes, media read/upload, saved social variants and manual-share cancellation. Existing tool names remain available.
+- The advertised JSON Schema is enforced at runtime without coercion or extra properties, including nested fields. Responses and activity records do not return provider secrets; the existing API key authorizes the whole workspace. Explicit blog scopes guard accidental target mixing; they are not per-user authorization.
+- Muse Integration Center shows the server's actual tool catalog, searchable by name or description. When changing an already-linked Blogger post, uncertainty is recorded before a remote write; sync the verified same ID before retrying. Remote content differing from the local draft remains edited.
+- Direct scheduling and publishing follow user instructions, without separate dashboard approval. Manual profile sharing stays manual; credential configuration stays outside MCP. MCP media uploads accept up to 300 KiB raw (base64), while larger files use the existing dashboard. No automatic Muse invocation, no live provider test.
+- See [Muse connector contract](docs/muse-mcp-contract.md) for operations and limits.
+
 ## v1.6.0-rc.20 — Brand Voice & Multi-Blog
 
 - Each authorized account/blog can have an optional independent profile: identity, niche, writing persona, audience, country, language, tone, length, article format, brand voice, default Blogger labels and visual preferences.

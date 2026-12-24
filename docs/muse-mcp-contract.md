@@ -1,0 +1,21 @@
+# Muse MCP connector (RC21)
+
+Use the existing HTTPS hostname plus /mcp, with the existing workspace API key sent using X-API-Key or Authorization: Bearer. The server is stateless Streamable HTTP. Use tools/list for schemas and get_mcp_capabilities for the catalog. Re-discover tools after the upgrade; no new Cloudflare route is needed if /mcp already reaches the application. This does not test a real Muse session.
+
+## Workflow
+
+1. list_accounts and get_blog_workspace give authorized cached targets, profile, counts and local schedules.
+2. prepare_editorial_brief or create_writing_tasks accepts user overrides. claim_writing_task returns a temporary lease token; complete_writing_task uses the same token and writes a local draft. No automatic publication. For direct editing use get_article + update_article; optionally pass expectedUpdatedAt to detect stale edits. Existing queued posts stay queued.
+3. Use research, SEO, planning, bulk, campaign, super-page and media tools as needed. URL-based research remains source data; the server does not independently fetch or verify it. upload_media_asset accepts authorized image bytes (max 300 KiB raw). Larger images use the dashboard or register a user-approved public HTTPS CDN URL.
+4. Publish only on user instruction. Existing queue_draft, send_draft and publish_article retain their contracts. Create/pause publication schedules explicitly with create_publish_schedule and set_publish_schedule_enabled. Generation schedule uses the configured AI provider only with user consent; scheduled jobs use stored editorial snapshots. Direct Muse generation itself is external to this server.
+5. If a Blogger write is uncertain, inspect the actual Blogger post and call recover_uncertain_article with its verified ID. For a known ID, it must match the one already attached; the read may report edited if remote content differs. Do not create a duplicate or repeat uncertain sends.
+6. Save social variants with save_social_variants and select a connected destination with list_social_destinations. Use direct schedule/publish tools when instructed: no separate dashboard approval. The older optional proposal route retains manual review. Native Facebook Page/Threads/Instagram, configured Postiz channels, and manual FB profile reminders have different capabilities. Accepted remote schedules are not proof of delivery.
+7. Monitor using get_blog_workspace, list_social_publication_status and social_monitoring_report. Manual Facebook profile shares are not automatically posted or reported as shared.
+
+## Boundaries
+
+- API key grants the full workspace. Blog scope is a target integrity check, not a separate role-based permission boundary.
+- No credential retrieval or OAuth credential changes through MCP. Mask secrets in logs; store the API key in the connector's credential field, not chat. Task lease tokens must not be exposed publicly.
+- JSON schemas enforce types, required fields, nested constraints and reject unknown arguments. No string-to-boolean coercion. Backend validations still apply.
+- No new credit system; costs of explicitly chosen external providers still apply. Use Muse's own capabilities when desired, not a fictitious Muse model endpoint.
+- Tool catalog and last observed activity do not prove Muse availability or identity. Configuration and live tests must be carried out in the actual user workspace.
