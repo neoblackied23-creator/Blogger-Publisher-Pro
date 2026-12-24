@@ -1,3 +1,9 @@
+## 1.6.0-rc.18 — Campaign Workflow
+
+- Unified blog-scoped campaign brief, writing job, article, selected assets and campaign-specific captions.
+- Explicit Blogger publication and authorized native/Postiz/manual distribution through existing routes; linked delivery state and duplicate protection.
+- Eleven MCP campaign tools and updated portable cumulative patch verifier.
+
 ## 1.6.0-rc.17 — Content Planning & Topic Cluster
 
 - Blog-scoped pillar/support clusters with keyword intent, editorial dates and locally generated topic suggestions.

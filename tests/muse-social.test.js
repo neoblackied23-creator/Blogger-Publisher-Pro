@@ -50,3 +50,18 @@ test('interrupted approval is not replayed; scopes isolate publication status',a
  assert.deepEqual(m.publicationStatus({accountId:'b',blogId:'2',month:'2027-01'}).proposals,[]);
  await assert.rejects(m.change(p.id,{action:'approve',confirm:true},fake,now),/tidak dapat/);
 });
+test('RC18 campaign native and Postiz distribution use exact authorized destination and distinguish remote schedule from publication',async()=>{
+ const c=require('../lib/dashboard/campaign'),scope={accountId:'a',blogId:'1'};
+ s.write('native-social-accounts',[...s.read('native-social-accounts',[]),{id:'campaign-page',provider:'meta',platform:'facebook',name:'Campaign Page',externalId:'campaign-page',accessToken:'private-token',publishEnabled:true}]);
+ const p=c.save({...scope,name:'Campaign channels',topic:'Campaign promotion',articleId:'a1',platforms:['facebook','threads']});
+ c.variantsGenerate({...scope,id:p.id});
+ const dest=await c.destinations({...scope,id:p.id},fake);assert.ok(dest.destinations.some(d=>d.destinationId==='campaign-page'));assert.ok(dest.destinations.some(d=>d.destinationId==='channel'));assert(!JSON.stringify(dest).includes('private-token'));
+ const payload={...scope,id:p.id,route:'postiz',destinationId:'channel',scheduledAt:new Date(now+7200000).toISOString()};
+ const prior=writes;await assert.rejects(c.schedule({...payload,platform:'facebook'},fake,now),/Platform tujuan/);assert.equal(writes,prior);
+ const postiz=await c.schedule({...payload,platform:'threads'},fake,now);assert.equal(writes,prior+1);assert.equal(postiz.campaignId,p.id);
+ const native=await c.schedule({...payload,route:'native',platform:'facebook',destinationId:'campaign-page'},fake,now);assert.equal(native.campaignId,p.id);
+ const details=c.get({...scope,id:p.id});assert.equal(details.deliveries.find(d=>d.route==='postiz').status,'remote-scheduled');assert.equal(details.deliveries.find(d=>d.route==='native').status,'scheduled');
+ await assert.rejects(c.schedule({...payload,platform:'threads'},fake,now),/serupa/);assert.equal(writes,prior+1);
+ const articles=s.read('articles',[]);try{s.write('articles',articles.map(a=>a.id==='a1'?{...a,remoteUrl:url+'/changed'}:a));const stale=c.get({...scope,id:p.id});assert.equal(stale.staleSocialDraft,true);assert.equal(stale.socialDraft,null);await assert.rejects(c.schedule({...payload,platform:'threads'},fake,now),/caption/);}
+ finally{s.write('articles',articles);}
+});

@@ -307,3 +307,58 @@ test('RC17 planning MCP can build and dispatch a cluster without dashboard appro
  const detail=await tool('get_content_plan',{...scope,id:p.id});assert.equal(detail.summary.drafts,1);assert.equal(detail.summary.published,0);
  }finally{await client.close();}
 });
+test('RC18 campaign creates scoped Muse writing task from brief, links article and inserts only selected assets',async()=>{
+ const c=require('../lib/dashboard/campaign'),m=require('../lib/dashboard/muse'),media=require('../lib/dashboard/media'),e=require('../lib/dashboard/editorial'),scope={accountId:'alpha',blogId:'1'};
+ const preset=e.save({...scope,name:'RC18 preset',language:'English',words:1100,advanced:{articleType:'guide'}});
+ const asset=media.register({...scope,title:'RC18 cover',url:'https://example.net/rc18.jpg',rightToUse:true,alt:'Cover'});
+ const id=(await (await req('/dashboard/api/studio/campaigns/save',{...scope,name:'RC18 writing',topic:'RC18 campaign topic',keyword:'Campaign keyword',brief:'A focused campaign brief',presetId:preset.id,platforms:['threads','instagram'],assetIds:[asset.id]})).json()).id;assert.ok(id);
+ assert.equal((await req('/dashboard/api/studio/campaigns/detail?accountId=beta&blogId=2&id='+id)).status,404);
+ assert.equal((await fetch(base+'/dashboard/api/studio/campaigns?accountId=alpha&blogId=1')).status,401);
+ assert.equal((await req('/dashboard/assets/campaign.js')).status,200);
+ const r=await req('/dashboard/api/studio/campaigns/start',{...scope,id,provider:'muse'});assert.equal(r.status,200);const result=await r.json();assert.equal(result.created,true);
+ assert.throws(()=>c.start({...scope,id,provider:'muse'}),/sudah/);
+ const d=c.get({...scope,id});const task=m.claim(d.writing.id);assert.equal(task.words,1100);assert.equal(task.campaignId,id);assert.match(task.editorialPrompt,/A focused campaign brief/);
+ const a=m.complete({id:task.id,leaseToken:task.leaseToken,title:'RC18 written article',body:'Local article'});assert.equal(a.campaignId,id);assert.equal(c.get({...scope,id}).article.id,a.id);
+ assert.throws(()=>c.attach({...scope,id,assetId:'unknown'}),/aset/i);
+ assert.equal(c.attach({...scope,id,assetId:asset.id,placement:'cover'}).duplicate,false);assert.equal(c.attach({...scope,id,assetId:asset.id}).duplicate,true);assert.match(s.getArticle(a.id).body,/rc18\.jpg/);
+ assert.equal(s.getArticle(a.id).status,'draft');assert.throws(()=>c.variantsGenerate({...scope,id}),/tayang/);
+ await assert.rejects(()=>c.publish({...scope,id,mode:'published',confirm:false}));
+ const out=await c.publish({...scope,id,mode:'published',confirm:true},(id,mode)=>s.publishArticle(id,mode,()=>({posts:{insert:async()=>({data:{id:'rc18-live',url:'https://example.org/rc18'}})}})));
+ assert.equal(out.status,'published');const captions=c.variantsGenerate({...scope,id,assetId:asset.id});assert.equal(captions.variants.length,2);assert.ok(captions.variants.every(x=>x.caption.includes(out.remoteUrl)));assert.equal(captions.variants.find(x=>x.platform==='instagram').imageUrl,asset.url);
+});
+test('RC18 direct writing stays linked after worker history pruning; no paid API requests in tests',async()=>{
+ const c=require('../lib/dashboard/campaign'),a=require('../lib/dashboard/automation'),scope={accountId:'beta',blogId:'2'};
+ const plan=c.save({...scope,name:'RC18 direct',topic:'RC18 direct article topic',platforms:['x']});assert.throws(()=>c.start({...scope,id:plan.id,provider:'gemini'},false),/Konfirmasi/);
+ const r=c.start({...scope,id:plan.id,provider:'gemini',confirm:true},false);assert.equal(r.created,true);
+ const item=c.get({...scope,id:plan.id});await a.runBatch(item.writing.id,{generate:async x=>({title:x.topic,body:'Mock generated draft'})});
+ const done=c.get({...scope,id:plan.id});assert.equal(done.article.status,'draft');assert.equal(s.getArticle(done.article.id).campaignId,plan.id);
+ const batches=s.read('batches',[]);try{s.write('batches',batches.filter(b=>b.id!==item.writing.id));const d=c.get({...scope,id:plan.id});assert.equal(d.article.id,done.article.id);assert.equal(d.writing.status,'history-unavailable');assert.throws(()=>c.start({...scope,id:plan.id,provider:'gemini',confirm:true},false),/sudah/);}
+ finally{s.write('batches',batches);}
+});
+test('RC18 caption drafts independent and manual distribution tracked as manual, duplicate and wrong-platform protection',async()=>{
+ const c=require('../lib/dashboard/campaign'),scope={accountId:'alpha',blogId:'1'},a=s.listArticles().find(a=>a.remoteUrl==='https://example.org/rc18');
+ const p1=c.save({...scope,name:'RC18 promote 1',topic:'RC18 promotion',articleId:a.id,platforms:['facebook-personal','threads','youtube-community']});
+ const p2=c.save({...scope,name:'RC18 promote 2',topic:'RC18 promotion second',articleId:a.id,platforms:['threads']});
+ c.variantsGenerate({...scope,id:p1.id});c.variantsGenerate({...scope,id:p2.id});const before=c.get({...scope,id:p2.id}).socialDraft;
+ const draft=c.get({...scope,id:p1.id}).socialDraft;c.variantsSave({...scope,id:p1.id,variants:draft.variants.map(x=>({...x,caption:x.platform==='threads'?'Custom caption '+a.remoteUrl:x.caption}))});
+ assert.deepEqual(c.get({...scope,id:p2.id}).socialDraft,before);assert.equal(c.get({...scope,id:p1.id}).socialDraft.variants.length,3);
+ const payload={...scope,id:p1.id,platform:'facebook-personal',route:'manual',profileLabel:'RC18 personal',scheduledAt:new Date(Date.now()+3600000).toISOString()};
+ await assert.rejects(()=>c.schedule({...payload,platform:'threads'}),/Platform tujuan/);
+ const r=await c.schedule(payload);assert.equal(r.status,'approved');const d=c.get({...scope,id:p1.id});assert.equal(d.deliveries.length,1);assert.equal(d.deliveries[0].status,'scheduled');assert.equal(d.deliveries[0].route,'manual');assert.equal(c.get({...scope,id:p2.id}).deliveries.length,0);
+ await assert.rejects(()=>c.schedule(payload),/serupa/);
+ assert.equal(c.remove({...scope,id:p1.id}).workPreserved,true);assert.ok(s.getArticle(a.id));assert.ok(require('../lib/dashboard/facebook-personal').list().some(t=>t.id===r.resultId));
+});
+test('RC18 MCP campaign workflow creates scoped task without dashboard approval and reads campaign progress',async()=>{
+ const {Client}=require('@modelcontextprotocol/sdk/client/index.js'),{StreamableHTTPClientTransport}=require('@modelcontextprotocol/sdk/client/streamableHttp.js');
+ const client=new Client({name:'campaign-fixture',version:'1.0.0'}),transport=new StreamableHTTPClientTransport(new URL(base+'/mcp'),{requestInit:{headers:{Authorization:'Bearer '+key}}});
+ const tool=async(name,args)=>{const out=await client.callTool({name,arguments:args});assert.notEqual(out.isError,true,out.content[0]?.text);return JSON.parse(out.content[0].text);};
+ try{await client.connect(transport);const scope={accountId:'beta',blogId:'2'};
+ assert.ok((await client.listTools()).tools.some(t=>t.name==='schedule_campaign_distribution'));
+ const p=await tool('save_campaign',{...scope,name:'RC18 MCP campaign',topic:'RC18 MCP topic',platforms:['threads']});
+ const r=await tool('start_campaign_writing',{...scope,id:p.id,provider:'muse'});assert.equal(r.created,true);
+ const c=await tool('get_campaign',{...scope,id:p.id}),claim=await tool('claim_writing_task',{id:c.writing.id});
+ assert.equal(claim.campaignId,p.id);
+ await tool('complete_writing_task',{id:claim.id,leaseToken:claim.leaseToken,title:'RC18 MCP topic',body:'Draft by Muse'});
+ const done=await tool('get_campaign',{...scope,id:p.id});assert.equal(done.article.status,'draft');assert.deepEqual(done.deliveries,[]);
+ }finally{await client.close();}
+});

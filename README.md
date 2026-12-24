@@ -6,6 +6,15 @@ Private self-hosted publishing workspace built on [irfnrdh/blogger-publisher](ht
 
 - [SEO Writing & Content Studio — feature reference and proposed roadmap](docs/seo-writing-reference.md) (24 Dec 2026). This is a requirements reference, not shipped functionality.
 
+## v1.6.0-rc.18 — Campaign Workflow
+
+- One blog-scoped campaign holds a brief, editorial snapshot, selected gallery assets and promotional platforms. Link an existing article or start one Muse task / direct-provider background draft. The source article stays associated even after ordinary worker history is pruned. Existing jobs are not automatically repeated.
+- Use Media Hub to create or register assets, select them in the campaign, and explicitly insert into the local article. Send the article as a remote draft, publish, or queue for an existing active blog schedule using existing Blogger safeguards.
+- After publication with a recorded URL, create local caption templates per selected platform or save Muse-written variants. Campaign captions are separate from other campaigns and global repurpose drafts; changing an article URL invalidates stale captions.
+- Load connected native, Postiz or manual Facebook destinations and schedule one chosen channel at a time using the existing social worker and duplicate/uncertainty safeguards. Native Facebook Page/Threads/Instagram, configured text-capable Postiz channels, and manual Facebook profile reminders are supported. TikTok, Pinterest, YouTube Community and unavailable channels remain caption preparation/manual use; a Postiz accepted schedule is not delivery confirmation.
+- Eleven MCP campaign tools. Muse can act on user instructions without a separate dashboard approval. Paid provider usage requires consent; no credit system. Campaign deletion preserves writing tasks, articles, media and existing schedules. No automatic publication upon creation or writing completion.
+- Campaign records are private local Studio data, outside the current draft/schedule backup export; retain private workspace backups.
+
 ## v1.6.0-rc.17 — Content Planning & Topic Cluster
 
 - Save blog-scoped topic clusters (one pillar and up to 49 supporting topics), niche, keyword, editorial intent and daily/weekly/monthly target dates (1–5 topics per period). Monthly dates clamp to the last valid day of each month; dates are editorial targets, not a publication scheduler.
