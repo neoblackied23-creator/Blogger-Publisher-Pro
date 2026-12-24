@@ -166,3 +166,41 @@ test('RC14 MCP research snapshots survive dossier deletion and proposed article 
  const claim=await call('claim_writing_task',{id:task.id});assert.equal(claim.research.sources[0].notes,'Original note');assert.match(claim.editorialPrompt,/https:\/\/example.net\/source/);
  }finally{await client.close();}
 });
+test('RC15 gallery isolates blogs, validates ownership and supports duplicate-safe article insertion',async()=>{
+ const scope={accountId:'alpha',blogId:'1'},input={...scope,url:'https://example.net/cover(1).jpg',title:'Cover',alt:'Photo [1]',caption:'Caption',ratio:'16:9',rightToUse:true};
+ assert.equal((await fetch(base+'/dashboard/api/studio/media?accountId=alpha&blogId=1')).status,401);
+ assert.equal((await req('/dashboard/api/studio/media/register',{...input,rightToUse:false})).status,400);
+ assert.equal((await req('/dashboard/api/studio/media/register',{...input,url:'http://example.net/photo.jpg'})).status,400);
+ const r=await req('/dashboard/api/studio/media/register',input);assert.equal(r.status,200);const asset=await r.json();assert.match(asset.url,/%281%29/);const id=asset.id;
+ assert.equal((await req('/dashboard/api/studio/media/register',input)).status,409);
+ assert.deepEqual((await (await req('/dashboard/api/studio/media?accountId=beta&blogId=2')).json()).assets,[]);
+ assert.equal((await req('/dashboard/api/studio/media/compose',{accountId:'beta',blogId:'2',id})).status,404);
+ const a=s.saveArticle({...scope,title:'Media test',body:'Body'}),other=s.saveArticle({accountId:'beta',blogId:'2',title:'Other media test',body:'Body'});
+ assert.equal((await req('/dashboard/api/studio/media/attach',{...scope,id,articleId:other.id})).status,404);
+ const result=await (await req('/dashboard/api/studio/media/attach',{...scope,id,articleId:a.id,placement:'cover'})).json();
+ assert.equal(result.article.status,'draft');assert.match(result.article.body,/^!\[/);assert.ok(result.article.body.includes(asset.url));
+ const duplicate=await (await req('/dashboard/api/studio/media/attach',{...scope,id,articleId:a.id,placement:'cover'})).json();assert.equal(duplicate.duplicate,true);
+ assert.equal((await req('/dashboard/api/studio/media/update',{...scope,id,title:'Updated cover'})).status,200);
+ const removed=await (await req('/dashboard/api/studio/media/delete',{...scope,id})).json();assert.equal(removed.remoteDeleted,false);assert.ok(s.getArticle(a.id).body.includes(asset.url));
+ assert.equal((await req('/dashboard/assets/media.js')).status,200);
+});
+test('RC15 image generation retains partial success without retry; upload and image API use mocked providers',async()=>{
+ const media=require('../lib/dashboard/media'),scope={accountId:'alpha',blogId:'1'},input={...scope,title:'Mock images',style:'illustration',prompt:'A sample',size:'1024x1024',count:3,confirm:true};
+ let calls=0;const generator=async x=>{assert.equal(x.size,'1024x1024');assert.match(x.prompt,/illustration/);if(++calls===2)throw Error('fixture network error');return{url:'https://example.net/generated.jpg'};};
+ await assert.rejects(()=>media.generate({...input,confirm:false},generator));assert.equal(calls,0);
+ const r=await media.generate(input,generator);assert.equal(calls,2);assert.equal(r.complete,false);assert.equal(r.failedAt,2);assert.equal(r.assets.length,1);assert.equal(r.assets[0].ratio,'1:1');
+ assert.ok(media.list(scope).some(a=>a.id===r.assets[0].id));
+ const u=await media.upload({...scope,title:'Upload fixture',base64:'mock',rightToUse:true},async x=>{assert.equal(x.base64,'mock');return{url:'https://example.net/upload.jpg'};});assert.equal(u.origin,'upload');
+ p.saveAi({provider:'openai',key:'image-fixture',model:'mock'});
+ await p.generateImage({...scope,prompt:'Test',size:'1024x1536'},async(url,opts)=>{assert.equal(JSON.parse(opts.body).size,'1024x1536');return{ok:true,json:async()=>({data:[{b64_json:'fixture'}]})};},async x=>{assert.equal(x.base64,'fixture');return{url:'https://example.net/generated2.jpg'};});
+});
+test('RC15 media tools are available through the authenticated MCP SDK',async()=>{
+ const {Client}=require('@modelcontextprotocol/sdk/client/index.js'),{StreamableHTTPClientTransport}=require('@modelcontextprotocol/sdk/client/streamableHttp.js');
+ const client=new Client({name:'media-fixture',version:'1.0.0'}),transport=new StreamableHTTPClientTransport(new URL(base+'/mcp'),{requestInit:{headers:{Authorization:'Bearer '+key}}});
+ const tool=async(name,args)=>{const out=await client.callTool({name,arguments:args});assert.notEqual(out.isError,true,out.content[0]?.text);return JSON.parse(out.content[0].text);};
+ try{await client.connect(transport);assert.ok((await client.listTools()).tools.some(t=>t.name==='generate_media_assets'));const scope={accountId:'beta',blogId:'2'};
+ const a=await tool('register_media_asset',{...scope,title:'Muse fixture',url:'https://example.net/muse.jpg',rightToUse:true});
+ assert.ok((await tool('list_media_assets',scope)).some(x=>x.id===a.id));
+ assert.match((await tool('compose_media_markdown',{...scope,id:a.id})).markdown,/muse\.jpg/);
+ }finally{await client.close();}
+});

@@ -6,6 +6,13 @@ Private self-hosted publishing workspace built on [irfnrdh/blogger-publisher](ht
 
 - [SEO Writing & Content Studio — feature reference and proposed roadmap](docs/seo-writing-reference.md) (24 Dec 2026). This is a requirements reference, not shipped functionality.
 
+## v1.6.0-rc.15 — Media Hub
+
+- Manage a blog-scoped image gallery: register an authorized external HTTPS image (including assets created by Muse), upload a PNG/JPEG/GIF/WebP up to 5 MB to the configured CDN, or generate using a configured OpenAI GPT Image model and CDN.
+- Set alt text, caption, title, style and aspect ratio; compose Markdown, insert into the beginning/end of a local article, edit metadata or remove a gallery record without deleting remote images. Existing publication schedules remain unchanged.
+- Seven MCP media tools cover gallery listing, registration, editing, deletion, Markdown composition, article insertion and optional image generation. No credits, no separate Muse image API and no forced paid provider. External URLs are not independently verified or downloaded.
+- Generation runs sequentially (1–10 images) with explicit provider-use confirmation and records each successful asset; if a long request times out at the tunnel, check the gallery before repeating. Provider usage can cost money. No live provider calls in tests.
+
 ## v1.6.0-rc.14 — Advanced SEO & Research
 
 - Article editor SEO report: heuristic score, focus/secondary keyword frequency and phrase density, title/description presence, suggested metadata/slug, heading hierarchy, image alt text, simple average sentence length, Markdown link audit, same-blog published internal-link suggestions and optional source matches. An optional density target is displayed for comparison, not enforced. The existing Apply button only inserts suggested description and related links into the editable article; the slug is a suggestion, not a Blogger permalink change. Score is not a ranking prediction. Raw HTML links, live link health, actual SERP, search volume and keyword difficulty are not checked.

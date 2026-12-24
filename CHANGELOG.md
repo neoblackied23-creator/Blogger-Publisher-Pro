@@ -1,3 +1,9 @@
+## 1.6.0-rc.15 — Media Hub
+
+- Account/blog-scoped image gallery, authorized HTTPS assets, CDN upload and optional GPT Image generation.
+- Editable metadata, Markdown composition, duplicate-safe insertion into local articles and seven media MCP tools.
+- Updated portable cumulative patch verifier; generation failures retain successful assets.
+
 ## 1.6.0-rc.14 — Advanced SEO & Research
 
 - Detailed local on-page audit, keyword density, metadata suggestions, heading/alt text/link checks and source matching.
