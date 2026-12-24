@@ -2,6 +2,10 @@
 
 Private self-hosted publishing workspace built on [irfnrdh/blogger-publisher](https://github.com/irfnrdh/blogger-publisher) (MIT).
 
+## Product roadmap
+
+- [SEO Writing & Content Studio — feature reference and proposed roadmap](docs/seo-writing-reference.md) (24 Dec 2026). This is a requirements reference, not shipped functionality.
+
 ## v1.6.0-rc.11 — Analytics, Monitoring & Recovery
 
 - Analytics & Log now has local social operational monitoring: per-blog/account filters, 7/30/90-day trend, current totals, upcoming schedules, native/API publication IDs, Postiz accepted dispatch batches and user-reported manual shares as separate categories. Scheduled native history and its linked publication are deduplicated. The history list is capped at 100 rows; totals use retained records. These are not audience, reach, click or engagement statistics; existing Blogger pageviews are unchanged.
