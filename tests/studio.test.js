@@ -258,3 +258,52 @@ test('RC16 authenticated MCP bulk preview and create, with safe exact-title comp
  assert.equal((await tool('preview_bulk_content',payload)).skipped.length,1);
  }finally{await client.close();}
 });
+test('RC17 planner ideas are local, dates clamp monthly, clusters reject duplicates and cross-blog access',async()=>{
+ const scope={accountId:'alpha',blogId:'1'},pl=require('../lib/dashboard/planner');
+ const ideas=await (await req('/dashboard/api/studio/planner/ideas',{...scope,seed:'RC17 Camera',language:'en'})).json();
+ assert.equal(ideas.source,'local-template');assert.equal(ideas.verifiedSearchData,false);assert.equal(ideas.ideas[0].role,'pillar');
+ const input={...scope,name:'Camera cluster',niche:'Camera',startDate:'2027-01-31',cadence:'monthly',perSlot:1,items:[
+  {role:'pillar',topic:'RC17 camera guide',keyword:'camera guide',intent:'informational'},
+  {role:'support',topic:'RC17 lenses',keyword:'lens comparison',intent:'commercial'},
+  {role:'support',topic:'RC17 maintenance',keyword:'lens care',intent:'informational'}
+ ]};
+ assert.throws(()=>pl.save({...input,startDate:'2027-02-30'}),/Tanggal/);
+ assert.throws(()=>pl.save({...input,items:[input.items[0],{...input.items[1],keyword:'CAMERA GUIDE'}]}),/duplikat/);
+ const response=await req('/dashboard/api/studio/planner/save',input);assert.equal(response.status,200);const plan=await response.json();assert.deepEqual(plan.items.map(i=>i.plannedDate),['2027-01-31','2027-02-28','2027-03-31']);
+ assert.equal(plan.items[1].linkSuggestions[0].available,false);assert.equal(plan.items[1].linkSuggestions[0].url,null);assert.equal(pl.list(scope).find(x=>x.id===plan.id).summary.planned,3);
+ assert.throws(()=>pl.get({accountId:'beta',blogId:'2',id:plan.id}),/tidak ditemukan/);
+ const update=pl.save({...input,id:plan.id,cadence:'weekly',perSlot:2});assert.deepEqual(update.items.map(i=>i.plannedDate),['2027-01-31','2027-01-31','2027-02-07']);
+ assert.deepEqual(update.items.map(i=>i.id),plan.items.map(i=>i.id));
+ assert.equal((await fetch(base+'/dashboard/api/studio/planner?accountId=alpha&blogId=1')).status,401);assert.equal((await req('/dashboard/assets/planner.js')).status,200);
+});
+test('RC17 planner dispatch is scoped and duplicate-safe, snapshots context and only suggests published links',async()=>{
+ const scope={accountId:'beta',blogId:'2'},pl=require('../lib/dashboard/planner'),m=require('../lib/dashboard/muse'),e=require('../lib/dashboard/editorial');
+ const pillar=s.saveArticle({...scope,title:'RC17 pillar existing',body:'Original article'});
+ await s.publishArticle(pillar.id,'published',()=>({posts:{insert:async()=>({data:{id:'rc17-pillar',url:'https://example.org/rc17-pillar'}}),publish:async()=>({data:{id:'rc17-pillar',url:'https://example.org/rc17-pillar'}})}}));
+ const input={...scope,name:'RC17 linked plan',niche:'Test niche',notes:'Write useful guides',startDate:'2027-02-01',items:[{role:'pillar',topic:pillar.title,keyword:'RC17 pillar keyword',intent:'informational',articleId:pillar.id},{role:'support',topic:'RC17 support one',keyword:'RC17 support key',intent:'commercial'},{role:'support',topic:'RC17 support two',keyword:'RC17 support second key',intent:'informational'}]};
+ const plan=pl.save(input),preset=e.save({...scope,name:'RC17 planner preset',words:1200,language:'English',tone:'friendly'});
+ assert.throws(()=>pl.save({...input,items:[{...input.items[0],articleId:s.listArticles().find(a=>a.accountId==='alpha').id},input.items[1]]}),/Artikel tidak ditemukan/);
+ assert.equal(plan.items[0].status,'published');assert.equal(plan.items[1].linkSuggestions[0].url,'https://example.org/rc17-pillar');
+ const r=await req('/dashboard/api/studio/planner/dispatch',{...scope,id:plan.id,itemIds:[plan.items[1].id],presetId:preset.id});assert.equal(r.status,200);const result=await r.json();assert.equal(result.created,1);
+ assert.equal(pl.dispatch({...scope,id:plan.id,itemIds:[plan.items[1].id]}).created,0);
+ const claim=m.claim(result.tasks[0].id);assert.equal(claim.words,1200);assert.equal(claim.planning.role,'support');assert.equal(claim.planning.intent,'commercial');assert.match(claim.editorialPrompt,/rc17-pillar/);assert.equal(claim.planning.plannedDate,'2027-02-02');
+ const updated=pl.save({...input,id:plan.id,startDate:'2027-03-01'});assert.equal(updated.items[1].plannedDate,'2027-03-02');assert.equal(claim.planning.plannedDate,'2027-02-02');
+ assert.throws(()=>pl.save({...input,id:plan.id,items:[input.items[0],input.items[2]]}),/ditugaskan/);
+ const draft=m.complete({id:claim.id,leaseToken:claim.leaseToken,title:'RC17 support unique title',body:'Draft'});
+ const done=pl.get({...scope,id:plan.id});assert.equal(done.items[1].articleId,draft.id);assert.equal(done.items[1].status,'draft');assert.equal(done.items[0].linkSuggestions.find(i=>i.itemId===plan.items[1].id).url,null);
+ const removed=pl.remove({...scope,id:plan.id});assert.equal(removed.tasksPreserved,true);assert.ok(s.getArticle(draft.id));assert.ok(m.list().some(t=>t.id===claim.id));
+});
+test('RC17 planning MCP can build and dispatch a cluster without dashboard approval or publication',async()=>{
+ const {Client}=require('@modelcontextprotocol/sdk/client/index.js'),{StreamableHTTPClientTransport}=require('@modelcontextprotocol/sdk/client/streamableHttp.js');
+ const client=new Client({name:'planner-fixture',version:'1.0.0'}),transport=new StreamableHTTPClientTransport(new URL(base+'/mcp'),{requestInit:{headers:{Authorization:'Bearer '+key}}});
+ const tool=async(name,args)=>{const out=await client.callTool({name,arguments:args});assert.notEqual(out.isError,true,out.content[0]?.text);return JSON.parse(out.content[0].text);};
+ try{await client.connect(transport);const scope={accountId:'alpha',blogId:'1'};
+ assert.ok((await client.listTools()).tools.some(t=>t.name==='dispatch_content_plan'));
+ const p=await tool('save_content_plan',{...scope,name:'RC17 MCP cluster',niche:'MCP',startDate:'2027-01-10',items:[{topic:'RC17 MCP pillar',role:'pillar'},{topic:'RC17 MCP support',role:'support',intent:'navigational'}]});
+ const r=await tool('dispatch_content_plan',{...scope,id:p.id});assert.equal(r.created,2);
+ const again=await tool('dispatch_content_plan',{...scope,id:p.id});assert.equal(again.created,0);
+ const claim=await tool('claim_writing_task',{id:r.tasks[0].id});assert.equal(claim.planning.planId,p.id);assert.equal(claim.planning.related[0].url,null);
+ const a=await tool('complete_writing_task',{id:claim.id,leaseToken:claim.leaseToken,title:'RC17 MCP pillar',body:'Local draft'});assert.equal(a.status,'draft');
+ const detail=await tool('get_content_plan',{...scope,id:p.id});assert.equal(detail.summary.drafts,1);assert.equal(detail.summary.published,0);
+ }finally{await client.close();}
+});

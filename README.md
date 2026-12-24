@@ -6,6 +6,14 @@ Private self-hosted publishing workspace built on [irfnrdh/blogger-publisher](ht
 
 - [SEO Writing & Content Studio — feature reference and proposed roadmap](docs/seo-writing-reference.md) (24 Dec 2026). This is a requirements reference, not shipped functionality.
 
+## v1.6.0-rc.17 — Content Planning & Topic Cluster
+
+- Save blog-scoped topic clusters (one pillar and up to 49 supporting topics), niche, keyword, editorial intent and daily/weekly/monthly target dates (1–5 topics per period). Monthly dates clamp to the last valid day of each month; dates are editorial targets, not a publication scheduler.
+- Local Indonesian/English seed templates suggest keywords and estimated intent, without calling any AI/search provider, inventing volume or claiming ranking research. Muse can research externally and create its own clusters through MCP.
+- Track local articles, Muse tasks and published URLs. Suggest pillar↔support links; unavailable URLs remain marked planned. Exact local topic-title matching or explicit article IDs are used; URLs from actual locally recorded published articles only, not network verified.
+- Send selected planned entries to Muse with optional editorial preset and snapshot of cluster context, intent, related topics, known links and target date. Uses existing task/bulk workflow, skips exact local duplicates, no credit system or automatic publishing. Dispatched topic identity is retained; changing future editorial dates does not change task snapshots. Deleting a plan does not remove tasks or articles.
+- Six new MCP planning tools; dashboard editor, list, keyword suggestions and progress. Studio backup export does not include planning records; keep private Studio data backups.
+
 ## v1.6.0-rc.16 — Bulk Content Generator
 
 - New Bulk Content workspace: import UTF-8 TXT (one topic per line) or CSV with header `topic,keyword` (optional keyword column), up to 100 entries per batch. Preview accepts blog-scoped editorial presets and language/tone/word overrides. Blank keywords use the topic.

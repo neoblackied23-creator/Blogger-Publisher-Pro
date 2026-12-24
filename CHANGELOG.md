@@ -1,3 +1,9 @@
+## 1.6.0-rc.17 — Content Planning & Topic Cluster
+
+- Blog-scoped pillar/support clusters with keyword intent, editorial dates and locally generated topic suggestions.
+- Muse task dispatch with cluster context, article status and published-link suggestions.
+- Six new planning MCP tools; cumulative portable patch verifier updated.
+
 ## 1.6.0-rc.16 — Bulk Content Generator
 
 - Import up to 100 topics with optional per-topic keywords, preview local duplicates and apply blog editorial presets.
