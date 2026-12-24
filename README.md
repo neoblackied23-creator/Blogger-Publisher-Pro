@@ -2,6 +2,13 @@
 
 Private self-hosted publishing workspace built on [irfnrdh/blogger-publisher](https://github.com/irfnrdh/blogger-publisher) (MIT).
 
+## v1.6.0-rc.11 — Analytics, Monitoring & Recovery
+
+- Analytics & Log now has local social operational monitoring: per-blog/account filters, 7/30/90-day trend, current totals, upcoming schedules, native/API publication IDs, Postiz accepted dispatch batches and user-reported manual shares as separate categories. Scheduled native history and its linked publication are deduplicated. The history list is capped at 100 rows; totals use retained records. These are not audience, reach, click or engagement statistics; existing Blogger pageviews are unchanged.
+- Shows worker timer/last tick and local token expiration data, not a live provider connectivity check. MCP audit is shared with any authorized MCP client; new events include blog context when inferable. Older unscoped events appear only in global view, and the existing 500-entry activity retention applies. Workspace social connections and worker state are shared, not blog-specific.
+- Review failed/missed native jobs and explicitly reschedule. Uncertain sends remain blocked; do not automatically replay. New read-only MCP tool social_monitoring_report supports account/blog and 7/30/90 days. No API key or credentials are included.
+- Tests use local fixtures/mocked provider APIs only.
+
 ## v1.6.0-rc.10 — Muse Social Integration
 
 - Existing remote MCP endpoint and API key unchanged. Refresh connector tools if cached. The API key grants workspace-wide authorized operations; never share it. Muse can directly schedule via schedule_social_publication (native, Postiz, manual Facebook), publish immediately via publish_social_now (native only), and cancel/reschedule native jobs via change_social_schedule. No separate dashboard approval is required for these direct tools. Set instructions in Muse about targets, timing, reviews and frequency; the server still enforces article ownership, platform restrictions and duplicate/unknown-result protections.

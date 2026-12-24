@@ -34,7 +34,7 @@ test('session TTL, remember, logout, and credential rotation',()=>{
 });
 test('dashboard HTML and static assets load with CSP',async()=>{
   const r=await fetch(base);assert.equal(r.status,200);const html=await r.text();assert.match(html,/Blogger Publisher Pro/);assert.match(html,/data-view="social"/);assert.match(r.headers.get('content-security-policy'),/frame-ancestors 'none'/);
-  for(const asset of ['app.js','style.css','social.js','native-social.js','facebook-personal.js','native-publish.js','repurpose.js','social-calendar.js','muse-social.js'])assert.equal((await fetch(base+'/dashboard/assets/'+asset)).status,200);
+  for(const asset of ['app.js','style.css','social.js','native-social.js','facebook-personal.js','native-publish.js','repurpose.js','social-calendar.js','muse-social.js','monitoring.js'])assert.equal((await fetch(base+'/dashboard/assets/'+asset)).status,200);
 });
 test('existing API is still protected and functional',async()=>{
   assert.equal((await fetch(base+'/api/status')).status,200);assert.equal((await fetch(base+'/api/accounts')).status,401);
@@ -50,6 +50,7 @@ test('dashboard rejects unauthenticated and cross-origin requests',async()=>{
   assert.equal((await post('/dashboard/api/studio/repurpose/generate',{})).status,401);
   assert.equal((await post('/dashboard/api/studio/repurpose/save',{})).status,401);
   assert.equal((await fetch(base+'/dashboard/api/studio/social-calendar')).status,401);
+  assert.equal((await fetch(base+'/dashboard/api/studio/monitoring')).status,401);
   assert.equal((await post('/dashboard/api/studio/social-calendar',{})).status,401);
   assert.equal((await post('/dashboard/api/studio/social-calendar/fixture/change',{})).status,401);
   assert.equal((await fetch(base+'/dashboard/api/native-social')).status,401);
@@ -70,6 +71,7 @@ test('login uses HttpOnly strict cookie; overview isolates accounts and redacts 
   assert.equal((await fetch(base+'/api/accounts',{headers:{Cookie:cookie}})).status,401);
   assert.equal((await fetch(base+'/dashboard/api/studio/social',{headers:{Cookie:cookie}})).status,200);
   const cal=await fetch(base+'/dashboard/api/studio/social-calendar?month=2027-01',{headers:{Cookie:cookie}});assert.equal(cal.status,200);assert.equal((await cal.json()).timezone,'Asia/Jakarta');
+  const mon=await fetch(base+'/dashboard/api/studio/monitoring?days=7',{headers:{Cookie:cookie}});assert.equal(mon.status,200);assert.equal((await mon.json()).trend.length,7);
 });
 test('authenticated repurpose HTTP workflow saves only local drafts',async()=>{
  const s=require('../lib/dashboard/studio');

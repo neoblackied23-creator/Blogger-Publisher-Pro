@@ -1,3 +1,9 @@
+## 1.6.0-rc.11 — Analytics & Monitoring
+
+- Operational monitoring dashboard with account/blog filters, timeline, destination summaries, upcoming and attention lists.
+- Native history deduplication, separate Postiz acceptance and manual statuses; local worker and token health.
+- Blog-context MCP audit and read-only report tool; explicit rescheduling of safely failed/missed jobs.
+
 ## 1.6.0-rc.10 — Muse Social Integration
 
 - MCP direct scheduling, immediate native publishing, native cancellation/rescheduling, social discovery, caption previews and status.

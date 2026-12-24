@@ -109,6 +109,7 @@ test('Muse MCP can directly schedule manual sharing, proposal remains optional; 
   assert(s.read('facebook-personal-tasks',[]).some(x=>x.id===direct.resultId));
   assert.equal((await tool('list_social_proposals',target)).find(x=>x.id===initial.id).status,'pending');
   const status=await tool('list_social_publication_status',target);assert(status.proposals.some(x=>x.id===direct.id));assert(!JSON.stringify(status).includes(key));
+  const report=await tool('social_monitoring_report',{...target,days:7});assert.equal(report.timezone,'Asia/Jakarta');assert(report.mcp.calls>0);assert(report.counts['manual-scheduled']>0);assert(!JSON.stringify(report).includes(key));
   assert.equal((await client.callTool({name:'schedule_social_publication',arguments:{...args,accountId:'beta',blogId:'2'}})).isError,true);
  }finally{await client.close();}
 });
