@@ -362,3 +362,50 @@ test('RC18 MCP campaign workflow creates scoped task without dashboard approval 
  const done=await tool('get_campaign',{...scope,id:p.id});assert.equal(done.article.status,'draft');assert.deepEqual(done.deliveries,[]);
  }finally{await client.close();}
 });
+test('RC19 structured pages stay blog-scoped; HTML escaping, affiliate disclosure and isolated preview',async()=>{
+ const sp=require('../lib/dashboard/super-page'),media=require('../lib/dashboard/media'),scope={accountId:'alpha',blogId:'1'};
+ const asset=media.register({...scope,title:'RC19 product',url:'https://example.net/rc19.jpg',rightToUse:true,alt:'Product <photo>'});
+ const foreign=media.register({accountId:'beta',blogId:'2',title:'RC19 foreign',url:'https://example.net/rc19-foreign.jpg',rightToUse:true});
+ const input={...scope,title:'RC19 showcase',headline:'<script>alert(1)</script>',layout:'affiliate',theme:'dark',heroAssetId:asset.id,blocks:[{type:'product',heading:'Product',label:'Visit',url:'https://example.org/?x=1&y=2',assetId:asset.id,price:'Rp99.000'},{type:'faq',heading:'Question',text:'<img onerror=alert(1)>'}]};
+ const r=await req('/dashboard/api/studio/super-pages/save',input);assert.equal(r.status,200);const p=await r.json();assert.equal(p.status,'draft');
+ const html=sp.preview({...scope,id:p.id}).html;assert.match(html,/&lt;script&gt;/);assert.doesNotMatch(html,/<script|<img onerror/);assert.match(html,/sponsored nofollow noopener noreferrer/);assert.match(html,/Pengungkapan afiliasi/);assert.match(html,/x=1&amp;y=2/);assert.match(html,/Product &lt;photo&gt;/);
+ assert.throws(()=>sp.save({...input,title:'Unsafe link',blocks:[{type:'link',label:'Unsafe',url:'javascript:alert(1)'}]}),/HTTPS/);
+ assert.throws(()=>sp.save({...input,title:'Foreign asset',heroAssetId:foreign.id}),/Aset tidak ditemukan/);
+ assert.throws(()=>sp.get({accountId:'beta',blogId:'2',id:p.id}),/tidak ditemukan/);
+ assert.throws(()=>sp.save({...input,id:p.id,blocks:[{...input.blocks[0],id:p.blocks[0].id},{...input.blocks[0],id:p.blocks[0].id}]}),/duplikat/);
+ const path='/dashboard/api/studio/super-pages/preview?'+new URLSearchParams({...scope,id:p.id});
+ assert.equal((await fetch(base+path)).status,401);const preview=await req(path);assert.equal(preview.status,200);assert.match(preview.headers.get('content-security-policy'),/img-src 'none'/);assert.equal(preview.headers.get('x-frame-options'),'SAMEORIGIN');const body=await preview.text();assert.doesNotMatch(body,/<a href|<img src/);
+ const enabled=await req(path+'&showImages=1');assert.match(enabled.headers.get('content-security-policy'),/img-src https:/);assert.match(await enabled.text(),/<img src=/);
+ assert.equal((await req('/dashboard/assets/super-page.js')).status,200);
+ const saved=sp.save({...input,id:p.id,blocks:input.blocks.map((b,i)=>({...b,id:p.blocks[i].id}))});assert.deepEqual(saved.blocks.map(b=>b.id),p.blocks.map(b=>b.id));
+});
+test('RC19 Pages publication explicitly inserts once and updates known remote ID, not Posts',async()=>{
+ const sp=require('../lib/dashboard/super-page'),scope={accountId:'alpha',blogId:'1'};
+ const p=sp.save({...scope,title:'RC19 publish',blocks:[{type:'text',text:'Landing body'}]});
+ let inserts=0,patches=0;
+ const data={id:'page-1',blog:{id:'1'},title:p.title,status:'LIVE',url:'https://example.org/p/rc19.html'};
+ const fake=()=>({pages:{insert:async(args,opts)=>{inserts++;assert.equal(args.blogId,'1');assert.equal(args.isDraft,false);assert.equal(opts.retry,false);assert.equal(sp.get({...scope,id:p.id}).status,'uncertain');return{data};},patch:async(args,opts)=>{patches++;assert.equal(args.pageId,'page-1');assert.equal(opts.retry,false);return{data};},get:async()=>({data:{...data,content:sp.render(sp.get({...scope,id:p.id}))}})}});
+ const args={...scope,id:p.id,confirm:true};await assert.rejects(()=>sp.publish({...args,confirm:false},fake));assert.equal(inserts,0);
+ const published=await sp.publish(args,fake);assert.equal(published.status,'published');assert.equal(published.remoteId,'page-1');assert.equal((await sp.publish(args,fake)).remoteId,'page-1');assert.equal(inserts,1);assert.equal(patches,1);
+ assert.equal((await sp.sync(args,fake)).status,'published');assert.equal(sp.remove(args).remotePreserved,true);
+});
+test('RC19 ambiguous page writes block retry and require verified recovery',async()=>{
+ const sp=require('../lib/dashboard/super-page'),scope={accountId:'beta',blogId:'2'};
+ const p=sp.save({...scope,title:'RC19 recovery',blocks:[]}),args={...scope,id:p.id,confirm:true};
+ const fake=()=>({pages:{insert:async()=>{throw Error('connection lost');}}});
+ await assert.rejects(()=>sp.publish(args,fake),/belum pasti/);assert.equal(sp.get(args).status,'uncertain');await assert.rejects(()=>sp.publish(args,fake),/sebelumnya/);assert.throws(()=>sp.remove(args));
+ const data={id:'page-unknown',blog:{id:'2'},title:p.title,content:sp.render(p),status:'LIVE',url:'https://example.org/p/rc19-recovered'};
+ const get=d=>()=>({pages:{get:async()=>({data:d})}});await assert.rejects(()=>sp.sync({...args,pageId:data.id},get({...data,blog:{id:'1'}})),/tidak cocok/);await assert.rejects(()=>sp.sync({...args,pageId:data.id},get({...data,title:'Other'})),/Judul/);
+ const recovered=await sp.sync({...args,pageId:data.id},get(data));assert.equal(recovered.remoteId,data.id);assert.equal(recovered.status,'published');
+ const q=sp.save({...scope,title:'RC19 status omitted',blocks:[]});const out=await sp.publish({...scope,id:q.id,confirm:true},()=>({pages:{insert:async()=>({data:{id:'page-submitted'}})}}));assert.equal(out.status,'submitted');assert.equal(out.remoteId,'page-submitted');
+});
+test('RC19 MCP structured page tools are available and can create local draft without dashboard approval',async()=>{
+ const {Client}=require('@modelcontextprotocol/sdk/client/index.js'),{StreamableHTTPClientTransport}=require('@modelcontextprotocol/sdk/client/streamableHttp.js');
+ const client=new Client({name:'page-fixture',version:'1.0.0'}),transport=new StreamableHTTPClientTransport(new URL(base+'/mcp'),{requestInit:{headers:{Authorization:'Bearer '+key}}});
+ const tool=async(name,args)=>{const out=await client.callTool({name,arguments:args});assert.notEqual(out.isError,true,out.content[0]?.text);return JSON.parse(out.content[0].text);};
+ try{await client.connect(transport);const scope={accountId:'alpha',blogId:'1'};assert.ok((await client.listTools()).tools.some(t=>t.name==='save_super_page'));
+ const p=await tool('save_super_page',{...scope,title:'RC19 MCP link page',layout:'links',blocks:[{type:'link',label:'Read',url:'https://example.org/read'}]});assert.equal(p.status,'draft');
+ assert.match((await tool('preview_super_page',{...scope,id:p.id})).html,/https:\/\/example.org\/read/);assert.ok((await tool('list_super_pages',scope)).some(x=>x.id===p.id));
+ const refused=await client.callTool({name:'publish_super_page',arguments:{...scope,id:p.id,confirm:false}});assert.equal(refused.isError,true);
+ }finally{await client.close();}
+});

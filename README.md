@@ -6,6 +6,13 @@ Private self-hosted publishing workspace built on [irfnrdh/blogger-publisher](ht
 
 - [SEO Writing & Content Studio — feature reference and proposed roadmap](docs/seo-writing-reference.md) (24 Dec 2026). This is a requirements reference, not shipped functionality.
 
+## v1.6.0-rc.19 — Super Page & Landing Page
+
+- Blog-scoped responsive page editor with landing, affiliate product showcase and link collection layouts; three themes, ordered text, CTA, image, product, link and FAQ blocks, and optional Media Hub hero.
+- Save locally, preview desktop/mobile, copy HTML or publish using Blogger Pages (not Posts). Existing remote page IDs are updated rather than reinserted. If the response is uncertain, recover via a verified Blogger page ID and sync. A remote draft is not assumed live.
+- Affiliate-marked CTAs have disclosure and sponsored link attributes. No scripts, tracking pixels, raw HTML, redirects or server-side URL retrieval. Preview does not load external images unless explicitly enabled; links are inert.
+- Seven MCP tools let Muse create, edit, preview and publish based on user instructions. No paid AI request or extra dashboard approval; publishing still requires explicit user instruction. Remote appearance depends on the Blogger template. Local deletion preserves Blogger Pages. Preserve private Studio data backups.
+
 ## v1.6.0-rc.18 — Campaign Workflow
 
 - One blog-scoped campaign holds a brief, editorial snapshot, selected gallery assets and promotional platforms. Link an existing article or start one Muse task / direct-provider background draft. The source article stays associated even after ordinary worker history is pruned. Existing jobs are not automatically repeated.

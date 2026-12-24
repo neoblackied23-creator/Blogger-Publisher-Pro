@@ -1,3 +1,9 @@
+## 1.6.0-rc.19 — Super Page & Landing Page
+
+- Structured responsive landing page, product showcase and link collection editor with scoped media assets, preview and HTML export.
+- Blogger Pages publication with known-ID updates, uncertain-write recovery, affiliate disclosure and isolated preview.
+- Seven MCP tools and universal cumulative patch verification.
+
 ## 1.6.0-rc.18 — Campaign Workflow
 
 - Unified blog-scoped campaign brief, writing job, article, selected assets and campaign-specific captions.
