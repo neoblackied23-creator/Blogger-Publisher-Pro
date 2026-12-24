@@ -113,3 +113,32 @@ test('Muse MCP can directly schedule manual sharing, proposal remains optional; 
   assert.equal((await client.callTool({name:'schedule_social_publication',arguments:{...args,accountId:'beta',blogId:'2'}})).isError,true);
  }finally{await client.close();}
 });
+
+test('RC13 editorial presets are blog scoped; preview is local and direct provider uses the same brief',async()=>{
+ const scope={accountId:'alpha',blogId:'1'},advanced={articleType:'Review',audience:'Buyers',country:'Indonesia',pointOfView:'First person',brandVoice:'Friendly',outline:'Intro\nComparison',referenceNotes:'Fixture notes',structure:{faq:true,statistics:false},exactKeywordTitle:true};
+ const payload={...scope,name:'Affiliate',language:'Indonesia',tone:'professional',words:900,advanced};
+ const unauth=await fetch(base+'/dashboard/api/studio/editorial/presets?accountId=alpha&blogId=1');assert.equal(unauth.status,401);
+ const resp=await req('/dashboard/api/studio/editorial/presets',payload);assert.equal(resp.status,200);const preset=await resp.json();
+ const other=await req('/dashboard/api/studio/editorial/presets?accountId=beta&blogId=2');assert.deepEqual((await other.json()).presets,[]);
+ const brief={...scope,topic:'Product review',keyword:'Best product',presetId:preset.id,advanced:{structure:{faq:false}}};
+ const preview=await(await req('/dashboard/api/studio/editorial/preview',brief)).json();
+ assert.equal(preview.title,'Best product');assert.equal(preview.words,900);assert.match(preview.prompt,/Target audience: Buyers/);assert.match(preview.prompt,/Do not add a dedicated section for: FAQ/);assert.match(preview.prompt,/Fixture notes/);
+ assert.equal((await req('/dashboard/api/studio/editorial/preview',{...brief,accountId:'beta',blogId:'2'})).status,404);
+ assert.equal((await req('/dashboard/api/studio/editorial/preview',{...brief,advanced:{structure:{faq:'yes'}}})).status,400);
+ const result=await p.generate({...brief,provider:'gemini'},async(url,opts)=>{assert.equal(JSON.parse(opts.body).contents[0].parts[0].text,preview.prompt);return{ok:true,json:async()=>({candidates:[{content:{parts:[{text:'## Fixture'}]}}]})};});
+ assert.equal(result.title,preview.title);
+});
+test('RC13 MCP creates an immutable advanced writing task snapshot without publication',async()=>{
+ const {Client}=require('@modelcontextprotocol/sdk/client/index.js'),{StreamableHTTPClientTransport}=require('@modelcontextprotocol/sdk/client/streamableHttp.js');
+ const client=new Client({name:'editorial-fixture',version:'1'}),transport=new StreamableHTTPClientTransport(new URL(base+'/mcp'),{requestInit:{headers:{Authorization:'Bearer '+key}}});
+ const call=async(name,args)=>{const r=await client.callTool({name,arguments:args});assert.notEqual(r.isError,true,r.content[0]?.text);return JSON.parse(r.content[0].text);};
+ try{await client.connect(transport);
+ const scope={accountId:'beta',blogId:'2'},preset=await call('save_editorial_preset',{...scope,name:'Tech',advanced:{brandVoice:'Original voice',outline:'Section one',structure:{faq:true}}});
+ const [task]=await call('create_writing_tasks',{...scope,presetId:preset.id,topics:['Tech topic'],keyword:'Tech'});
+ await call('save_editorial_preset',{...scope,name:'Tech',advanced:{brandVoice:'Changed voice'}});
+ await call('delete_editorial_preset',{...scope,id:preset.id});
+ const claim=await call('claim_writing_task',{id:task.id});assert.equal(claim.advanced.brandVoice,'Original voice');assert.match(claim.editorialPrompt,/Section one/);
+ const a=await call('complete_writing_task',{id:task.id,leaseToken:claim.leaseToken,title:'Tech topic',body:'## Test draft'});
+ assert.equal(a.status,'draft');assert.equal(a.blogId,'2');assert.equal(a.remoteId,undefined);
+ }finally{await client.close();}
+});

@@ -1,3 +1,9 @@
+## 1.6.0-rc.13 — Editorial Engine
+
+- Advanced single-article brief, structure directives, outline, text reference attachment and preview.
+- Account/blog-specific editable editorial presets; snapshot brief into Muse writing tasks.
+- Five MCP editorial tools and shared provider prompt preparation; no credits or new service dependency.
+
 ## 1.6.0-rc.12 — Universal cumulative upgrade
 
 - Portable launcher and autostart; preserve explicit previous workspace.

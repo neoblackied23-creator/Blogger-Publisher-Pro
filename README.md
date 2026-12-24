@@ -6,6 +6,14 @@ Private self-hosted publishing workspace built on [irfnrdh/blogger-publisher](ht
 
 - [SEO Writing & Content Studio — feature reference and proposed roadmap](docs/seo-writing-reference.md) (24 Dec 2026). This is a requirements reference, not shipped functionality.
 
+## v1.6.0-rc.13 — Advanced AI Writer / Editorial Engine
+
+- AI Writer supports topic, main keyword or text brief, exact-keyword title, secondary keywords, article format, language/tone, audience/country, POV, readability, brand voice, outline, instructions and eight optional structure directives. TXT/Markdown reference input up to 12,000 characters is pasted as unverified source notes, not fetched or fact-checked. Article length is a prompt target, not a guarantee. Direct provider output remains an editable preview; no automatic publication.
+- Select an authorized blog to save, load or delete a named preset; presets are isolated by account/blog, contain no provider credentials and remain in Studio storage. A task snapshots the selected settings; deleting or updating a preset never changes existing jobs/tasks. Existing Studio backup export does not include presets or Muse tasks; privately back up Studio data.
+- Selecting Muse creates a writing task directly with the full brief and local prompt; no AI API call or dashboard approval. Existing task claim/complete workflow is unchanged. MCP adds list_editorial_presets, save_editorial_preset, delete_editorial_preset, prepare_editorial_brief and create_writing_tasks; refresh the connector tools if cached. Muse can write with its own tools, then separately publish when instructed. Advanced settings also accepted by batch/scheduled generation API; bulk UI expansion is later.
+- No SEOwriting subscription, credit system, fixed provider model list or forced editorial approval. Provider usage still follows its API terms. Prompt instructions are not verified SEO results; research/SEO improvements and richer media arrive in later releases.
+- Tests use mocked provider responses and local MCP HTTP, not live Muse or internet sources.
+
 ## v1.6.0-rc.12 — Universal cumulative upgrade
 
 - Windows launcher defaults to its own application directory, not a fixed drive. For existing separate data workspace use `Start-Dashboard.cmd "D:\YourWorkspace"` (same with Install-and-Start and Enable-AutoStart) or set BP_WORKSPACE. Keep the previous workspace when it holds .env and articles. Home storage and credentials do not move automatically.
