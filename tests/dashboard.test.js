@@ -34,7 +34,7 @@ test('session TTL, remember, logout, and credential rotation',()=>{
 });
 test('dashboard HTML and static assets load with CSP',async()=>{
   const r=await fetch(base);assert.equal(r.status,200);const html=await r.text();assert.match(html,/Blogger Publisher Pro/);assert.match(html,/data-view="social"/);assert.match(r.headers.get('content-security-policy'),/frame-ancestors 'none'/);
-  for(const asset of ['app.js','style.css','social.js','native-social.js','facebook-personal.js','native-publish.js','repurpose.js','social-calendar.js'])assert.equal((await fetch(base+'/dashboard/assets/'+asset)).status,200);
+  for(const asset of ['app.js','style.css','social.js','native-social.js','facebook-personal.js','native-publish.js','repurpose.js','social-calendar.js','muse-social.js'])assert.equal((await fetch(base+'/dashboard/assets/'+asset)).status,200);
 });
 test('existing API is still protected and functional',async()=>{
   assert.equal((await fetch(base+'/api/status')).status,200);assert.equal((await fetch(base+'/api/accounts')).status,401);

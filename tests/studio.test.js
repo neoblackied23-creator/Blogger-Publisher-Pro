@@ -95,3 +95,20 @@ test('Facebook Personal scheduling via MCP is manual-only, blog-scoped, and dupl
  assert.equal((await client.callTool({name:'create_facebook_share_task',arguments:{...payload,articleId:a.id}})).isError,true);
  }finally{await client.close();}
 });
+test('Muse MCP can directly schedule manual sharing, proposal remains optional; dashboard session protects approval',async()=>{
+ const {Client}=require('@modelcontextprotocol/sdk/client/index.js'),{StreamableHTTPClientTransport}=require('@modelcontextprotocol/sdk/client/streamableHttp.js');
+ const client=new Client({name:'muse-social-fixture',version:'1.0.0'}),transport=new StreamableHTTPClientTransport(new URL(base+'/mcp'),{requestInit:{headers:{Authorization:'Bearer '+key}}});
+ const tool=async(name,args)=>{const r=await client.callTool({name,arguments:args});assert.notEqual(r.isError,true,r.content[0]?.text);return JSON.parse(r.content[0].text);};
+ try{await client.connect(transport);
+  const target={accountId:'alpha',blogId:'1'},args={...target,articleId:article.id,route:'manual',profileLabel:'Muse Direct',caption:'Read https://example.org/article',scheduledAt:new Date(Date.now()+7200000).toISOString()};
+  assert((await client.listTools()).tools.some(t=>t.name==='schedule_social_publication'));
+  assert.equal((await tool('preview_social_content',{...target,articleId:article.id})).variants.length,13);
+  const initial=await tool('create_social_proposal',{...args,profileLabel:'Review first'});assert.equal(initial.status,'pending');
+  const denied=await fetch(base+'/dashboard/api/studio/muse-social/'+initial.id+'/change',{method:'POST',headers:{'Content-Type':'application/json','X-API-Key':key},body:JSON.stringify({action:'approve',confirm:true})});assert.equal(denied.status,401);
+  const direct=await tool('schedule_social_publication',args);assert.equal(direct.status,'approved');assert.equal(direct.actor,'mcp-direct');
+  assert(s.read('facebook-personal-tasks',[]).some(x=>x.id===direct.resultId));
+  assert.equal((await tool('list_social_proposals',target)).find(x=>x.id===initial.id).status,'pending');
+  const status=await tool('list_social_publication_status',target);assert(status.proposals.some(x=>x.id===direct.id));assert(!JSON.stringify(status).includes(key));
+  assert.equal((await client.callTool({name:'schedule_social_publication',arguments:{...args,accountId:'beta',blogId:'2'}})).isError,true);
+ }finally{await client.close();}
+});

@@ -1,3 +1,9 @@
+## 1.6.0-rc.10 — Muse Social Integration
+
+- MCP direct scheduling, immediate native publishing, native cancellation/rescheduling, social discovery, caption previews and status.
+- Optional reviewed proposal queue with dashboard approval; direct actions require no extra dashboard approval.
+- Scope validation, redacted credentials, duplicate guards and conservative interrupted result handling.
+
 ## 1.6.0-rc.9 — Social Calendar
 
 - WIB monthly calendar, per-account native publication schedule, unified Postiz scheduling history and manual Facebook tasks.

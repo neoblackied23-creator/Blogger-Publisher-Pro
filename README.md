@@ -2,6 +2,12 @@
 
 Private self-hosted publishing workspace built on [irfnrdh/blogger-publisher](https://github.com/irfnrdh/blogger-publisher) (MIT).
 
+## v1.6.0-rc.10 — Muse Social Integration
+
+- Existing remote MCP endpoint and API key unchanged. Refresh connector tools if cached. The API key grants workspace-wide authorized operations; never share it. Muse can directly schedule via schedule_social_publication (native, Postiz, manual Facebook), publish immediately via publish_social_now (native only), and cancel/reschedule native jobs via change_social_schedule. No separate dashboard approval is required for these direct tools. Set instructions in Muse about targets, timing, reviews and frequency; the server still enforces article ownership, platform restrictions and duplicate/unknown-result protections.
+- list_social_destinations, preview_social_content and list_social_publication_status provide account discovery, editable caption input and local status evidence. create_social_proposal/list_social_proposals remain optional review mode; approve/reject proposals on Muse / MCP in the dashboard. Direct schedules are also logged here. Manual Facebook tasks never post automatically. Postiz status is dispatch acceptance, not verified delivery.
+- Native publishing requires authorized platform accounts; Instagram requires public HTTPS image URL. No new API provider integration or live Muse/provider testing. Draft/proposal stores remain local, not included in existing backup export.
+
 ## v1.6.0-rc.9 — Social Calendar
 
 - Calendar menu displays native scheduled jobs, Postiz scheduled dispatch history (remote acceptance, not delivery status), and Facebook personal manual tasks in Asia/Jakarta (WIB). Postiz schedules remain managed by Postiz; manual tasks remain managed in Social Publisher.
