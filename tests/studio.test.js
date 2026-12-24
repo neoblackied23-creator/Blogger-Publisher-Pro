@@ -204,3 +204,57 @@ test('RC15 media tools are available through the authenticated MCP SDK',async()=
  assert.match((await tool('compose_media_markdown',{...scope,id:a.id})).markdown,/muse\.jpg/);
  }finally{await client.close();}
 });
+test('RC16 CSV/TXT parsing, preset and exact local duplicate checking are scoped to a blog',async()=>{
+ const b=require('../lib/dashboard/bulk'),e=require('../lib/dashboard/editorial'),scope={accountId:'alpha',blogId:'1'};
+ const preset=e.save({...scope,name:'RC16 fixture',language:'English',tone:'friendly',words:950,advanced:{exactKeywordTitle:true}});
+ s.saveArticle({...scope,title:'Local Existing RC16',body:'Fixture'});
+ const input={...scope,presetId:preset.id,format:'csv',content:'\uFEFFtopic,keyword\r\n"Camera, guide","Lens ""choice"""\r\nNew item,Local Existing RC16\r\n camera,Other\r\nCAMERA,Another\r\n'};
+ const r=await req('/dashboard/api/studio/content-bulk/preview',input);assert.equal(r.status,200);const p=await r.json();assert.equal(p.accepted.length,2);assert.equal(p.skipped.length,2);
+ assert.equal(p.accepted[0].keyword,'Lens "choice"');assert.equal(p.settings.words,950);assert.equal(p.accepted[0].expectedTitle,'Lens "choice"');
+ assert.throws(()=>b.preview({...scope,format:'csv',content:'topic,keyword\n"unclosed,x'}),/kutip/);
+ assert.throws(()=>b.preview({...scope,format:'csv',content:'topic,keyword\nA,B,C'}),/kolom/);
+ assert.throws(()=>b.preview({...scope,rows:Array.from({length:101},(_,i)=>({topic:'T'+i}))}),/100/);
+ assert.throws(()=>b.preview({accountId:'beta',blogId:'2',presetId:preset.id,rows:[{topic:'T'}]}),/Template/);
+ assert.equal(b.preview({accountId:'beta',blogId:'2',rows:[{topic:'Local Existing RC16'}]}).accepted.length,1);
+ assert.equal((await fetch(base+'/dashboard/api/studio/content-bulk?accountId=alpha&blogId=1')).status,401);
+ assert.equal((await req('/dashboard/assets/bulk.js')).status,200);
+});
+test('RC16 creates a grouped Muse batch, skips repeat imports, tracks completion and queues only with active schedule',async()=>{
+ const scope={accountId:'beta',blogId:'2'},b=require('../lib/dashboard/bulk'),m=require('../lib/dashboard/muse');
+ const input={...scope,provider:'muse',rows:Array.from({length:12},(_,i)=>({topic:'RC16 Muse topic '+i,keyword:'RC16 keyword '+i})),words:900};
+ const response=await req('/dashboard/api/studio/content-bulk/start',input);assert.equal(response.status,200);const r=await response.json();assert.equal(r.count,12);
+ const repeat=await req('/dashboard/api/studio/content-bulk/start',input);assert.equal((await repeat.json()).created,false);
+ let g=b.list(scope).find(g=>g.id===r.id);assert.equal(g.items.length,12);assert.deepEqual(b.list({accountId:'alpha',blogId:'1'}).filter(g=>g.id===r.id),[]);
+ const item=g.items.find(i=>i.topic==='RC16 Muse topic 0'),claim=m.claim(item.taskId);assert.equal(claim.keyword,'RC16 keyword 0');assert.equal(claim.words,900);assert.match(claim.editorialPrompt,/RC16 keyword 0/);
+ const a=m.complete({id:claim.id,leaseToken:claim.leaseToken,title:claim.topic,body:'Original local draft'});assert.equal(a.status,'draft');
+ assert.equal(m.complete({id:claim.id,leaseToken:claim.leaseToken,title:claim.topic,body:'Original local draft'}).id,a.id);
+ assert.throws(()=>b.queue({...scope,id:r.id,confirm:false}));
+ assert.throws(()=>b.queue({...scope,id:r.id,confirm:true}),/jadwal posting/i);
+ const schedule=s.createJob({...scope,cron:'0 8,20 * * *',timezone:'Asia/Jakarta',label:'RC16 queue'});
+ try{const q=b.queue({...scope,id:r.id,confirm:true});assert.deepEqual(q.results,[{id:a.id,status:'queued'}]);assert.equal(s.getArticle(a.id).status,'queued');assert.deepEqual(b.queue({...scope,id:r.id,confirm:true}).results,q.results);}
+ finally{s.changeJob(schedule.id,false);}
+});
+test('RC16 direct provider uses per-row keyword and snapshot, no automatic queue or duplicate paid retry',async()=>{
+ const scope={accountId:'alpha',blogId:'1'},b=require('../lib/dashboard/bulk'),a=require('../lib/dashboard/automation'),e=require('../lib/dashboard/editorial');
+ const preset=e.save({...scope,name:'Bulk direct',language:'English',tone:'formal',words:1000,advanced:{exactKeywordTitle:true}});
+ const input={...scope,provider:'gemini',presetId:preset.id,rows:[{topic:'RC16 direct one',keyword:'RC16 direct keyword one'},{topic:'RC16 direct two',keyword:'RC16 direct keyword two'}]};
+ assert.throws(()=>b.start(input,false),/Konfirmasi/);
+ const r=b.start({...input,confirm:true},false);assert.equal(r.count,2);const group=b.list(scope).find(g=>g.id===r.id);e.remove({...scope,id:preset.id});
+ const calls=[];await a.runBatch(group.workerId,{generate:async config=>{calls.push(config);return{title:config.keyword,body:'Generated fixture '+config.topic};}});
+ assert.deepEqual(calls.map(x=>x.keyword),input.rows.map(x=>x.keyword));assert.ok(calls.every(x=>x.words===1000&&x.advanced.exactKeywordTitle));
+ const finished=b.list(scope).find(g=>g.id===r.id);assert.equal(finished.status,'finished');assert.ok(finished.items.every(i=>i.status==='done'&&i.articleStatus==='draft'));
+ assert.equal(b.preview({...scope,rows:input.rows}).accepted.length,0);
+});
+test('RC16 authenticated MCP bulk preview and create, with safe exact-title completion check',async()=>{
+ const {Client}=require('@modelcontextprotocol/sdk/client/index.js'),{StreamableHTTPClientTransport}=require('@modelcontextprotocol/sdk/client/streamableHttp.js');
+ const client=new Client({name:'bulk-fixture',version:'1.0.0'}),transport=new StreamableHTTPClientTransport(new URL(base+'/mcp'),{requestInit:{headers:{Authorization:'Bearer '+key}}});
+ const tool=async(name,args)=>{const out=await client.callTool({name,arguments:args});assert.notEqual(out.isError,true,out.content[0]?.text);return JSON.parse(out.content[0].text);};
+ try{await client.connect(transport);const scope={accountId:'alpha',blogId:'1'},payload={...scope,rows:[{topic:'RC16 SDK topic',keyword:'RC16 SDK keyword'}]};
+ assert.ok((await client.listTools()).tools.some(t=>t.name==='queue_bulk_content'));
+ assert.equal((await tool('preview_bulk_content',payload)).accepted.length,1);
+ const batch=await tool('start_bulk_content',{...payload,provider:'muse'}),groups=await tool('list_bulk_content',scope),g=groups.find(g=>g.id===batch.id);assert.ok(g);
+ const claim=await tool('claim_writing_task',{id:g.items[0].taskId});const refused=await client.callTool({name:'complete_writing_task',arguments:{id:claim.id,leaseToken:claim.leaseToken,title:'Local Existing RC16',body:'Duplicate'}});assert.equal(refused.isError,true);
+ const article=await tool('complete_writing_task',{id:claim.id,leaseToken:claim.leaseToken,title:'RC16 SDK unique title',body:'Draft'});assert.equal(article.status,'draft');
+ assert.equal((await tool('preview_bulk_content',payload)).skipped.length,1);
+ }finally{await client.close();}
+});

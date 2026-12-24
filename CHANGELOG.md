@@ -1,3 +1,9 @@
+## 1.6.0-rc.16 — Bulk Content Generator
+
+- Import up to 100 topics with optional per-topic keywords, preview local duplicates and apply blog editorial presets.
+- Grouped Muse tasks or background direct-provider drafts; item progress and existing blog queue integration.
+- Four bulk MCP tools and portable cumulative patch verification.
+
 ## 1.6.0-rc.15 — Media Hub
 
 - Account/blog-scoped image gallery, authorized HTTPS assets, CDN upload and optional GPT Image generation.

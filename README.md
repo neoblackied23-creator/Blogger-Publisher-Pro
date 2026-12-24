@@ -6,6 +6,14 @@ Private self-hosted publishing workspace built on [irfnrdh/blogger-publisher](ht
 
 - [SEO Writing & Content Studio — feature reference and proposed roadmap](docs/seo-writing-reference.md) (24 Dec 2026). This is a requirements reference, not shipped functionality.
 
+## v1.6.0-rc.16 — Bulk Content Generator
+
+- New Bulk Content workspace: import UTF-8 TXT (one topic per line) or CSV with header `topic,keyword` (optional keyword column), up to 100 entries per batch. Preview accepts blog-scoped editorial presets and language/tone/word overrides. Blank keywords use the topic.
+- Exact normalized topic/title duplicate checks against local drafts, Muse tasks and known generation batches/jobs; not a semantic or live Blogger duplicate check. Creation rechecks current state. Only one direct-provider batch runs at a time; existing Muse task capacity is 100 active tasks across the workspace.
+- Muse creates local tasks in one group; the connected Muse agent claims and completes them, not automatically invoked by the server. Direct providers use the existing background worker and explicit provider-use confirmation. No credits, no automatic publish, no image generation within this bulk workflow.
+- Per-item progress, direct batch cancellation, and queue completed drafts for an existing active blog publication schedule. Failed/interrupted operations are not automatically retried. Queueing follows the existing blog-wide schedule, not an exact time per item.
+- Four MCP bulk tools for preview, start, list and queue. Preset settings are snapshotted into tasks or generation batch. The direct batch list retains the latest 50 worker batches; retain a private backup of Studio data for long-term history.
+
 ## v1.6.0-rc.15 — Media Hub
 
 - Manage a blog-scoped image gallery: register an authorized external HTTPS image (including assets created by Muse), upload a PNG/JPEG/GIF/WebP up to 5 MB to the configured CDN, or generate using a configured OpenAI GPT Image model and CDN.

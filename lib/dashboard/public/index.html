@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="id">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Blogger Publisher Pro</title><link rel="stylesheet" href="/dashboard/assets/style.css"><script src="/dashboard/assets/app.js" defer></script><script src="/dashboard/assets/studio.js" defer></script><script src="/dashboard/assets/automation.js" defer></script><script src="/dashboard/assets/research.js" defer></script><script src="/dashboard/assets/media.js" defer></script><script src="/dashboard/assets/muse.js" defer></script><script src="/dashboard/assets/muse-social.js" defer></script><script src="/dashboard/assets/monitoring.js" defer></script><script src="/dashboard/assets/social.js" defer></script><script src="/dashboard/assets/native-social.js" defer></script><script src="/dashboard/assets/native-publish.js" defer></script><script src="/dashboard/assets/repurpose.js" defer></script><script src="/dashboard/assets/social-calendar.js" defer></script><script src="/dashboard/assets/facebook-personal.js" defer></script></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Blogger Publisher Pro</title><link rel="stylesheet" href="/dashboard/assets/style.css"><script src="/dashboard/assets/app.js" defer></script><script src="/dashboard/assets/studio.js" defer></script><script src="/dashboard/assets/automation.js" defer></script><script src="/dashboard/assets/bulk.js" defer></script><script src="/dashboard/assets/research.js" defer></script><script src="/dashboard/assets/media.js" defer></script><script src="/dashboard/assets/muse.js" defer></script><script src="/dashboard/assets/muse-social.js" defer></script><script src="/dashboard/assets/monitoring.js" defer></script><script src="/dashboard/assets/social.js" defer></script><script src="/dashboard/assets/native-social.js" defer></script><script src="/dashboard/assets/native-publish.js" defer></script><script src="/dashboard/assets/repurpose.js" defer></script><script src="/dashboard/assets/social-calendar.js" defer></script><script src="/dashboard/assets/facebook-personal.js" defer></script></head>
 <body>
 <section id="login" class="login-screen">
   <div class="login-brand"><div class="brand-mark">B</div><h1>Blogger Publisher Pro</h1><p>Kelola seluruh akun dan blog Anda dalam satu workspace.</p></div>
@@ -20,6 +20,7 @@
       <button class="nav" data-view="blogs"><span>◎</span> Akun & Blog</button>
       <button class="nav" data-view="articles"><span>▤</span> Artikel</button>
       <button class="nav" data-view="automation"><span>⏱</span> Auto Blogging</button>
+      <button class="nav" data-view="content-bulk"><span>▤</span> Bulk Content</button>
       <button class="nav" data-view="writer"><span>✦</span> AI Writer</button>
       <button class="nav" data-view="research"><span>⌕</span> SEO &amp; Riset</button>
       <button class="nav" data-view="media"><span>▧</span> Media Hub</button>
@@ -61,6 +62,27 @@
 <article class="panel"><h2>Jadwal AI per blog</h2><div class="table-wrap"><table><thead><tr><th>Target</th><th>Jadwal</th><th>Progress</th><th>Aksi</th></tr></thead><tbody id="gen-jobs"></tbody></table></div></article>
 <article class="panel"><h2>Bulk publish / antrean</h2><label>Target blog<select id="bulk-target"></select></label><button id="bulk-load" class="secondary">Muat artikel</button><div id="bulk-items"></div><div class="studio-actions"><button id="bulk-draft" class="secondary">Kirim sebagai draft</button><button id="bulk-queue" class="secondary">Antrekan terpilih</button><button id="bulk-live" class="primary">Publikasikan terpilih</button></div><p id="bulk-msg" class="hint" role="status"></p></article>
 </section><section id="view-research" class="view" hidden><article class="panel"><h2>Dokumen riset</h2><p class="hint">Simpan riset dari Muse atau catatan Anda. URL tidak diperiksa oleh server.</p><form id="research-form" class="studio-form"><label>Akun / blog<select id="research-target" required><option value="">Pilih akun / blog</option></select></label><label>Dokumen tersimpan<select id="research-list"><option value="">Riset baru</option></select></label><label class="wide">Topik<input id="research-topic" required maxlength="300"></label><label class="wide">Keyword riset (satu per baris)<textarea id="research-keywords" rows="3"></textarea></label><label class="wide">Outline<textarea id="research-outline" rows="4" maxlength="4000"></textarea></label><label class="wide">Catatan riset<textarea id="research-notes" rows="4" maxlength="6000"></textarea></label><fieldset class="wide"><legend>Sumber referensi</legend><div id="research-sources"></div><button type="button" id="research-add" class="secondary">Tambah sumber</button></fieldset><div class="studio-actions wide"><button type="submit" class="primary">Simpan riset</button><button type="button" class="secondary" id="research-new">Riset baru</button><button type="button" class="secondary" id="research-delete">Hapus riset</button><button type="button" class="secondary" id="research-use">Gunakan di AI Writer</button></div><p class="hint wide" id="research-message" role="status"></p></form></article></section>
+<section id="view-content-bulk" class="view" hidden>
+<article class="panel"><div class="panel-head"><div><h2>Bulk Content Generator</h2><p>Impor hingga 100 topik sekaligus untuk satu blog. Keyword kosong mengikuti topik.</p></div></div>
+<form id="cb-form" class="studio-form">
+<label>Akun / blog<select id="cb-target" required><option value="">Pilih akun / blog</option></select></label>
+<label>AI Provider<select id="cb-provider"><option value="muse">Muse AI (MCP Connector)</option><option value="gemini">Gemini</option><option value="openai">OpenAI</option><option value="anthropic">Anthropic</option><option value="custom">Custom</option></select></label>
+<label>Preset editorial<select id="cb-preset"><option value="">Tanpa preset</option></select></label>
+<label>Format input<select id="cb-format"><option value="txt">TXT (satu topik per baris)</option><option value="csv">CSV (topic,keyword)</option></select></label>
+<label class="wide">Impor file UTF-8<input type="file" id="cb-file" accept=".txt,.csv,text/plain,text/csv"></label>
+<label class="wide">Topik / keyword<textarea id="cb-content" rows="9" maxlength="100000" required placeholder="Contoh: Tips memilih kamera"></textarea></label>
+<label>Bahasa (opsional)<input id="cb-language" maxlength="50" placeholder="Ikuti preset"></label>
+<label>Gaya (opsional)<input id="cb-tone" maxlength="80" placeholder="Ikuti preset"></label>
+<label>Jumlah kata (opsional)<input id="cb-words" type="number" min="300" max="2000" placeholder="Ikuti preset"></label>
+<label class="checkline" id="cb-links-wrap" hidden><input type="checkbox" id="cb-links">Tambahkan saran internal link (provider langsung)</label>
+<div class="studio-actions wide"><button class="secondary" type="submit">Cek daftar</button><button class="primary" id="cb-start" type="button" disabled>Buat batch</button></div>
+<p class="hint wide" id="cb-msg" role="status"></p></form>
+<div id="cb-preview" hidden><h3 id="cb-summary"></h3><div class="table-scroll"><table><thead><tr><th>Topik</th><th>Keyword</th><th>Status</th></tr></thead><tbody id="cb-preview-rows"></tbody></table></div></div></article>
+<article class="panel"><div class="panel-head"><div><h2>Progres batch per blog</h2><p>Draft selesai dapat dimasukkan ke jadwal posting blog yang sudah aktif.</p></div><button class="secondary" id="cb-refresh" type="button">Muat ulang</button></div>
+<div class="studio-form"><label>Batch<select id="cb-group"><option value="">Pilih batch</option></select></label><div class="studio-actions"><button class="secondary" id="cb-queue" type="button">Antrekan draft selesai</button><button class="secondary" id="cb-cancel" type="button" hidden>Batalkan batch provider</button></div></div>
+<p class="hint" id="cb-progress"></p><div class="table-scroll"><table><thead><tr><th>Topik</th><th>Keyword</th><th>Status kerja</th><th>Artikel</th></tr></thead><tbody id="cb-items"></tbody></table></div>
+<p class="hint">Muse mengambil tugas melalui konektor yang telah terhubung; aplikasi tidak memanggil Muse secara otomatis. Jadwal publikasi tetap dikelola melalui Jadwal posting.</p></article>
+</section>
 <section id="view-media" class="view" hidden>
 <article class="panel"><div class="panel-head"><div><h2>Media Hub</h2><p>Kelola gambar per blog. Gunakan URL aset Muse, unggah file, atau generate melalui provider gambar yang dikonfigurasi.</p></div></div>
 <form id="media-form" class="studio-form">
