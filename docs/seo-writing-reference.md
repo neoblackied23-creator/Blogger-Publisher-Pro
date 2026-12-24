@@ -47,7 +47,15 @@ Nomor berikut adalah usulan, dapat berubah sebelum implementasi.
 7. **RC19 — Super Page.** Halaman CTA/landing page orisinal, editable, draft dan target Blogger jika didukung; tautan afiliasi yang jelas.
 8. **RC20 — Brand Voice & Multi-Blog.** Preset brand, target pembaca, bahasa, kategori dan preferensi media berbeda per blog.
 9. **RC21 — Muse MCP Integration audit.** Kontrak editorial/media dan publikasi terdokumentasi, tanpa approval tambahan untuk tindakan langsung yang diotorisasi; fitur MCP harus hadir sejak masing-masing RC, bukan menunggu RC21.
-10. **RC22 — Final Integration.** Uji workflow dari brief sampai distribusi, migrasi, restart, perilaku provider nyata dan patch kumulatif.
+10. **RC22 — AI Content Rewriter & Rework.** Rewrite, ringkas, perluas, perbarui; simpan revisi tanpa mengganti publikasi otomatis.
+11. **RC23 — Keyword Research, Trends & Sitemap.** Input keyword, import sitemap yang diizinkan, integrasi Trends jika jalur resmi tersedia, filter duplikasi dan topik.
+12. **RC24 — Advanced Internal Linking.** Relevansi tautan asli per blog, natural anchors, audit duplikasi.
+13. **RC25 — Advanced Image Processing.** Kompresi, validasi, pemeriksaan gambar, penempatan pada artikel.
+14. **RC26 — Content Quality & Auto Formatting.** Analisis dan perbaikan struktur, filter kata opsional yang ditetapkan user, metadata.
+15. **RC27 — Search Console & Monitoring.** Integrasi resmi jika izin tersedia; laporan dan notifikasi opsional.
+16. **RC28 — Final Integration & Universal Patch.** Uji workflow dari brief sampai distribusi, migrasi, restart, perilaku provider nyata dan patch kumulatif.
+
+Penambahan RC22–RC28 diusulkan dari review changelog Content Reborn AI Pro v1.9.2 dalam CRI.zip milik pengguna. Hanya konsep fungsi; tidak menyalin kode, aset, desain, lisensi atau runtime proprietary. Tidak menjalankan executable, tidak mengadopsi rotasi kunci untuk menghindari kuota, dan tidak mengklaim fitur dari arsip sudah teruji live.
 
 Tidak mengadopsi sistem kredit, paywall, atau kuota komersial SEOwriting. Kuota asli provider dan keamanan operasional tetap berlaku.
 

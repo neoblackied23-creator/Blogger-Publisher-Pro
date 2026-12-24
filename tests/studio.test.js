@@ -409,3 +409,50 @@ test('RC19 MCP structured page tools are available and can create local draft wi
  const refused=await client.callTool({name:'publish_super_page',arguments:{...scope,id:p.id,confirm:false}});assert.equal(refused.isError,true);
  }finally{await client.close();}
 });
+test('RC20 separate profiles, defaults and explicit/preset precedence; only authenticated writes',async()=>{
+ const b=require('../lib/dashboard/brand'),e=require('../lib/dashboard/editorial'),scope={accountId:'alpha',blogId:'1'},other={accountId:'beta',blogId:'2'};
+ assert.equal((await fetch(base+'/dashboard/api/studio/brand?accountId=alpha&blogId=1')).status,401);
+ const payload={...scope,name:'RC20 brand',niche:'Technology',persona:'Friendly technical editor',language:'English',tone:'friendly',words:1250,brandVoice:'Plain language',audience:'Small businesses',labels:['Tech','Guide'],imageStyle:'illustration',imageSize:'1024x1024',imageNotes:'No logos'};
+ const r=await req('/dashboard/api/studio/brand',payload);assert.equal(r.status,200);
+ assert.equal((await (await req('/dashboard/api/studio/brand?accountId=beta&blogId=2')).json()).profile,null);
+ b.save({...other,name:'RC20 other',language:'Indonesia',tone:'formal',words:600,brandVoice:'Different voice'});
+ const brief=e.prepare({...scope,topic:'RC20 topic'});assert.equal(brief.words,1250);assert.equal(brief.language,'English');assert.match(brief.prompt,/Friendly technical editor/);assert.match(brief.prompt,/Plain language/);assert.doesNotMatch(brief.prompt,/Different voice/);
+ const preset=e.save({...scope,name:'RC20 preset',words:900,language:'Japanese',tone:'direct',advanced:{brandVoice:'Preset voice'}});
+ const overridden=e.prepare({...scope,topic:'RC20 topic',presetId:preset.id,language:'Indonesia',advanced:{brandVoice:'Explicit voice'}});
+ assert.equal(overridden.language,'Indonesia');assert.equal(overridden.words,900);assert.match(overridden.prompt,/Explicit voice/);assert.doesNotMatch(overridden.prompt,/Plain language/);assert.match(overridden.prompt,/Small businesses/);
+ assert.throws(()=>e.prepare({...other,topic:'RC20 topic',brandSnapshot:brief.brandSnapshot}),/Snapshot/);
+ assert.equal((await req('/dashboard/assets/brand.js')).status,200);
+});
+test('RC20 Muse and background/campaign snapshots survive changes while new work uses current profile',async()=>{
+ const b=require('../lib/dashboard/brand'),m=require('../lib/dashboard/muse'),a=require('../lib/dashboard/automation'),c=require('../lib/dashboard/campaign'),e=require('../lib/dashboard/editorial'),scope={accountId:'alpha',blogId:'1'};
+ const original=b.get(scope);
+ const [t]=m.create({...scope,topics:['RC20 snapshot task']});const campaign=c.save({...scope,name:'RC20 campaign snapshot',topic:'RC20 campaign topic',platforms:['threads']});
+ const job=a.createBatch({...scope,provider:'gemini',confirm:true,topics:['RC20 batch topic']},false);
+ b.save({...original,name:'RC20 changed',brandVoice:'Changed',language:'French',labels:['New label']});
+ const claim=m.claim(t.id);assert.equal(claim.language,'English');assert.equal(claim.brandSnapshot.name,'RC20 brand');assert.match(claim.editorialPrompt,/Plain language/);
+ const draft=m.complete({id:t.id,leaseToken:claim.leaseToken,title:'RC20 snapshot draft',body:'Original document'});assert.deepEqual(draft.labels,['Tech','Guide']);
+ await a.runBatch(job.id,{generate:async conf=>{assert.equal(conf.brandSnapshot.name,'RC20 brand');assert.equal(e.prepare(conf).language,'English');return {title:'RC20 mock generated',body:'Body'};}});
+ assert.deepEqual(s.listArticles().find(x=>x.title==='RC20 mock generated').labels,['Tech','Guide']);
+ const started=c.start({...scope,id:campaign.id,provider:'muse'}),item=m.list().find(t=>t.bulkId===started.id);assert.equal(item.brandSnapshot.name,'RC20 brand');assert.equal(item.language,'English');
+ const [fresh]=m.create({...scope,topics:['RC20 latest profile']});assert.equal(fresh.language,'French');assert.equal(fresh.brandSnapshot.name,'RC20 changed');const claimed=m.claim(fresh.id);
+ assert.deepEqual(m.complete({id:fresh.id,leaseToken:claimed.leaseToken,title:'RC20 explicit empty labels',body:'Body',labels:[]}).labels,[]);
+});
+test('RC20 media preferences inherit only on requested generation; override and delete do not generate images',async()=>{
+ const b=require('../lib/dashboard/brand'),media=require('../lib/dashboard/media'),scope={accountId:'alpha',blogId:'1'};
+ const current=b.get(scope);let calls=0;const fake=async args=>{calls++;assert.equal(args.size,calls===1?'1024x1024':'1536x1024');assert.match(args.prompt,/No logos/);return{url:'https://example.net/rc20-'+calls+'.jpg'};};
+ const r=await media.generate({...scope,title:'RC20 media default',prompt:'Original illustration',confirm:true},fake);assert.equal(r.assets[0].style,'illustration');assert.equal(r.assets[0].requestedSize,'1024x1024');
+ const over=await media.generate({...scope,title:'RC20 media override',prompt:'Original photograph',style:'photorealistic',size:'1536x1024',confirm:true},fake);assert.equal(over.assets[0].style,'photorealistic');
+ await assert.rejects(()=>media.generate({...scope,title:'RC20 no consent',prompt:'Image'},fake));assert.equal(calls,2);b.remove(scope);assert.equal(b.get(scope),null);assert.equal(calls,2);assert.ok(current.name);
+});
+test('RC20 MCP blog profiles can be managed independently; omitted profile labels apply to direct drafts',async()=>{
+ const {Client}=require('@modelcontextprotocol/sdk/client/index.js'),{StreamableHTTPClientTransport}=require('@modelcontextprotocol/sdk/client/streamableHttp.js');
+ const client=new Client({name:'profile-fixture',version:'1.0.0'}),transport=new StreamableHTTPClientTransport(new URL(base+'/mcp'),{requestInit:{headers:{Authorization:'Bearer '+key}}});
+ const tool=async(name,args)=>{const out=await client.callTool({name,arguments:args});assert.notEqual(out.isError,true,out.content[0]?.text);return JSON.parse(out.content[0].text);};
+ try{await client.connect(transport);const scope={accountId:'beta',blogId:'2'};
+ await tool('save_blog_profile',{...scope,name:'RC20 MCP brand',language:'English',labels:['MCP'],brandVoice:'Helpful'});
+ assert.equal((await tool('get_blog_profile',scope)).profile.name,'RC20 MCP brand');
+ const brief=await tool('prepare_editorial_brief',{...scope,topic:'RC20 MCP profile topic'});assert.match(brief.prompt,/Helpful/);
+ const d=await tool('create_draft',{...scope,title:'RC20 direct MCP draft',body:'Body'});assert.deepEqual(d.labels,['MCP']);assert.equal(d.status,'draft');
+ await tool('delete_blog_profile',scope);assert.equal((await tool('get_blog_profile',scope)).profile,null);
+ }finally{await client.close();}
+});

@@ -6,6 +6,13 @@ Private self-hosted publishing workspace built on [irfnrdh/blogger-publisher](ht
 
 - [SEO Writing & Content Studio — feature reference and proposed roadmap](docs/seo-writing-reference.md) (24 Dec 2026). This is a requirements reference, not shipped functionality.
 
+## v1.6.0-rc.20 — Brand Voice & Multi-Blog
+
+- Each authorized account/blog can have an optional independent profile: identity, niche, writing persona, audience, country, language, tone, length, article format, brand voice, default Blogger labels and visual preferences.
+- Editorial precedence: explicit fields > named preset > blog profile > built-in defaults. Blank writing controls inherit defaults; profile definitions are context, not publishing permissions. AI Writer, Muse, Bulk, Content Planner dispatch, Campaign and Auto Blogging resolve profiles; jobs and campaigns snapshot settings. Previously created jobs/campaigns do not pick up a new profile automatically.
+- Muse receives the profile snapshot; omitted labels use profile defaults, explicit labels (including empty list) override. Direct Writer suggests labels; automatic generation combines default labels with the keyword. Explicit image generation may inherit profile style/size and visual guidance. Profiles never trigger media generation or provider charges.
+- Three authenticated MCP tools to read, save and delete profiles. Keep local private workspace backups; profiles are outside the existing draft/schedule backup export.
+
 ## v1.6.0-rc.19 — Super Page & Landing Page
 
 - Blog-scoped responsive page editor with landing, affiliate product showcase and link collection layouts; three themes, ordered text, CTA, image, product, link and FAQ blocks, and optional Media Hub hero.

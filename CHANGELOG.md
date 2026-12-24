@@ -1,3 +1,9 @@
+## 1.6.0-rc.20 — Brand Voice & Multi-Blog
+
+- Blog-specific brand profiles and inherited editorial settings, labels and image preferences.
+- Profile snapshots for Muse, campaign and background jobs; explicit instructions and presets take precedence.
+- Three MCP tools, dashboard profile editor and cumulative patch verifier.
+
 ## 1.6.0-rc.19 — Super Page & Landing Page
 
 - Structured responsive landing page, product showcase and link collection editor with scoped media assets, preview and HTML export.
