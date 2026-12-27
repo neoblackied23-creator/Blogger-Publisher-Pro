@@ -1,3 +1,8 @@
+## 1.6.0-rc.28 — Yield Studio Publisher
+- Independent multi-token accounts and authorized domain selection, AI Writer platform selector and shared direct AI/Muse editorial workflow.
+- Local/remote drafts, finite scheduled generation/publication, Blogger copy, category/author/featured image and moderation-aware sync.
+- Local job durability, correlation marker, conservative recovery, fifteen MCP tools. Live API not tested; final integration moved to RC29.
+
 ## 1.6.0-rc.27 — Search Console & Monitoring
 - Separate opt-in read-only Google OAuth grant, existing localhost redirect and per-blog property matching.
 - Official web performance reports, bounded queries, cached snapshots, optional local CTR alert, and URL Inspection for known published articles.

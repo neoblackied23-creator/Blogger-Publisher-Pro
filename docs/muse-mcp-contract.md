@@ -1,4 +1,4 @@
-# Muse MCP connector (RC27)
+# Muse MCP connector (RC28)
 
 Use the existing HTTPS hostname plus /mcp, with the existing workspace API key sent using X-API-Key or Authorization: Bearer. The server is stateless Streamable HTTP. Use tools/list for schemas and get_mcp_capabilities for the catalog. Re-discover tools after the upgrade; no new Cloudflare route is needed if /mcp already reaches the application. This does not test a real Muse session.
 
@@ -34,6 +34,15 @@ Create a bank using `save_keyword_bank` with explicit accountId/blogId and up to
 
 Use `suggest_internal_links` on a saved, explicitly scoped article; choose known target IDs. Call `preview_internal_link_changes` with targetIds and placement (inline, related, auto), inspect the returned Markdown and token, then call `apply_internal_link_changes` with the exact same parameters and previewToken when the user directs the local update. This rejects stale previews and queued/uncertain articles, never publishes. `audit_internal_links` and `get_internal_link_graph` report local Markdown/HTML and local published snapshots (maximum 500 scanned sources with truncation noted). Sitemap-only and unknown internal URLs are not proven live or broken. Use separate publishing tools only as instructed.
 
+
+## RC28 — Yield Studio Publisher
+
+- User-confirmed REST base: https://yieldstudio.com/api/v1. Use a Content Publishing token from Yield Studio, preferably domain-restricted. Configuration via local dashboard only. Credentials never returned; financial endpoints not used.
+- `list_yield_connections`, `list_yield_domains` (page), `get_yield_domain_options` (category/author) discover authorized targets. Yield uses connectionId + numeric domainId, not Blogger accountId/blogId.
+- `create_yield_writing_jobs`: provider muse/gemini/openai/anthropic/custom, mode local/draft/published, topic or finite topics with scheduledAt and intervalMinutes. Direct provider requires confirm=true for cost; any remote mode requires explicit confirmation. Muse may write itself by claiming via `claim_yield_writing_task` and completing via `complete_yield_writing_task` with temporary leaseToken. For your own generated content, use `create_yield_article` with Markdown directly. `copy_blogger_article_to_yield` copies only the explicitly scoped local Blogger article.
+- `edit_yield_local_draft` updates ready unscheduled local draft using expectedRevision. `schedule_yield_article` sends ready local draft at due time, or immediately (omit scheduledAt); use mode draft/published and confirm=true. `cancel_yield_job` cancels only local work, never deletes remote article. `list_yield_jobs`, `get_yield_job` read local history. Jobs missed by >15 minutes are not automatically sent in a backlog. The worker must run on the VPS. Direct provider generation interrupted is not retried automatically; Muse claims expire after 30 minutes.
+- Remote response `sent` means a remote ID was returned; inspect remoteStatus and moderationStatus. Approved publication is remote API status, not proof of live traffic. Use `sync_yield_article` to refresh or recover uncertain sends by verified remoteId and exact `custom_fields.bp_work_id` marker. `publish_yield_remote_draft` updates status of the same verified remote draft, no duplicate insert. Do not retry uncertain writes. No moderation bypass.
+- The local queue, credentials and metadata are stored in Studio data, not existing draft-only export. No automatic cross-platform duplication. Only explicit copy or separately created tasks. API tested using supplied contract fixtures; real credential/domain/moderation tests pending.
 
 ## RC27 — Search Console & Monitoring
 

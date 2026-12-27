@@ -53,7 +53,7 @@ Nomor berikut adalah usulan, dapat berubah sebelum implementasi.
 13. **RC25 — Advanced Image Processing.** Kompresi, validasi, pemeriksaan gambar, penempatan pada artikel.
 14. **RC26 — Content Quality & Auto Formatting.** Analisis dan perbaikan struktur, filter kata opsional yang ditetapkan user, metadata.
 15. **RC27 — Search Console & Monitoring.** Integrasi resmi jika izin tersedia; laporan dan notifikasi opsional.
-16. **RC28 — Final Integration & Universal Patch.** Uji workflow dari brief sampai distribusi, migrasi, restart, perilaku provider nyata dan patch kumulatif.
+16. **RC29 — Final Integration & Universal Patch.** Uji workflow dari brief sampai distribusi, migrasi, restart, perilaku provider nyata dan patch kumulatif.
 
 Penambahan RC22–RC28 diusulkan dari review changelog Content Reborn AI Pro v1.9.2 dalam CRI.zip milik pengguna. Hanya konsep fungsi; tidak menyalin kode, aset, desain, lisensi atau runtime proprietary. Tidak menjalankan executable, tidak mengadopsi rotasi kunci untuk menghindari kuota, dan tidak mengklaim fitur dari arsip sudah teruji live.
 
@@ -66,3 +66,5 @@ Tidak mengadopsi sistem kredit, paywall, atau kuota komersial SEOwriting. Kuota 
 - Default aman bagi draft lama, tidak mengubah publikasi yang sudah ada; dukung perintah publish langsung dari agen jika target dan izin valid.
 - Satu test fixture untuk beberapa akun/blog; pastikan brief, aset dan target antar blog tidak tertukar.
 - Test lokal/mock sebelum live test. Biaya provider, hasil riset, delivery media/sosial dan dukungan platform baru baru dinyatakan lulus setelah pengujian nyata.
+
+Tambahan atas permintaan pengguna: **RC28 — Yield Studio Publisher** (independent AI Writer, Muse, domain, scheduler dan REST API). Final integration/universal patch bergeser ke RC29.
