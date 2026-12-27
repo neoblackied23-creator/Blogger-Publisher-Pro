@@ -6,6 +6,13 @@ Private self-hosted publishing workspace built on [irfnrdh/blogger-publisher](ht
 
 - [SEO Writing & Content Studio — feature reference and proposed roadmap](docs/seo-writing-reference.md) (24 Dec 2026). This is a requirements reference, not shipped functionality.
 
+## v1.6.0-rc.24 — Advanced Internal Linking
+
+- Rank published same-blog article candidates from local topics and existing natural anchor phrases. No fabricated URLs, self-links or repeat destinations.
+- Select inline, related, or automatic placement; inline only changes plain Markdown paragraphs, never existing links, headings, code or HTML. Preview token prevents stale writes; queued/uncertain articles cannot be modified.
+- Audit Markdown/HTML links and local published inbound/outbound counts, flag potential orphan pages, distinguish sitemap-only/unknown internal links from actual known articles. No network requests, HTTP status checks or ranking claims.
+- Existing direct-provider generation internalLinks option uses advanced placement when enabled. Five MCP tools added (111 total).
+
 ## v1.6.0-rc.23 — Keyword Research, Trends & Sitemap
 
 - Bank keyword per akun/blog, sampai 100 topik per bank; ide template lokal, intent dan data minat relatif yang dilaporkan Muse/pengguna dengan sumber, wilayah dan periode. Tidak ada data search volume atau integrasi Trends live.

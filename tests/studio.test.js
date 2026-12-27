@@ -461,7 +461,7 @@ test('RC21 catalog matches advertised schemas; invalid nested arguments are reje
  const client=new Client({name:'audit-fixture',version:'1.0.0'}),transport=new StreamableHTTPClientTransport(new URL(base+'/mcp'),{requestInit:{headers:{Authorization:'Bearer '+key}}});
  const scope={accountId:'alpha',blogId:'1'};
  try{await client.connect(transport);const tools=(await client.listTools()).tools,cap=await client.callTool({name:'get_mcp_capabilities',arguments:{}}),catalog=JSON.parse(cap.content[0].text);
- assert.equal(catalog.toolCount,106);assert.equal(catalog.toolCount,tools.length);assert.equal(new Set(tools.map(x=>x.name)).size,tools.length);
+ assert.equal(catalog.toolCount,111);assert.equal(catalog.toolCount,tools.length);assert.equal(new Set(tools.map(x=>x.name)).size,tools.length);
  assert.equal((await fetch(base+'/dashboard/api/studio/mcp-capabilities')).status,401);const dashboard=await(await req('/dashboard/api/studio/mcp-capabilities')).json();assert.deepEqual(dashboard,catalog);
  const count=s.listArticles().length;const bad=[['create_draft',{...scope,title:'invalid',body:'Body',labels:'string'}],['create_draft',{...scope,title:'invalid',body:'Body',unexpected:true}],['save_super_page',{...scope,title:'RC21 invalid page',blocks:[{type:'link',label:'Go',url:'https://example.org',affiliate:'false'}]}],['save_content_plan',{...scope,name:'bad',niche:'Tech',startDate:'2027-01-01',items:[{topic:'bad',role:'bad'}]}],['upload_media_asset',{...scope,title:'bad upload',base64:'ZmFrZQ==',rightToUse:'true'}],['list_writing_tasks',{accountId:'alpha'}]];
  for(const [name,args] of bad){const r=await client.callTool({name,arguments:args});assert.equal(r.isError,true,name);assert.doesNotMatch(JSON.stringify(r),/refresh_token|fixture-key/);}
@@ -578,4 +578,42 @@ test('RC23 keyword MCP and dashboard handoff return topics without creating jobs
  assert.equal(r.accepted.length,1);assert.equal(s.listArticles().length,prior);
  const asset=await req('/dashboard/assets/keywords.js');assert.equal(asset.status,200);
  const detail=await req('/dashboard/api/studio/keywords/detail?'+new URLSearchParams({...t,id:bank.id}));assert.equal(detail.status,200);
+});
+
+test('RC24 natural anchor placement preserves Markdown and only suggests published same-blog targets',async()=>{
+ const il=require('../lib/dashboard/internal-links'),t={accountId:'alpha',blogId:'1'},other={accountId:'beta',blogId:'2'};
+ async function publish(t,title,body,url,id){const a=s.saveArticle({...t,title,body});return s.publishArticle(a.id,'published',()=>({posts:{insert:async()=>({data:{id,url}})}}));}
+ const dest=await publish(t,'Kamera mirrorless','A guide','https://example.org/rc24-camera','rc24-camera'),
+ otherDest=await publish(other,'Kamera mirrorless','Other blog','https://example.org/rc24-other','rc24-other');
+ const draft=s.saveArticle({...t,title:'Memilih kamera mirrorless',body:'## Kamera mirrorless\n\nKamera mirrorless cocok untuk perjalanan.\n\n`Kamera mirrorless`\n\n[Link lain](https://example.org/elsewhere) Kamera mirrorless.',labels:['Foto']});
+ const ctx={...t,id:draft.id},r=il.suggest(ctx);assert.ok(r.suggestions.some(x=>x.id===dest.id&&x.anchor==='Kamera mirrorless'));assert.ok(!r.suggestions.some(x=>x.id===otherDest.id));
+ assert.throws(()=>il.preview({...ctx,targetIds:[otherDest.id]}),/blog ini/);
+ const args={...ctx,targetIds:[dest.id],placement:'inline'},plan=il.preview(args);
+ assert.equal(plan.added.length,1);assert.match(plan.body,/^## Kamera mirrorless\n\n\[Kamera mirrorless\]\(https:\/\/example.org\/rc24-camera\)/);assert.match(plan.body,/`Kamera mirrorless`/);assert.match(plan.body,/\[Link lain\]\(https:\/\/example.org\/elsewhere\) Kamera mirrorless/);assert.equal(s.getArticle(draft.id).body,draft.body);
+ const applied=il.apply({...args,previewToken:plan.previewToken});assert.equal(applied.status,'draft');assert.equal(s.getArticle(draft.id).labels[0],'Foto');assert.throws(()=>il.apply({...args,previewToken:plan.previewToken}),/preview baru/);
+ assert.equal(il.preview(args).added.length,0);assert.ok(!il.suggest(ctx).suggestions.some(x=>x.id===dest.id));
+});
+test('RC24 preview staleness, queue protection and related fallback',async()=>{
+ const il=require('../lib/dashboard/internal-links'),t={accountId:'alpha',blogId:'1'},dest=s.listArticles().find(a=>a.remoteId==='rc24-camera');
+ const a=s.saveArticle({...t,title:'RC24 fallback',body:'Kamera pilihan kami.'}),args={...t,id:a.id,targetIds:[dest.id],placement:'inline'};
+ assert.equal(il.preview(args).skipped[0].reason,'no-natural-anchor');
+ const auto={...args,placement:'auto'},p=il.preview(auto);assert.match(p.body,/## Baca juga/);assert.equal(p.added[0].placement,'related');
+ s.queueArticle(a.id);assert.throws(()=>il.apply({...auto,previewToken:p.previewToken}),/diantrekan/);s.queueArticle(a.id,false);
+ s.saveArticle({...s.getArticle(a.id),body:'Content changed'},a.id);assert.throws(()=>il.apply({...auto,previewToken:p.previewToken}),/preview baru/);
+ const r=il.preview(auto);assert.equal(il.apply({...auto,previewToken:r.previewToken}).changed,true);
+});
+test('RC24 audit relative/raw HTML links, duplicates, self, sitemap and local graph',async()=>{
+ const il=require('../lib/dashboard/internal-links'),kw=require('../lib/dashboard/keywords'),t={accountId:'alpha',blogId:'1'},dest=s.listArticles().find(a=>a.remoteId==='rc24-camera');
+ kw.importSitemap({...t,format:'txt',content:'https://example.org/rc24-sitemap-only',authorizedSource:true});
+ const a=s.saveArticle({...t,title:'Link audit',body:'[Camera](/rc24-camera) [Duplicate](http://example.org/rc24-camera?m=1#extra) [Self](/rc24-audit) [Unknown](/rc24-unknown) [Sitemap](/rc24-sitemap-only)\n\n<a href="https://example.net/external">External</a>'});
+ const pub=await s.publishArticle(a.id,'published',()=>({posts:{insert:async()=>({data:{id:'rc24-audit',url:'https://example.org/rc24-audit'}})}}));
+ const r=il.audit({...t,id:pub.id});assert.deepEqual(r.links.map(x=>x.kind),['known-article','known-article','self','unknown-internal','sitemap-only','external']);assert.equal(r.summary.duplicates,1);assert.equal(r.summary.self,1);
+ const graph=il.graph(t);assert.ok(graph.articles.find(x=>x.id===dest.id).inbound>=1);assert.equal(graph.articles.find(x=>x.id===pub.id).outbound,1);assert.equal(graph.truncated,false);
+ const augmented=il.augmentDraft({...t,title:'Tips kamera mirrorless',body:'Kamera mirrorless cocok dipakai.'});assert.match(augmented,/\[Kamera mirrorless\]\(https:\/\/example.org\/rc24-camera\)/);
+});
+test('RC24 authenticated MCP preview and local apply are available',async()=>{
+ const t={accountId:'alpha',blogId:'1'};let n=1200;
+ async function call(name,args){const r=await req('/mcp',{jsonrpc:'2.0',id:n++,method:'tools/call',params:{name,arguments:args}},{Accept:'application/json, text/event-stream','X-API-Key':key});const j=await r.json();assert.equal(j.result.isError,undefined,JSON.stringify(j));return JSON.parse(j.result.content[0].text);}
+ const a=await call('create_draft',{...t,title:'RC24 Muse',body:'Kamera mirrorless cocok.'}),dest=s.listArticles().find(a=>a.remoteId==='rc24-camera'),args={...t,id:a.id,targetIds:[dest.id],placement:'inline'};
+ const p=await call('preview_internal_link_changes',args);assert.equal(p.added.length,1);assert.equal((await call('apply_internal_link_changes',{...args,previewToken:p.previewToken})).status,'draft');assert.equal((await req('/dashboard/assets/internal-links.js')).status,200);
 });

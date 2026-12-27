@@ -1,3 +1,9 @@
+## 1.6.0-rc.24 — Advanced Internal Linking
+
+- Scoped known-publication candidate ranking, natural plain-paragraph anchors, related links and stale-safe local preview/apply.
+- Markdown and HTML link audit, sitemap-only hints and bounded local link graph with orphan candidates.
+- Integrate with explicit auto-generation link option; five MCP tools and dashboard checks.
+
 ## 1.6.0-rc.23 — Keyword Research, Trends & Sitemap
 
 - Blog-scoped keyword banks with source-attributed, submitter-reported relative interest.
