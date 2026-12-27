@@ -1,3 +1,9 @@
+## 1.6.0-rc.33 — Scene & section writing
+- Novel scenes and book sections have independent plan, POV, setting/topic, goal, manuscript, version history and ordering.
+- Existing AI/Muse writing task can target a specific scene rather than whole chapter, with bounded relevant context and revision checks.
+- Explicit chapter assembly preserves old chapter versions; only assembled chapter text goes into manuscript exports. Five additional MCP tools (201 total).
+- No change to existing provider credentials or publishing integrations. Cumulative patch still deferred.
+
 ## 1.6.0-rc.32 — Novel and Book Studio foundation
 - Independent projects, metadata, story/research hub, chapter outline and scene planning notes, chapter editor, progress, 30 revisions per chapter, and bounded context manifest.
 - Muse MCP writing task lease and completion, configured direct AI providers, suggested draft/continuation/rewrite/translation and editorial critique/summary/brainstorm. Explicit application with revision checks; AI origin tracking.

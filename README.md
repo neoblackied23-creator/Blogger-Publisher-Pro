@@ -6,6 +6,11 @@ Private self-hosted publishing workspace built on [irfnrdh/blogger-publisher](ht
 
 - [SEO Writing & Content Studio — feature reference and proposed roadmap](docs/seo-writing-reference.md) (24 Dec 2026). This is a requirements reference, not shipped functionality.
 
+## v1.6.0-rc.33 — Scene & section editor
+- Break each novel chapter into scene drafts or nonfiction chapter into section drafts: title, POV, setting/topic, writing goal, manuscript, revision history and ordering.
+- AI/Muse can target the selected scene only. Context includes its plan and nearby material. Accept suggestions without changing the chapter until explicit assembly. Replacing a chapter preserves its previous version.
+- Scene drafts are separate from export; assemble chapters first. Total 201 MCP tools. Existing installation paths and credentials unchanged.
+
 ## v1.6.0-rc.32 — Novel & Book Studio (phase 1)
 - Separate Novel Studio and Book Studio projects, no Blogger account required. Metadata, story/research hub, persistent chapter outline, scene planning notes, chapter editor, word counts, and 30 saved revisions per chapter.
 - Existing AI provider configuration or Muse via the existing MCP URL. Generate chapter drafts, continue, rewrite, translate, critique, summarize or brainstorm. Context is bounded (not entire manuscript), preview its manifest; Muse polls and claims tasks, returns suggestions, and can apply on direct user instruction. No internal credit system. API provider costs still apply.
