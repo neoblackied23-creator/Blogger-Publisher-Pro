@@ -1,3 +1,10 @@
+## 1.6.0-rc.23 — Keyword Research, Trends & Sitemap
+
+- Blog-scoped keyword banks with source-attributed, submitter-reported relative interest.
+- Import authorized XML/TXT sitemap snapshots, same hostname only, with no server fetch or external entities; inspect sitemap indexes without importing child pages automatically.
+- Local duplicate and sitemap-slug hints, topic preparation and dashboard bulk handoff.
+- Seven MCP tools and universal patch asset checks.
+
 ## 1.6.0-rc.22 — Content Rewriter & Rework
 
 - Add scoped rewrite sessions, five editing modes, original snapshots, immutable version history and heuristic comparison.

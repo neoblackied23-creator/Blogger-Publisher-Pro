@@ -6,6 +6,13 @@ Private self-hosted publishing workspace built on [irfnrdh/blogger-publisher](ht
 
 - [SEO Writing & Content Studio — feature reference and proposed roadmap](docs/seo-writing-reference.md) (24 Dec 2026). This is a requirements reference, not shipped functionality.
 
+## v1.6.0-rc.23 — Keyword Research, Trends & Sitemap
+
+- Bank keyword per akun/blog, sampai 100 topik per bank; ide template lokal, intent dan data minat relatif yang dilaporkan Muse/pengguna dengan sumber, wilayah dan periode. Tidak ada data search volume atau integrasi Trends live.
+- Impor isi sitemap XML/TXT berizin (tanpa URL fetching); hostname blog dipisahkan, indeks sitemap mengembalikan daftar anak, gabung/ganti inventaris hingga 4000 URL.
+- Audit kandidat menggunakan pekerjaan lokal, planner dan slug sitemap; kecocokan adalah heuristik, bukan bukti indeks atau ranking. Handoff topik baru ke Bulk Content tanpa membuat task otomatis.
+- Tujuh tool MCP baru (106 total). Patch kumulatif tetap menunggu RC28.
+
 ## v1.6.0-rc.22 — Content Rewriter & Rework
 
 - Revisi teks yang dimiliki/berizin atau artikel Blogger lokal (impor dulu artikel remote).

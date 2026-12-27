@@ -461,7 +461,7 @@ test('RC21 catalog matches advertised schemas; invalid nested arguments are reje
  const client=new Client({name:'audit-fixture',version:'1.0.0'}),transport=new StreamableHTTPClientTransport(new URL(base+'/mcp'),{requestInit:{headers:{Authorization:'Bearer '+key}}});
  const scope={accountId:'alpha',blogId:'1'};
  try{await client.connect(transport);const tools=(await client.listTools()).tools,cap=await client.callTool({name:'get_mcp_capabilities',arguments:{}}),catalog=JSON.parse(cap.content[0].text);
- assert.equal(catalog.toolCount,99);assert.equal(catalog.toolCount,tools.length);assert.equal(new Set(tools.map(x=>x.name)).size,tools.length);
+ assert.equal(catalog.toolCount,106);assert.equal(catalog.toolCount,tools.length);assert.equal(new Set(tools.map(x=>x.name)).size,tools.length);
  assert.equal((await fetch(base+'/dashboard/api/studio/mcp-capabilities')).status,401);const dashboard=await(await req('/dashboard/api/studio/mcp-capabilities')).json();assert.deepEqual(dashboard,catalog);
  const count=s.listArticles().length;const bad=[['create_draft',{...scope,title:'invalid',body:'Body',labels:'string'}],['create_draft',{...scope,title:'invalid',body:'Body',unexpected:true}],['save_super_page',{...scope,title:'RC21 invalid page',blocks:[{type:'link',label:'Go',url:'https://example.org',affiliate:'false'}]}],['save_content_plan',{...scope,name:'bad',niche:'Tech',startDate:'2027-01-01',items:[{topic:'bad',role:'bad'}]}],['upload_media_asset',{...scope,title:'bad upload',base64:'ZmFrZQ==',rightToUse:'true'}],['list_writing_tasks',{accountId:'alpha'}]];
  for(const [name,args] of bad){const r=await client.callTool({name,arguments:args});assert.equal(r.isError,true,name);assert.doesNotMatch(JSON.stringify(r),/refresh_token|fixture-key/);}
@@ -542,4 +542,40 @@ test('RC22 MCP revision workflow uses connector writing without provider key',as
  const t={accountId:'beta',blogId:'2'};let n=1000;
  async function call(name,args){const r=await req('/mcp',{jsonrpc:'2.0',id:n++,method:'tools/call',params:{name,arguments:args}},{Accept:'application/json, text/event-stream','X-API-Key':key});const j=await r.json();assert.equal(j.result.isError,undefined,JSON.stringify(j));return JSON.parse(j.result.content[0].text);}
  const session=await call('create_rewrite',{...t,title:'My text',body:'Old body',authorizedSource:true,mode:'summarize'});const ctx={...t,id:session.id};const version=await call('save_rewrite_version',{...ctx,body:'New body'});assert.equal(version.provider,'muse');const result=await call('apply_rewrite_version',{...ctx,versionId:version.id,action:'new-draft'});assert.equal(result.status,'draft');
+});
+
+test('RC23 keyword bank keeps trend provenance, rejects duplicates, and isolates blogs',()=>{
+ const kw=require('../lib/dashboard/keywords'),t={accountId:'alpha',blogId:'1'},other={accountId:'beta',blogId:'2'},base={...t,name:'RC23 research',rows:[{keyword:'unique research query',topic:'Unique research topic',interest:42}]};
+ assert.throws(()=>kw.save(base),/metadata/);
+ const trend={source:'Fixture trend report',sourceUrl:'https://example.org/report',region:'ID',start:'2026-12-01',end:'2026-12-24'};
+ assert.throws(()=>kw.save({...base,trend:{...trend,end:'2026-02-30'}}),/Tanggal/);
+ assert.throws(()=>kw.save({...base,trend,rows:[...base.rows,{keyword:' UNIQUE RESEARCH QUERY ' }]}),/duplikat/);
+ const bank=kw.save({...base,trend});assert.equal(bank.trend.reportedBySubmitter,true);assert.equal(bank.trend.metric,'relative-interest-0-100');assert.equal(kw.inspect({...t,id:bank.id}).rows[0].interest,42);
+ assert.throws(()=>kw.inspect({...other,id:bank.id}),/tidak ditemukan/);assert.throws(()=>kw.remove({...other,id:bank.id}),/tidak ditemukan/);
+ assert.equal(kw.prepare({...t,id:bank.id}).accepted[0].keyword,'unique research query');
+ assert.throws(()=>kw.prepare({...t,id:bank.id,keywords:['missing']}),/tidak ditemukan/);
+});
+test('RC23 sitemap import never fetches, scopes hostname, ignores image loc and index, and filters candidate topics',()=>{
+ const kw=require('../lib/dashboard/keywords'),t={accountId:'alpha',blogId:'1'},other={accountId:'beta',blogId:'2'};
+ const xml='<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="urn:image"><url><loc>https://example.org/2026/12/rc23-covered-topic.html</loc><image:image><image:loc>https://example.org/photo.jpg</image:loc></image:image></url><url><loc>https://example.org/rc23-related-keyword-guide.html?x=1&amp;y=2</loc></url><url><loc>https://elsewhere.example/other</loc></url><url><loc>https://example.org/2026/12/rc23-covered-topic.html</loc></url></urlset>';
+ const args={...t,format:'xml',content:xml,authorizedSource:true,replace:true};
+ assert.throws(()=>kw.importSitemap({...args,authorizedSource:false}),/berizin/);
+ assert.throws(()=>kw.importSitemap({...args,content:'<!DOCTYPE urlset [<!ENTITY x SYSTEM "file:///etc/passwd">]><urlset><url><loc>&x;</loc></url></urlset>'}),/DOCTYPE/);
+ const res=kw.importSitemap(args);assert.equal(res.total,2);assert.equal(res.skipped.length,2);assert.equal(kw.inventory(other).urls.length,0);
+ assert.ok(kw.inventory(t).urls[1].includes('?x=1&y=2'));assert.ok(!kw.inventory(t).urls.some(x=>x.includes('photo.jpg')));
+ const idx=kw.importSitemap({...args,content:'<sitemapindex><sitemap><loc>https://example.org/sitemap2.xml</loc></sitemap></sitemapindex>'});assert.equal(idx.stored,false);assert.equal(idx.childSitemaps.length,1);assert.equal(kw.inventory(t).urls.length,2);
+ assert.equal(kw.importSitemap({...args,replace:false}).newCount,0);
+ s.saveArticle({...t,title:'RC23 Existing local',body:'Old'});
+ const bank=kw.save({...t,name:'Sitemap test',rows:[{keyword:'rc23 covered topic'},{keyword:'rc23 related keyword'},{keyword:'RC23 existing local',topic:'A different proposed topic'},{keyword:'rc23 brand new topic'}]});
+ const r=kw.prepare({...t,id:bank.id});assert.deepEqual(r.accepted.map(x=>x.keyword),['rc23 brand new topic']);assert.deepEqual(r.skipped.map(x=>x.reason),['matching-sitemap-slug','possible-sitemap-match','existing-local-work']);
+});
+test('RC23 keyword MCP and dashboard handoff return topics without creating jobs',async()=>{
+ const t={accountId:'beta',blogId:'2'};let n=1100;
+ async function call(name,args){const r=await req('/mcp',{jsonrpc:'2.0',id:n++,method:'tools/call',params:{name,arguments:args}},{Accept:'application/json, text/event-stream','X-API-Key':key});const j=await r.json();assert.equal(j.result.isError,undefined,JSON.stringify(j));return JSON.parse(j.result.content[0].text);}
+ const prior=s.listArticles().length;
+ const bank=await call('save_keyword_bank',{...t,name:'New bank',rows:[{keyword:'RC23 connector keyword',interest:null}]});
+ const r=await call('prepare_keyword_topics',{...t,id:bank.id});
+ assert.equal(r.accepted.length,1);assert.equal(s.listArticles().length,prior);
+ const asset=await req('/dashboard/assets/keywords.js');assert.equal(asset.status,200);
+ const detail=await req('/dashboard/api/studio/keywords/detail?'+new URLSearchParams({...t,id:bank.id}));assert.equal(detail.status,200);
 });
