@@ -1,3 +1,10 @@
+## 1.6.0-rc.37 — Cover Studio, Humanize & Cross-platform Publishing
+- Novel and book projects can independently track both Amazon KDP and QuarterFull, and export destination-specific ZIP packages. KDP package includes separate cover (if selected), EPUB, DOCX, Markdown and metadata. Upload is manual; no platform publishing API is assumed.
+- Create original portrait covers with Canvas typography, imported authorized JPEG/PNG artwork or optional configured OpenAI Image API (explicit confirmation, possible provider charges). KDP eBook preset 1600×2560; QuarterFull portrait preset 1200×1800 is not an official specification. Verify platform rules and KDP Select exclusivity.
+- Store cover versions locally with origin, source lineage, integrity hash and independent destination selection; protect downloads via dashboard auth. Review typography and rights manually. Cover files are not included in the legacy article backup; back up the application data directory.
+- Humanize edits a full saved chapter or scene (up to 12,000 characters per request) for natural voice, rhythm and clarity via Muse or configured direct provider. Preview and explicitly apply; keep previous version and AI provenance. No detector guarantee or disclosure evasion.
+- Five additional MCP tools (219 total); no final cumulative patch yet.
+
 ## 1.6.0-rc.36 — Auto Novel & Book Writer
 - Durable sequential per-project batch (1–40 selected chapters), approximate target words, Muse or direct AI with explicit draft auto-save. Existing chapter or scene text skipped.
 - Worker dispatches one chapter at a time; latest prior chapter excerpts prioritized. Optional AI continuity review between chapters and local canon audit count. Review is advisory, not a publishing or editing gate.

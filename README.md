@@ -6,6 +6,13 @@ Private self-hosted publishing workspace built on [irfnrdh/blogger-publisher](ht
 
 - [SEO Writing & Content Studio — feature reference and proposed roadmap](docs/seo-writing-reference.md) (24 Dec 2026). This is a requirements reference, not shipped functionality.
 
+## v1.6.0-rc.37 — Cover Studio, Humanize & Cross-platform Publishing
+- Novel and book projects can independently track both Amazon KDP and QuarterFull, and export destination-specific ZIP packages. KDP package includes separate cover (if selected), EPUB, DOCX, Markdown and metadata. Upload is manual; no platform publishing API is assumed.
+- Create original portrait covers with Canvas typography, imported authorized JPEG/PNG artwork or optional configured OpenAI Image API (explicit confirmation, possible provider charges). KDP eBook preset 1600×2560; QuarterFull portrait preset 1200×1800 is not an official specification. Verify platform rules and KDP Select exclusivity.
+- Store cover versions locally with origin, source lineage, integrity hash and independent destination selection; protect downloads via dashboard auth. Review typography and rights manually. Cover files are not included in the legacy article backup; back up the application data directory.
+- Humanize edits a full saved chapter or scene (up to 12,000 characters per request) for natural voice, rhythm and clarity via Muse or configured direct provider. Preview and explicitly apply; keep previous version and AI provenance. No detector guarantee or disclosure evasion.
+- Five additional MCP tools (219 total); no final cumulative patch yet.
+
 ## v1.6.0-rc.36 — Auto Novel & Book Writer
 - Select 1–40 chapters; worker processes in project order, only empty chapters without written scene drafts, with approximate 100–4000 words per chapter. Explicit auto-save authorizes applying generated original drafts, not publishing. Existing manuscripts never overwritten by batch.
 - Muse uses existing task list/claim/complete; worker waits for results, applies then creates next chapter task with current context. Direct AI uses configured provider and may cost API usage. Optional continuity review adds a separate request per written chapter; findings do not change text or block writing unless request fails.
