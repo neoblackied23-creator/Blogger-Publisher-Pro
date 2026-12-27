@@ -8,6 +8,10 @@ Private self-hosted publishing workspace built on [irfnrdh/blogger-publisher](ht
 
 - [SEO Writing & Content Studio — feature reference and proposed roadmap](docs/seo-writing-reference.md) (24 Dec 2026). This is a requirements reference, not shipped functionality.
 
+## v1.6.0-rc.42 — AI Quality Review & Auto Revision
+
+Review a saved chapter or scene (up to 12,000 characters) for seven editorial dimensions and evidence-linked findings. Select findings to generate a revision proposal, compare and explicitly apply. Batch and Director offer optional review and a single automatic revision pass before memory and continuity. AI scores are subjective, not verified fact checks. Existing Muse connection or configured direct provider; provenance and previous versions are retained.
+
 ## v1.6.0-rc.41 — Author Voice and Natural Editing
 
 Save reusable writing profiles in Novel/Book Studio, bind a revision snapshot to a manuscript, and select a profile for article revisions. Humanize a complete chapter or scene up to 12,000 characters, compare text metrics and retain original versions. Batch editing of existing chapters requires explicit confirmation; optionally humanize new drafts before memory and review. Uses the existing Muse connector or configured AI provider; results require editorial judgment and preserve AI provenance.

@@ -148,3 +148,36 @@ test('RC41 draft humanize precedes memory',async()=>{
  await batch.step(q);assert.equal(batch.get(q).items[0].state,'humanizing');await batch.step(q);t=l.claim({projectId:p.id,taskId:batch.get(q).items[0].humanizeTaskId});l.complete({projectId:p.id,taskId:t.id,lease:t.lease,result:'Polished manuscript'});
  await batch.step(q);assert.equal(batch.get(q).items[0].state,'memorizing');assert.equal(l.get(q).chapters[0].body,'Polished manuscript');await batch.step(q);t=l.getTask({projectId:p.id,taskId:batch.get(q).items[0].memoryTaskId});assert.match(t.prompt,/Polished manuscript/);assert.doesNotMatch(t.prompt,/First draft/);
 });
+const quality=require('../lib/dashboard/longform-quality');
+const qualityResult=(evidence='Mira found 12 coins.',issues=true)=>JSON.stringify({summary:'Editorial review',scores:Object.fromEntries(quality.dimensions.map(k=>[k,k==='dialogue'?null:80])),issues:issues?[{category:'flow',severity:'minor',evidence,problem:'Abrupt sentence',suggestion:'Clarify the transition'}]:[]});
+test('RC42 quality review validates evidence, selected revision and source revision; restores original',async()=>{
+ let p=fixture();const chapterId=p.chapters[0].id,original='Mira found 12 coins. She went home.';p=l.writeChapter({...scope(p),chapterId,body:original});p=l.hub({...scope(p),research:'PRIVATE RC42 RESEARCH'});
+ const t=await l.createQualityTask({...scope(p),chapterId,excludeResearch:true});assert.doesNotMatch(t.prompt,/PRIVATE RC42 RESEARCH/);
+ const cl=l.claim({projectId:p.id,taskId:t.id});assert.throws(()=>l.complete({projectId:p.id,taskId:t.id,lease:cl.lease,result:qualityResult('invented quote')}),/Kutipan bukti/);
+ const ready=l.complete({projectId:p.id,taskId:t.id,lease:cl.lease,result:qualityResult()});assert.equal(ready.review.scores.dialogue,null);assert.equal(ready.review.issues[0].id,1);assert.equal(l.get(scope(p)).chapters[0].body,original);
+ assert.throws(()=>l.apply({projectId:p.id,taskId:t.id,accept:true}),/bukan naskah/);
+ await assert.rejects(l.createQualityRevision({...scope(p),reviewTaskId:t.id,issueIds:[2]}),/ID temuan/);
+ const r=await l.createQualityRevision({...scope(p),reviewTaskId:t.id,issueIds:[1]});assert.match(r.prompt,/Abrupt sentence/);assert.doesNotMatch(r.prompt,/PRIVATE RC42 RESEARCH/);
+ const c=l.claim({projectId:p.id,taskId:r.id});l.complete({projectId:p.id,taskId:r.id,lease:c.lease,result:'Mira found 12 coins before heading home.'});
+ assert.deepEqual(l.compareQuality({projectId:p.id,taskId:r.id}).changedNumbers,{removed:[],added:[]});
+ p=l.apply({projectId:p.id,taskId:r.id,accept:true});assert.equal(p.chapters[0].versions.at(-1).body,original);assert.equal(p.chapters[0].origin,'ai-generated');
+ await assert.rejects(l.createQualityRevision({...scope(p),reviewTaskId:t.id,issueIds:[1]}),/berubah/);
+});
+test('RC42 opted-in batch review revises once before memory; no edits for zero findings',async()=>{
+ let p=fixture();const ids=p.chapters.map(c=>c.id);assert.throws(()=>batch.create({...scope(p),chapterIds:ids,autoApply:true,autoRevise:true}),/memerlukan/);
+ const b=batch.create({...scope(p),chapterIds:ids,autoApply:true,qualityReview:true,autoRevise:true,refreshMemory:true}),a={projectId:p.id,batchId:b.id};
+ const complete=(id,result)=>{const t=l.claim({projectId:p.id,taskId:id});l.complete({projectId:p.id,taskId:id,lease:t.lease,result});};
+ await batch.step(a);complete(batch.get(a).items[0].taskId,'Mira found 12 coins.');await batch.step(a);assert.equal(batch.get(a).items[0].state,'quality-reviewing');
+ await batch.step(a);complete(batch.get(a).items[0].qualityTaskId,qualityResult());await batch.step(a);assert.equal(batch.get(a).items[0].state,'quality-revising');
+ await batch.step(a);complete(batch.get(a).items[0].qualityRevisionTaskId,'Before dusk, Mira found 12 coins.');await batch.step(a);
+ assert.equal(batch.get(a).items[0].qualityStatus,'revised');assert.equal(batch.get(a).items[0].state,'memorizing');assert.equal(l.get(a).chapters[0].versions.at(-1).body,'Mira found 12 coins.');
+ await batch.step(a);let t=l.getTask({projectId:p.id,taskId:batch.get(a).items[0].memoryTaskId});assert.match(t.prompt,/Before dusk/);complete(t.id,JSON.stringify({summary:'Final prose'}));await batch.step(a);
+ await batch.step(a);complete(batch.get(a).items[1].taskId,'Another chapter.');await batch.step(a);await batch.step(a);complete(batch.get(a).items[1].qualityTaskId,qualityResult('',false));await batch.step(a);
+ assert.equal(batch.get(a).items[1].state,'memorizing');assert.equal(batch.get(a).items[1].qualityRevisionTaskId,undefined);
+});
+test('RC42 stale review blocks batch revision and explicit retry never overwrites manual edit',async()=>{
+ let p=fixture();const b=batch.create({...scope(p),chapterIds:[p.chapters[0].id],autoApply:true,qualityReview:true,autoRevise:true}),a={projectId:p.id,batchId:b.id};await batch.step(a);
+ let t=l.claim({projectId:p.id,taskId:batch.get(a).items[0].taskId});l.complete({projectId:p.id,taskId:t.id,lease:t.lease,result:'Mira found 12 coins.'});await batch.step(a);await batch.step(a);
+ t=l.claim({projectId:p.id,taskId:batch.get(a).items[0].qualityTaskId});l.complete({projectId:p.id,taskId:t.id,lease:t.lease,result:qualityResult()});
+ p=l.get(a);p=l.writeChapter({...scope(p),chapterId:p.chapters[0].id,body:'A new manual version.'});await batch.step(a);assert.equal(batch.get(a).status,'paused');batch.control({...a,action:'retry'});await batch.step(a);assert.equal(batch.get(a).items[0].qualityStatus,'skipped');assert.equal(l.get(a).chapters[0].body,'A new manual version.');
+});

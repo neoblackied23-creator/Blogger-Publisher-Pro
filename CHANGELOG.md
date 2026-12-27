@@ -1,3 +1,9 @@
+## 1.6.0-rc.42 — AI Quality Review & Auto Revision
+- Whole saved chapter/scene quality review up to 12,000 characters per request. Seven subjective dimensions (clarity, flow, voice, structure, continuity, dialogue, language; N/A allowed), up to 20 structured findings with severity and a validated exact source excerpt. Review is advisory and does not alter text or verify external facts.
+- Generate a complete proposed revision from selected finding IDs, using the existing Muse claim/complete/apply flow or configured direct AI provider. Only current source revision can be revised/applied; original versions and AI provenance preserved. Heuristic comparison flags repetition, missing links and changed numeric tokens.
+- Opt-in Quality Review and one-pass Auto Revision in batch/Director: after writing/humanize, before memory and continuity review. No revision request if no findings; skips oversized or changed source. Explicit retry/skip on failed tasks. Additional provider calls may incur costs; no unbounded loop or publication.
+- Three new MCP tools (235 total), unchanged existing authorization and Muse connector. No final cumulative patch.
+
 ## 1.6.0-rc.41 — Author Voice and Natural Editing
 - Reusable revision-checked writing style profiles. Bind a snapshot to a novel or book, or choose a profile per article revision or long-form writing/edit task. Voice, tone, perspective, dialogue, pace, rhythm, preferred/avoided wording and instructions. Existing project style snapshots remain unchanged when global profiles are updated.
 - Humanize chapter/scene suggestions compare the complete original and revised text (source limit 12,000 characters); advisory word/sentence counts, repeating phrases, missing URL and numeric token changes. Not factual verification or AI detection. Preserve source versions, AI provenance, language, facts and plot instructions.
