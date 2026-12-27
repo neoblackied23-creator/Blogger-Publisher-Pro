@@ -461,7 +461,7 @@ test('RC21 catalog matches advertised schemas; invalid nested arguments are reje
  const client=new Client({name:'audit-fixture',version:'1.0.0'}),transport=new StreamableHTTPClientTransport(new URL(base+'/mcp'),{requestInit:{headers:{Authorization:'Bearer '+key}}});
  const scope={accountId:'alpha',blogId:'1'};
  try{await client.connect(transport);const tools=(await client.listTools()).tools,cap=await client.callTool({name:'get_mcp_capabilities',arguments:{}}),catalog=JSON.parse(cap.content[0].text);
- assert.equal(catalog.toolCount,118);assert.equal(catalog.toolCount,tools.length);assert.equal(new Set(tools.map(x=>x.name)).size,tools.length);
+ assert.equal(catalog.toolCount,123);assert.equal(catalog.toolCount,tools.length);assert.equal(new Set(tools.map(x=>x.name)).size,tools.length);
  assert.equal((await fetch(base+'/dashboard/api/studio/mcp-capabilities')).status,401);const dashboard=await(await req('/dashboard/api/studio/mcp-capabilities')).json();assert.deepEqual(dashboard,catalog);
  const count=s.listArticles().length;const bad=[['create_draft',{...scope,title:'invalid',body:'Body',labels:'string'}],['create_draft',{...scope,title:'invalid',body:'Body',unexpected:true}],['save_super_page',{...scope,title:'RC21 invalid page',blocks:[{type:'link',label:'Go',url:'https://example.org',affiliate:'false'}]}],['save_content_plan',{...scope,name:'bad',niche:'Tech',startDate:'2027-01-01',items:[{topic:'bad',role:'bad'}]}],['upload_media_asset',{...scope,title:'bad upload',base64:'ZmFrZQ==',rightToUse:'true'}],['list_writing_tasks',{accountId:'alpha'}]];
  for(const [name,args] of bad){const r=await client.callTool({name,arguments:args});assert.equal(r.isError,true,name);assert.doesNotMatch(JSON.stringify(r),/refresh_token|fixture-key/);}
@@ -652,4 +652,39 @@ test('RC25 authenticated MCP inspection and image audit tools',async()=>{
  const r=await call('inspect_image_bytes',{...t,base64:'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVQI12NgYPgPAAEDAQDZqt2zAAAAAElFTkSuQmCC'});assert.equal(r.width,1);
  const a=s.listArticles().find(x=>x.title==='RC25 placement');assert.equal((await call('audit_article_images',{...t,articleId:a.id})).summary.total,2);
  assert.equal((await req('/dashboard/api/studio/media/processing')).status,200);
+});
+
+test('RC26 advisory policy is scoped, literal and optional; audit proposed and saved Markdown',()=>{
+ const q=require('../lib/dashboard/quality'),t={accountId:'alpha',blogId:'1'},other={accountId:'beta',blogId:'2'};
+ assert.deepEqual(q.policy(t).watchTerms,[]);
+ q.savePolicy({...t,minWords:200,maxWords:500,watchTerms:['C++','gratis','GRATIS']});
+ assert.deepEqual(q.policy(t).watchTerms,['C++','GRATIS']);assert.equal(q.policy(other).minWords,0);
+ assert.throws(()=>q.savePolicy({...t,minWords:500,maxWords:200,watchTerms:[]}),/Batas kata/);
+ const body='# Judul\n\n### Detail\n\nC++ gratis. Gratisan bukan istilah sama.\n\n### Detail\n\nC++ gratis. Gratisan bukan istilah sama.\n\n![](https://example.net/photo.png)\n\n```js\nC++ gratis\n```';
+ const a=s.saveArticle({...t,title:'Audit RC26',body});const r=q.audit({...t,id:a.id});
+ assert.deepEqual(r.watch.map(x=>x.count),[2,2]);assert.equal(r.headingDuplicates[0].count,2);assert.equal(r.paragraphDuplicates[0].count,2);assert.equal(r.missingAlt,1);assert.equal(r.skips.length,1);assert.ok(r.issues.some(x=>x.code==='min-words'));
+ assert.equal(q.audit({...other,title:'Temporary',body:'Text'}).watch.length,0);assert.throws(()=>q.audit({...other,id:a.id}),/blog ini/);
+ assert.equal(q.audit({...t,id:a.id}).metadata.suggestedDescription.includes('C++'),true);
+ assert.equal(s.getArticle(a.id).body,body);
+});
+test('RC26 formatting keeps Markdown hard breaks, code, tables and links; selected metadata only',()=>{
+ const q=require('../lib/dashboard/quality'),t={accountId:'alpha',blogId:'1'},body='# Heading\n\n\n\nParagraph  \nline with [link](https://example.org).\n\n\n\n## More\n\n```md\n# Code heading\n\n\n\nExample\n```\n\n| A | B |\n| - | - |\n| x | y |';
+ const a=s.saveArticle({...t,title:'RC26 formatting',body,labels:['Keep']}),ctx={...t,id:a.id},options={normalizeBlankLines:true,demoteH1:true,fillDescription:true};
+ const p=q.preview({...ctx,options});assert.equal(p.changed,true);assert.match(p.body,/^## Heading\n\nParagraph  \nline/);assert.match(p.body,/# Code heading\n\n\n\nExample/);assert.match(p.body,/\| x \| y \|/);assert.ok(p.description);assert.equal(s.getArticle(a.id).body,body);
+ assert.equal(q.preview({...ctx,options:{}}).changed,false);
+ assert.throws(()=>q.apply({...ctx,options:{},previewToken:p.previewToken}),/preview baru/);
+ s.queueArticle(a.id);assert.throws(()=>q.apply({...ctx,options,previewToken:p.previewToken}),/diantrekan/);s.queueArticle(a.id,false);
+ const fresh=q.preview({...ctx,options});assert.equal(q.apply({...ctx,options,previewToken:fresh.previewToken}).changed,true);assert.deepEqual(s.getArticle(a.id).labels,['Keep']);assert.throws(()=>q.apply({...ctx,options,previewToken:fresh.previewToken}),/preview baru/);
+ assert.equal(q.preview({...ctx,options}).changed,false);
+ const html=s.saveArticle({...t,title:'RC26 HTML',body:'<div>\nText\n\n\n\nMore\n</div>\n\n# Heading',description:'Existing description'});
+ const hp=q.preview({...t,id:html.id,options});assert.equal(hp.body,html.body);assert.equal(hp.description,html.description);assert.ok(hp.skipped.length);
+});
+test('RC26 authenticated MCP policy, prospective audit and local formatting route',async()=>{
+ const t={accountId:'beta',blogId:'2'};let n=1400;
+ async function call(name,args){const r=await req('/mcp',{jsonrpc:'2.0',id:n++,method:'tools/call',params:{name,arguments:args}},{Accept:'application/json, text/event-stream','X-API-Key':key});const j=await r.json();assert.equal(j.result.isError,undefined,JSON.stringify(j));return JSON.parse(j.result.content[0].text);}
+ await call('save_content_quality_policy',{...t,watchTerms:['demo']});assert.deepEqual((await call('get_content_quality_policy',t)).watchTerms,['demo']);
+ assert.equal((await call('audit_content_quality',{...t,title:'Proposed',body:'Demo text.'})).watch[0].count,1);
+ const a=await call('create_draft',{...t,title:'RC26 Muse',body:'# Hello\n\n\n\nDemo text.'}),args={...t,id:a.id,options:{demoteH1:true}};
+ const p=await call('preview_content_formatting',args);assert.equal((await call('apply_content_formatting',{...args,previewToken:p.previewToken})).status,'draft');assert.match(s.getArticle(a.id).body,/^## Hello/);
+ assert.equal((await req('/dashboard/assets/quality.js')).status,200);assert.equal((await req('/dashboard/api/studio/quality/policy?'+new URLSearchParams(t))).status,200);
 });

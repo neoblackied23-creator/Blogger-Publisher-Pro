@@ -1,4 +1,4 @@
-# Muse MCP connector (RC25)
+# Muse MCP connector (RC26)
 
 Use the existing HTTPS hostname plus /mcp, with the existing workspace API key sent using X-API-Key or Authorization: Bearer. The server is stateless Streamable HTTP. Use tools/list for schemas and get_mcp_capabilities for the catalog. Re-discover tools after the upgrade; no new Cloudflare route is needed if /mcp already reaches the application. This does not test a real Muse session.
 
@@ -34,6 +34,14 @@ Create a bank using `save_keyword_bank` with explicit accountId/blogId and up to
 
 Use `suggest_internal_links` on a saved, explicitly scoped article; choose known target IDs. Call `preview_internal_link_changes` with targetIds and placement (inline, related, auto), inspect the returned Markdown and token, then call `apply_internal_link_changes` with the exact same parameters and previewToken when the user directs the local update. This rejects stale previews and queued/uncertain articles, never publishes. `audit_internal_links` and `get_internal_link_graph` report local Markdown/HTML and local published snapshots (maximum 500 scanned sources with truncation noted). Sitemap-only and unknown internal URLs are not proven live or broken. Use separate publishing tools only as instructed.
 
+
+## RC26 — Content Quality & Auto Formatting
+
+- `get_content_quality_policy` and `save_content_quality_policy`: scoped to accountId/blogId. Optional minWords/maxWords (0 disables), watchTerms (literal phrases, max 50). Terms are advisory, not a blacklist or publishing gate.
+- `audit_content_quality`: supply saved article id, or title/body/optional description for an unsaved draft. Reports local Markdown structure, repeated paragraphs/headings, watch terms, image alt, word counts and metadata suggestions. Raw HTML is not fully audited; not a fact check, plagiarism detector, AI detector or ranking guarantee.
+- `preview_content_formatting`: use explicit options `normalizeBlankLines`, `demoteH1`, `fillDescription`; all default false. HTML bodies are skipped for body formatting, and unsafe parse changes are skipped.
+- `apply_content_formatting`: send the identical options and previewToken when user directs. Changes local article only; refuses stale, queued or uncertain articles. Never publishes. No external provider cost or dashboard approval requirement.
+- Policy preferences are stored in the Studio data directory, not portable through the existing draft-only export. Back up the full data directory for migration.
 
 ## RC25 — Advanced Image Processing
 

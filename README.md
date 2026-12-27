@@ -6,6 +6,13 @@ Private self-hosted publishing workspace built on [irfnrdh/blogger-publisher](ht
 
 - [SEO Writing & Content Studio — feature reference and proposed roadmap](docs/seo-writing-reference.md) (24 Dec 2026). This is a requirements reference, not shipped functionality.
 
+## v1.6.0-rc.26 — Content Quality & Auto Formatting
+
+- Local advisory audit for saved or proposed Markdown: heading hierarchy, duplicate paragraphs/headings, paragraph length, readability estimate, metadata and image alt text.
+- Optional per-blog word limits and literal watch terms, never a publication gate. No credits or external AI calls.
+- Preview selective blank-line normalization, ATX H1 demotion and filling missing description from the article itself; preserve code, HTML and Markdown semantics. Stale preview and queued/uncertain articles cannot be applied.
+- Five new MCP tools (123 total). Muse may apply directly when instructed by the user; no automatic publication or mandatory dashboard approval. No new dependencies.
+
 ## v1.6.0-rc.25 — Advanced Image Processing
 
 - Inspect supplied PNG/JPEG/GIF/WebP bytes, dimensions, animation and hash before CDN upload; structural validation (not full decoding), 5 MB / 24 MP / max 8192 px side. Existing URLs are never fetched.

@@ -1,6 +1,6 @@
 'use strict';
 const fs=require('node:fs'), path=require('node:path'), os=require('node:os'), crypto=require('node:crypto'), net=require('node:net'), {execFileSync}=require('node:child_process'), readline=require('node:readline/promises');
-const ROOT=__dirname, PAYLOAD=path.join(ROOT,'payload'), VERSION='1.6.0-rc.25';
+const ROOT=__dirname, PAYLOAD=path.join(ROOT,'payload'), VERSION='1.6.0-rc.26';
 const hash=f=>crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex');
 function detectCommand(line){
  const m=String(line||'').match(/^\s*(?:"[^"]+"|\S+)\s+(?:"([^"]+?[\\/]bin[\\/]serve\.js)"|(.+?[\\/]bin[\\/]serve\.js))(?:\s|$)/i);
@@ -18,7 +18,7 @@ function listener(){
 }
 function validTarget(target){
  const pkg=JSON.parse(fs.readFileSync(path.join(target,'package.json'),'utf8'));
- if(pkg.name!=='blogger-publisher'||!/^1\.(3|4|5)\.\d+(?:-[\w.]+)?$|^1\.6\.0-rc\.(?:[1-9]|1[0-9]|2[0-5])$/.test(pkg.version)||!fs.existsSync(path.join(target,'bin','serve.js')))throw Error('Folder bukan instalasi Blogger Publisher yang didukung.');
+ if(pkg.name!=='blogger-publisher'||!/^1\.(3|4|5)\.\d+(?:-[\w.]+)?$|^1\.6\.0-rc\.(?:[1-9]|1[0-9]|2[0-6])$/.test(pkg.version)||!fs.existsSync(path.join(target,'bin','serve.js')))throw Error('Folder bukan instalasi Blogger Publisher yang didukung.');
  return pkg;
 }
 function safeFile(root,rel){
@@ -70,7 +70,7 @@ async function main(){
  const rl=readline.createInterface({input:process.stdin,output:process.stdout});
  try{
  const detected=detectWindows();
- console.log('Blogger Publisher Pro - Patch Kumulatif RC1-RC25');
+ console.log('Blogger Publisher Pro - Patch Kumulatif RC1-RC26');
  if(detected)console.log('Server aktif terdeteksi: '+detected);
  const input=await rl.question('Folder instalasi'+(detected?' (Enter = lokasi terdeteksi)':' (isi path lengkap)')+': ');
  const selected=input.trim().replace(/^"(.*)"$/,'$1')||detected;

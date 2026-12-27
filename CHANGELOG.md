@@ -1,3 +1,8 @@
+## 1.6.0-rc.26 — Content Quality & Auto Formatting
+- Per-blog advisory policies and local Markdown quality audit for saved/proposed content.
+- Explicit formatting preview/apply with render equivalence checks and revision protection; optional metadata completion.
+- Dashboard Content Quality and five MCP tools; no additional provider cost or publication gate.
+
 ## 1.6.0-rc.25 — Advanced Image Processing
 
 - Bounded structural image validation, measured metadata and per-blog duplicate hashes; browser Canvas and optional ImageMagick 7 optimization.
