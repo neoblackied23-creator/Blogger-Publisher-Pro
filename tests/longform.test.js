@@ -69,3 +69,28 @@ test('RC38 formatting is revision scoped, independent from chapters, and affects
  assert.match(ex.build({...scope(p),platform:'kdp',format:'zip'}).buffer.toString(),/print-interior.html/);
  p=l.formatSave({...scope(p),settings:{toc:false,pageNumbers:false}});assert.doesNotMatch(ex.build({...scope(p),format:'docx'}).buffer.toString(),/word\/footer.xml/);assert.match(ex.build({...scope(p),format:'epub'}).buffer.toString(),/OEBPS\/nav.xhtml/);
 });
+const director=require('../lib/dashboard/longform-director');
+test('RC39 review director persists outline, bounds batch to new chapters, preserves previous manuscript',async()=>{
+ let p=fixture();p=l.writeChapter({...scope(p),chapterId:p.chapters[0].id,body:'Existing manuscript'});
+ const d=director.create({...scope(p),structure:'three-act',chapterCount:1,scenesPerChapter:1,confirm:true,mode:'review'}),a={projectId:p.id,directorId:d.id};
+ assert.throws(()=>director.create({...scope(p),chapterCount:1,confirm:true}),/aktif/);
+ assert.throws(()=>batch.create({...scope(p),chapterIds:[p.chapters[1].id],autoApply:true}),/Director/);
+ await director.step(a);let x=director.snapshot(a);assert.equal(x.outline.status,'pending');
+ const claim=l.claim({projectId:p.id,taskId:x.outlineTaskId});assert.throws(()=>l.claim({projectId:p.id,taskId:x.outlineTaskId}),/tidak tersedia/);
+ l.complete({projectId:p.id,taskId:claim.id,lease:claim.lease,result:JSON.stringify(architecturePlan('New chapter'))});
+ await director.step(a);assert.equal(director.get(a).status,'awaiting-review');assert.equal(l.get(a).chapters.length,2);
+ director.control({...a,action:'approve'});await director.step(a);assert.equal(director.get(a).stage,'writing');await director.step(a);x=director.snapshot(a);assert.equal(x.batch.items.length,1);const ba={projectId:p.id,batchId:x.batchId};
+ director.control({...a,action:'pause'});assert.equal(batch.get(ba).status,'paused');await batch.step(ba);assert.equal(batch.get(ba).items[0].state,'queued');
+ director.control({...a,action:'resume'});await batch.step(ba);const b=batch.get(ba),t=l.claim({projectId:p.id,taskId:b.items[0].taskId});l.complete({projectId:p.id,taskId:t.id,lease:t.lease,result:'Original new chapter'});
+ await batch.step(ba);await batch.step(ba);await director.step(a);await director.step(a);x=director.snapshot(a);
+ assert.equal(x.status,'completed');assert.equal(x.summary.written,1);assert.equal(l.get(a).chapters[0].body,'Existing manuscript');assert.equal(l.get(a).chapters[2].body,'Original new chapter');assert.deepEqual(l.get(a).publication,{});
+});
+test('RC39 automatic director stale outline pauses; retry requires explicit control and cancel stops batch',async()=>{
+ let p=l.create({type:'book',title:'Original handbook'});const d=director.create({...scope(p),chapterCount:1,scenesPerChapter:1,mode:'automatic',confirm:true}),a={projectId:p.id,directorId:d.id};
+ await director.step(a);let t=l.claim({projectId:p.id,taskId:director.get(a).outlineTaskId});
+ l.complete({projectId:p.id,taskId:t.id,lease:t.lease,result:JSON.stringify(architecturePlan('One'))});
+ p=l.edit({...scope(p),title:'Changed'});await director.step(a);assert.equal(director.get(a).status,'paused');assert.equal(l.get(a).chapters.length,0);
+ director.control({...a,action:'retry-outline'});await director.step(a);assert.notEqual(director.get(a).outlineTaskId,t.id);
+ t=l.claim({projectId:p.id,taskId:director.get(a).outlineTaskId});l.complete({projectId:p.id,taskId:t.id,lease:t.lease,result:JSON.stringify(architecturePlan('Revised'))});await director.step(a);await director.step(a);
+ const x=director.snapshot(a);assert.equal(x.batch.status,'running');director.control({...a,action:'cancel'});assert.equal(director.snapshot(a).batch.status,'cancelled');assert.equal(director.get(a).status,'cancelled');assert.equal(l.get(a).chapters[0].body,'');
+});

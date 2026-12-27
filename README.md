@@ -8,6 +8,12 @@ Private self-hosted publishing workspace built on [irfnrdh/blogger-publisher](ht
 
 - [SEO Writing & Content Studio — feature reference and proposed roadmap](docs/seo-writing-reference.md) (24 Dec 2026). This is a requirements reference, not shipped functionality.
 
+## v1.6.0-rc.39 — AI Creative Director
+- Durable original novel/book workflow using the existing Muse MCP task claim/complete contract or configured direct AI provider. Two modes: review the outline before append, or automatically append and write the expressly confirmed finite scope of 1–40 new chapters.
+- Director stages: structure planning, outline approval (review mode), write new chapters with existing batch worker, optional per-chapter continuity review, readiness summary. Existing chapters are not rewritten; scenes are plans, not separately generated drafts. User instructions guide generation. No automatic research fetching, humanize, artwork generation, formatting change or publication in this release.
+- Persistent project-scoped director and task/batch IDs, one active director per project, existing standalone batch conflict guard, pause/resume/cancel, explicit retry for failed/interrupted/stale outlines, existing batch controls for chapter failures. Existing revision checks and claim leases protect against inadvertent duplicate work. Multiple Muse connectors can use the same endpoint and existing API authentication; no new Muse login or account-specific permissions.
+- Four MCP tools (225 total); no extra server, tunnel, credits or final cumulative patch. Direct provider charges may apply; Muse must poll and complete tasks and server must run for progress.
+
 ## v1.6.0-rc.38 — Manuscript Formatting Studio
 - Per-project revision-checked interior layout and front/back matter: title/subtitle, copyright, dedication, preface, acknowledgments and author biography; selectable visual contents, five trim sizes, font, point size, line height, symmetric margin, alignment, indentation, chapter breaks and page numbering.
 - EPUB navigation always available, reflowable CSS and optional visible contents, Markdown heading/bold/italic and scene break support. DOCX includes page dimensions, margins, heading styles, static contents list (no computed page numbers), optional PAGE footer and front/back matter. Unsupported Markdown remains plain text; no remote image fetching or embedding.

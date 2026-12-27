@@ -1,4 +1,4 @@
-BLOGGER PUBLISHER PRO — PATCH KUMULATIF RC1–RC38
+BLOGGER PUBLISHER PRO — PATCH KUMULATIF RC1–RC39
 1. Extract ZIP ke folder sementara terpisah; jangan langsung timpa instalasi.
 2. Klik Apply-Patch.cmd. Masukkan path aplikasi yang sebenarnya, atau Enter jika server aktif terdeteksi. Bukan folder workspace data jika terpisah.
 3. Hentikan dashboard lama dengan Ctrl+C, bukan Cloudflare Tunnel. Jangan biarkan watchdog restart server selama patch.
