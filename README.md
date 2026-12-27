@@ -6,13 +6,21 @@ Private self-hosted publishing workspace built on [irfnrdh/blogger-publisher](ht
 
 - [SEO Writing & Content Studio — feature reference and proposed roadmap](docs/seo-writing-reference.md) (24 Dec 2026). This is a requirements reference, not shipped functionality.
 
+## v1.6.0-rc.29 — Yield Studio / Muse REST Bridge
+
+- Implements the eleven exact tool names requested in the supplied Muse/Glint architecture brief: `yield_status`, `yield_list_domains`, `yield_list_categories`, `yield_list_languages`, `yield_list_authors`, `yield_create_article`, `yield_get_article`, `yield_update_article`, `yield_list_articles`, `yield_upload_media_by_url`, `yield_purge_article_cache`.
+- Same existing `/mcp` gateway, no second MCP server, tunnel, key, or credit system. Select connectionId from `list_yield_connections` and domainId from `yield_list_domains`. Connection credentials are configured locally, not supplied to Muse. Dashboard Test koneksi revalidates identity/scope/domain allowlist.
+- Default create is remote draft, queued through the durable worker. Poll `get_yield_job` with the returned job ID until sent, then use the numeric remoteArticle ID (remoteId) in `yield_get_article`. Explicit user instruction with confirm=true permits publish or remote update without separate dashboard approval. Read article moderation, not merely sent status, before sharing. Creation supports slug, metadata, tags, citations, custom fields, optional publication timestamp and authorized media. Existing local duplicate guard applies across both sets of creation tools; use remote list to check articles created outside this workspace. Only GET requests may be retried.
+- Remote update and cache purge verify the article belongs to the selected domain. Remote update preserves the local correlation marker; custom fields are merged. Media re-host uses official URL upload endpoint only and requires rights. No stats, destructive delete, or import scraping. Effective author is determined by the remote account/domain or selected author; status endpoint does not document a separate effective-author field.
+- Mock REST and application tests only; real account/token and actual delivery still need a user-side test. 156 MCP tools; final integration/cumulative ZIP deferred to RC30.
+
 ## v1.6.0-rc.28 — Yield Studio Publisher
 
 - Independent multiple Yield Studio connections and authorized domains; base URL confirmed by user: https://yieldstudio.com/api/v1. Store a per-account Bearer token locally (prefer Content Publishing scope and allowed domains). Configure via server-local dashboard; no token returned via MCP.
 - AI Writer platform selector: reuse editorial settings with direct AI or Muse, independently of Blogger. Choose local draft, remote draft or scheduled direct publication; bulk topics with a finite interval. Existing Blogger workflow unchanged.
 - Markdown converted to sanitized HTML with SEO metadata, category, author, tags and optional user-authorized HTTPS featured image. Copy authorized local Blogger articles into a separate Yield draft if desired.
 - Durable local job queue and one outbound operation per worker tick, explicit publication mode, moderation-aware status, duplicate checks, correlation marker, no automatic retry after ambiguous writes or interrupted AI calls. Sync remote status and promote verified remote drafts by ID. No financial endpoints or remote deletion.
-- Based on supplied Yield Studio OpenAPI 1.0.0; live Bearer authentication and real API behavior require testing with user credentials. Fifteen new MCP tools (145 total). No new dependencies or credits. Final cumulative patch planned for RC29.
+- Based on supplied Yield Studio OpenAPI 1.0.0; live Bearer authentication and real API behavior require testing with user credentials. Fifteen new MCP tools (145 total). No new dependencies or credits. Final cumulative patch now planned for RC30.
 
 ## v1.6.0-rc.27 — Search Console & Monitoring
 

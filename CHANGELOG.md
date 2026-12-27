@@ -1,3 +1,8 @@
+## 1.6.0-rc.29 — Muse Yield Studio REST bridge
+- Eleven Muse-compatible named REST tools on the existing MCP gateway; live status, language discovery, default-draft queue, remote read/list/update, media re-host and cache purge.
+- Optional slug, SEO title, citations, custom fields and publication time; returned canonical and short URLs, timestamps and moderation. GET-only limited retry, scoped remote changes, correlation marker preservation, and redacted audit context.
+- Dashboard test connection; no new tunnel or credentials for Muse. Final cumulative release planned for RC30; actual Yield Studio credentials and publish not exercised.
+
 ## 1.6.0-rc.28 — Yield Studio Publisher
 - Independent multi-token accounts and authorized domain selection, AI Writer platform selector and shared direct AI/Muse editorial workflow.
 - Local/remote drafts, finite scheduled generation/publication, Blogger copy, category/author/featured image and moderation-aware sync.

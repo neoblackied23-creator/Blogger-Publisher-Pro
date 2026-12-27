@@ -461,7 +461,7 @@ test('RC21 catalog matches advertised schemas; invalid nested arguments are reje
  const client=new Client({name:'audit-fixture',version:'1.0.0'}),transport=new StreamableHTTPClientTransport(new URL(base+'/mcp'),{requestInit:{headers:{Authorization:'Bearer '+key}}});
  const scope={accountId:'alpha',blogId:'1'};
  try{await client.connect(transport);const tools=(await client.listTools()).tools,cap=await client.callTool({name:'get_mcp_capabilities',arguments:{}}),catalog=JSON.parse(cap.content[0].text);
- assert.equal(catalog.toolCount,145);assert.equal(catalog.toolCount,tools.length);assert.equal(new Set(tools.map(x=>x.name)).size,tools.length);
+ assert.equal(catalog.toolCount,156);assert.equal(catalog.toolCount,tools.length);assert.equal(new Set(tools.map(x=>x.name)).size,tools.length);
  assert.equal((await fetch(base+'/dashboard/api/studio/mcp-capabilities')).status,401);const dashboard=await(await req('/dashboard/api/studio/mcp-capabilities')).json();assert.deepEqual(dashboard,catalog);
  const count=s.listArticles().length;const bad=[['create_draft',{...scope,title:'invalid',body:'Body',labels:'string'}],['create_draft',{...scope,title:'invalid',body:'Body',unexpected:true}],['save_super_page',{...scope,title:'RC21 invalid page',blocks:[{type:'link',label:'Go',url:'https://example.org',affiliate:'false'}]}],['save_content_plan',{...scope,name:'bad',niche:'Tech',startDate:'2027-01-01',items:[{topic:'bad',role:'bad'}]}],['upload_media_asset',{...scope,title:'bad upload',base64:'ZmFrZQ==',rightToUse:'true'}],['list_writing_tasks',{accountId:'alpha'}]];
  for(const [name,args] of bad){const r=await client.callTool({name,arguments:args});assert.equal(r.isError,true,name);assert.doesNotMatch(JSON.stringify(r),/refresh_token|fixture-key/);}
@@ -817,4 +817,36 @@ test('RC28 Blogger copy, local draft, schedule missed and MCP read tools do not 
  assert.equal((await req('/dashboard/assets/yield-studio.js')).status,200);
  assert.equal((await fetch(base+'/dashboard/api/studio/yield/connections')).status,401);
  assert.doesNotMatch(await (await req('/dashboard/api/studio/yield/connections')).text(),/ys-fixture-secret/);
+});
+
+test('RC29 Muse REST aliases, default draft, metadata and no duplicate submission',async()=>{
+ const y=require('../lib/dashboard/yield-studio'),{args,fake}=global.ysFixture,now=Date.now();
+ assert.equal((await y.status(args,fake)).authenticated,true);
+ const lang=async(url,o)=>url===y.BASE+'/languages'?{ok:true,json:async()=>({success:true,data:{default:'en',languages:[{code:'id',name:'Indonesian'}]}})}:fake(url,o);
+ assert.deepEqual((await y.languages(args,lang)).languages,[{code:'id',name:'Indonesian'}]);
+ await assert.rejects(()=>y.directCreate({...args,title:'Explicit publish',body:'Text',status:'published'},fake,now),/Konfirmasi/);
+ const draft={...args,title:'REST alias fixture',body:'## Hello\n\nContent',slug:'rest-alias-fixture',metaTitle:'SEO fixture',citations:[{title:'Source',url:'https://example.org/source'}],customFields:{campaign:'fixture'}};
+ const {jobs:[job]}=await y.directCreate(draft,fake,now);assert.equal(job.mode,'draft');
+ await assert.rejects(()=>y.directCreate(draft,fake,now),/sudah ada/);
+ await assert.rejects(()=>y.directCreate({...draft,title:'Another slug fixture'},fake,now),/Slug sudah ada/);
+ let writes=0,remote;
+ const api=async(url,o)=>{
+  if(url===y.BASE+'/articles'&&o.method==='POST'){writes++;const b=JSON.parse(o.body);assert.equal(b.status,'draft');assert.equal(b.slug,'rest-alias-fixture');assert.equal(b.meta_title,'SEO fixture');assert.equal(b.citations[0].url,'https://example.org/source');assert.equal(b.custom_fields.campaign,'fixture');assert.equal(b.custom_fields.bp_work_id,job.id);remote={...b,id:203,moderation_status:'pending',url:'https://tech.yieldstudio.com/203-rest-alias-fixture',short_url:'https://tech.yieldstudio.com/203-story'};return {ok:true,json:async()=>({success:true,data:{article:remote}})};}
+  if(url===y.BASE+'/articles/203'&&o.method==='PUT'){writes++;remote={...remote,...JSON.parse(o.body)};return {ok:true,json:async()=>({success:true,data:{article:remote}})};}
+  if(url===y.BASE+'/articles/203')return {ok:true,json:async()=>({success:true,data:{article:remote}})};
+  if(url.startsWith(y.BASE+'/articles?'))return {ok:true,json:async()=>({success:true,data:{articles:[remote,{...remote,id:204,domain_id:6}],pagination:{total_pages:3}}})};
+  if(url===y.BASE+'/media/upload-by-url'){writes++;assert.deepEqual(JSON.parse(o.body),{url:'https://example.org/photo.jpg',preserve_original:true});return {ok:true,json:async()=>({success:true,data:{url:'https://pub-r2.yieldstudio.com/uploads/photo.jpg',type:'image'}})};}
+  if(url===y.BASE+'/cache/article'){writes++;assert.deepEqual(JSON.parse(o.body),{target:203});return {ok:true,json:async()=>({success:true,data:{purged:true,article_id:203,cf_purged:true}})};}
+  return fake(url,o);
+ };
+ await y.tick({now,fetcher:api});assert.equal(writes,1);
+ const scope={...args,articleId:203};assert.equal((await y.getRemote(scope,api)).shortUrl,'https://tech.yieldstudio.com/203-story');
+ assert.equal((await y.listRemote(args,api)).articles.length,1);await assert.rejects(()=>y.getRemote({...scope,domainId:6},api),/tidak berizin/);
+ await assert.rejects(()=>y.updateRemote({...scope,status:'published'},api),/Konfirmasi/);
+ const updated=await y.updateRemote({...scope,status:'published',confirm:true,customFields:{extra:'updated'}},api);assert.equal(updated.remoteStatus,'published');assert.equal(updated.customFields.bp_work_id,job.id);assert.equal(y.detail({...args,id:job.id}).outcome,'awaiting-moderation');
+ await assert.rejects(()=>y.uploadRemoteMedia({...args,url:'https://example.org/photo.jpg'},api),/hak/);
+ assert.equal((await y.uploadRemoteMedia({...args,url:'https://example.org/photo.jpg',rightToUse:true,preserveOriginal:true},api)).type,'image');
+ assert.equal((await y.purgeRemote({...scope,confirm:true},api)).purged,true);assert.equal(writes,4);
+ let reads=0;const retry=async(url,o)=>{if(url===y.BASE+'/'&&++reads===1)return {ok:false,status:503};return fake(url,o);};assert.equal((await y.status(args,retry)).authenticated,true);assert.equal(reads,2);
+ const cap=require('../lib/mcp/pro-server').capabilities();for(const name of ['yield_status','yield_list_domains','yield_list_categories','yield_list_languages','yield_list_authors','yield_create_article','yield_get_article','yield_update_article','yield_list_articles','yield_upload_media_by_url','yield_purge_article_cache'])assert.ok(cap.tools.some(t=>t.name===name),name);
 });
