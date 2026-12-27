@@ -461,7 +461,7 @@ test('RC21 catalog matches advertised schemas; invalid nested arguments are reje
  const client=new Client({name:'audit-fixture',version:'1.0.0'}),transport=new StreamableHTTPClientTransport(new URL(base+'/mcp'),{requestInit:{headers:{Authorization:'Bearer '+key}}});
  const scope={accountId:'alpha',blogId:'1'};
  try{await client.connect(transport);const tools=(await client.listTools()).tools,cap=await client.callTool({name:'get_mcp_capabilities',arguments:{}}),catalog=JSON.parse(cap.content[0].text);
- assert.equal(catalog.toolCount,123);assert.equal(catalog.toolCount,tools.length);assert.equal(new Set(tools.map(x=>x.name)).size,tools.length);
+ assert.equal(catalog.toolCount,130);assert.equal(catalog.toolCount,tools.length);assert.equal(new Set(tools.map(x=>x.name)).size,tools.length);
  assert.equal((await fetch(base+'/dashboard/api/studio/mcp-capabilities')).status,401);const dashboard=await(await req('/dashboard/api/studio/mcp-capabilities')).json();assert.deepEqual(dashboard,catalog);
  const count=s.listArticles().length;const bad=[['create_draft',{...scope,title:'invalid',body:'Body',labels:'string'}],['create_draft',{...scope,title:'invalid',body:'Body',unexpected:true}],['save_super_page',{...scope,title:'RC21 invalid page',blocks:[{type:'link',label:'Go',url:'https://example.org',affiliate:'false'}]}],['save_content_plan',{...scope,name:'bad',niche:'Tech',startDate:'2027-01-01',items:[{topic:'bad',role:'bad'}]}],['upload_media_asset',{...scope,title:'bad upload',base64:'ZmFrZQ==',rightToUse:'true'}],['list_writing_tasks',{accountId:'alpha'}]];
  for(const [name,args] of bad){const r=await client.callTool({name,arguments:args});assert.equal(r.isError,true,name);assert.doesNotMatch(JSON.stringify(r),/refresh_token|fixture-key/);}
@@ -687,4 +687,64 @@ test('RC26 authenticated MCP policy, prospective audit and local formatting rout
  const a=await call('create_draft',{...t,title:'RC26 Muse',body:'# Hello\n\n\n\nDemo text.'}),args={...t,id:a.id,options:{demoteH1:true}};
  const p=await call('preview_content_formatting',args);assert.equal((await call('apply_content_formatting',{...args,previewToken:p.previewToken})).status,'draft');assert.match(s.getArticle(a.id).body,/^## Hello/);
  assert.equal((await req('/dashboard/assets/quality.js')).status,200);assert.equal((await req('/dashboard/api/studio/quality/policy?'+new URLSearchParams(t))).status,200);
+});
+
+test('RC27 readonly OAuth consent keeps Blogger credentials and rejects replay, wrong callback and missing grant',async()=>{
+ const sc=require('../lib/dashboard/search-console'),t={accountId:'alpha',blogId:'1'},redirect='http://localhost:1826/api/accounts/_callback',old=cfg.getAccountCredentials('alpha');
+ let state,challenge,exchanges=0;
+ const fake=uri=>({generateAuthUrl:o=>{assert.equal(uri,redirect);assert.deepEqual(o.scope,[sc.SCOPE]);assert.equal(o.code_challenge_method,'S256');state=o.state;challenge=o.code_challenge;return 'https://accounts.google.com/o/oauth2/v2/auth?state='+state;},getToken:async o=>{exchanges++;assert.equal(require('node:crypto').createHash('sha256').update(o.codeVerifier).digest('base64url'),challenge);return{tokens:{refresh_token:'search-console-secret',access_token:'sc-access',scope:sc.SCOPE}};}});
+ assert.equal(sc.status(t).connected,false);
+ sc.startOAuth(t,redirect,fake);await assert.rejects(()=>sc.finishOAuth(state,'code','http://localhost:9999/api/accounts/_callback',fake),/Callback/);assert.equal(exchanges,0);
+ sc.startOAuth(t,redirect,fake);const valid=state;assert.equal((await sc.finishOAuth(valid,'code',redirect,fake)).connected,true);assert.equal(exchanges,1);
+ assert.deepEqual(cfg.getAccountCredentials('alpha'),old);assert.equal(sc.status(t).connected,true);assert.equal(sc.status({accountId:'beta',blogId:'2'}).connected,false);assert.doesNotMatch(JSON.stringify(sc.status(t)),/search-console-secret|sc-access/);
+ await assert.rejects(()=>sc.finishOAuth(valid,'code',redirect,fake),/State/);
+ sc.startOAuth(t,redirect,fake);await assert.rejects(()=>sc.finishOAuth(state,'code',redirect,()=>({getToken:async()=>({tokens:{refresh_token:'wrong-scope',scope:'other'}})})),/izin baca/);
+ assert.equal(sc.status(t).connected,true);
+});
+test('RC27 property binding and four scoped queries use final dates, actual aggregate totals and cached alerts',async()=>{
+ const sc=require('../lib/dashboard/search-console'),t={accountId:'alpha',blogId:'1'},other={accountId:'beta',blogId:'2'},siteUrl='sc-domain:example.org',calls=[];
+ const sites=[{siteUrl,permissionLevel:'siteOwner'},{siteUrl:'https://example.org/',permissionLevel:'siteFullUser'},{siteUrl:'sc-domain:evil-example.org',permissionLevel:'siteOwner'},{siteUrl:'https://example.org/other/',permissionLevel:'siteOwner'},{siteUrl:'https://other.org/',permissionLevel:'siteOwner'},{siteUrl:'sc-domain:org',permissionLevel:'siteUnverifiedUser'}];
+ const api={sites:{list:async()=>({data:{siteEntry:sites}})},searchanalytics:{query:async args=>{calls.push(args);assert.equal(args.siteUrl,siteUrl);const b=args.requestBody;assert.equal(b.aggregationType,'byPage');assert.equal(b.dataState,'final');assert.equal(b.type,'web');assert.equal(b.dimensionFilterGroups[0].filters[0].expression,'^https://example\\.org/');const d=b.dimensions[0];return{data:{rows:d?[{keys:[d==='date'?'2026-12-20':d==='page'?'https://example.org/article':'fixture query'],clicks:2,impressions:50,ctr:0.04,position:5}]:[{clicks:30,impressions:1000,ctr:0.03,position:8.2}]}};}}};
+ const factory=()=>api;
+ assert.deepEqual((await sc.properties(t,factory)).properties.map(x=>x.siteUrl),[siteUrl,'https://example.org/']);
+ assert.equal(sc.fitsProperty('sc-domain:example.org','https://sub.example.org/'),true);assert.equal(sc.fitsProperty('sc-domain:example.org','https://evil-example.org/'),false);
+ await assert.rejects(()=>sc.bind({...t,siteUrl:'https://other.org/'},factory),/tidak cocok/);
+ await assert.rejects(()=>sc.bind({...other,siteUrl},factory),/Hubungkan/);
+ await sc.bind({...t,siteUrl,alerts:{lowCtrPercent:5,minImpressions:500}},factory);
+ assert.equal(sc.cachedReport({...t,days:7}).report,null);
+ const now=Date.parse('2026-12-27T02:30:00Z'),r=await sc.refresh({...t,days:7},factory,now);
+ assert.equal(r.startDate,'2026-12-17');assert.equal(r.endDate,'2026-12-23');assert.equal(calls.length,4);
+ assert.equal(r.totals.clicks,30);assert.equal(r.queries[0].clicks,2);assert.equal(r.alerts[0].code,'low-ctr');assert.equal(r.daily[0].key,'2026-12-20');
+ assert.equal(sc.cachedReport({...t,days:7}).report.totals.impressions,1000);
+ const failing=()=>({searchanalytics:{query:async()=>{throw{response:{status:429},message:'secret-error'};}}});
+ await assert.rejects(()=>sc.refresh({...t,days:7},failing),/kuota/);assert.equal(sc.cachedReport({...t,days:7}).report.totals.clicks,30);
+ const empty=()=>({searchanalytics:{query:async()=>({data:{}})}});
+ const blank=await sc.refresh({...t,days:28},empty,now);assert.equal(blank.totals.clicks,null);assert.deepEqual(blank.alerts,[]);
+});
+test('RC27 index inspection only known published same-blog URLs, saves latest result and never requests indexing',async()=>{
+ const sc=require('../lib/dashboard/search-console'),t={accountId:'alpha',blogId:'1'};let calls=0;
+ const api=()=>({urlInspection:{index:{inspect:async args=>{calls++;assert.equal(args.requestBody.inspectionUrl,'https://example.org/article');assert.equal(args.requestBody.siteUrl,'sc-domain:example.org');return {data:{inspectionResult:{indexStatusResult:{verdict:'NEUTRAL',coverageState:'Discovered - currently not indexed',googleCanonical:'https://example.org/article'}}}};}}}});
+ const draft=s.saveArticle({...t,title:'RC27 draft',body:'Text'});await assert.rejects(()=>sc.inspect({...t,id:draft.id},api),/publikasi/);assert.equal(calls,0);
+ const foreign=s.listArticles().find(a=>a.accountId==='beta');await assert.rejects(()=>sc.inspect({...t,id:foreign.id},api),/publikasi/);assert.equal(calls,0);
+ const r=await sc.inspect({...t,id:article.id},api);assert.equal(r.verdict,'NEUTRAL');assert.equal(r.attention,true);assert.equal(calls,1);assert.equal(sc.inspectTargets(t).articles.find(x=>x.id===article.id).lastInspection.verdict,'NEUTRAL');
+ await assert.rejects(()=>sc.inspect({...t,id:article.id},()=>({urlInspection:{index:{inspect:async()=>({data:{inspectionResult:{}}})}}})),/tidak mengembalikan/);assert.equal(sc.inspectTargets(t).articles.find(x=>x.id===article.id).lastInspection.verdict,'NEUTRAL');
+});
+test('RC27 authenticated dashboard and MCP expose cached data, not OAuth credentials; disconnect preserves Blogger',async()=>{
+ const sc=require('../lib/dashboard/search-console'),t={accountId:'alpha',blogId:'1'};let n=1500;
+ async function call(name,args){const r=await req('/mcp',{jsonrpc:'2.0',id:n++,method:'tools/call',params:{name,arguments:args}},{Accept:'application/json, text/event-stream','X-API-Key':key});const j=await r.json();assert.equal(j.result.isError,undefined,JSON.stringify(j));return JSON.parse(j.result.content[0].text);}
+ assert.equal((await call('get_search_console_status',t)).property,'sc-domain:example.org');
+ assert.equal((await call('get_search_console_report',{...t,days:7})).report.totals.clicks,30);
+ assert.ok((await call('list_search_console_inspections',t)).articles.some(x=>x.id===article.id));
+ assert.equal((await fetch(base+'/dashboard/api/studio/search-console/status?'+new URLSearchParams(t))).status,401);
+ assert.equal((await req('/dashboard/assets/search-console.js')).status,200);
+ const r=await req('/dashboard/api/studio/search-console/status?'+new URLSearchParams(t));assert.equal(r.status,200);assert.doesNotMatch(await r.text(),/search-console-secret|sc-access/);
+ assert.equal((await req('/dashboard/api/studio/search-console/disconnect',{...t,confirm:false})).status,400);
+ const old=cfg.getAccountCredentials('alpha');assert.equal((await req('/dashboard/api/studio/search-console/disconnect',{...t,confirm:true})).status,200);assert.equal(sc.status(t).connected,false);assert.deepEqual(cfg.getAccountCredentials('alpha'),old);
+});
+test('RC27 disconnected account cancels in-flight OAuth and reauthorization must match current Blogger registration',async()=>{
+ const sc=require('../lib/dashboard/search-console'),t={accountId:'beta',blogId:'2'},redirect='http://localhost:1826/api/accounts/_callback',old=cfg.getAccountCredentials('beta');
+ let state,release;const fake=()=>({generateAuthUrl:o=>{state=o.state;return 'https://accounts.google.com/';},getToken:()=>new Promise(r=>{release=r;})});
+ sc.startOAuth(t,redirect,fake);const completing=sc.finishOAuth(state,'code',redirect,fake);sc.disconnect(t);release({tokens:{refresh_token:'fixture',scope:sc.SCOPE}});await assert.rejects(completing,/dibatalkan/);assert.equal(sc.status(t).connected,false);
+ sc.startOAuth(t,redirect,fake);const earlier=state;sc.startOAuth(t,redirect,fake);await assert.rejects(()=>sc.finishOAuth(earlier,'code',redirect,fake),/State/);
+ const final=sc.finishOAuth(state,'code',redirect,fake);cfg.saveAccountCredentials('beta',{tokens:{refresh_token:'replacement-fixture'}});release({tokens:{refresh_token:'fixture',scope:sc.SCOPE}});await assert.rejects(final,/berubah/);assert.equal(sc.status(t).connected,false);cfg.saveAccountCredentials('beta',old);
 });

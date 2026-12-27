@@ -1,3 +1,8 @@
+## 1.6.0-rc.27 — Search Console & Monitoring
+- Separate opt-in read-only Google OAuth grant, existing localhost redirect and per-blog property matching.
+- Official web performance reports, bounded queries, cached snapshots, optional local CTR alert, and URL Inspection for known published articles.
+- Dashboard and seven MCP tools. No indexing requests, external notifications or mandatory approval.
+
 ## 1.6.0-rc.26 — Content Quality & Auto Formatting
 - Per-blog advisory policies and local Markdown quality audit for saved/proposed content.
 - Explicit formatting preview/apply with render equivalence checks and revision protection; optional metadata completion.

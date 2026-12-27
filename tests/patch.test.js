@@ -1,7 +1,7 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),os=require('node:os'),{execFileSync}=require('node:child_process');
 test('universal patch upgrades a spaced path, backs up source, protects user data and rejects a corrupt payload',()=>{
- const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'bp-rc26-'));
+ const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'bp-rc27-'));
  try{
   const build=path.join(tmp,'bundle'),target=path.join(tmp,'App Folder With Spaces');
   execFileSync(process.execPath,[path.join(__dirname,'../scripts/build-patch.cjs'),build]);
@@ -12,7 +12,7 @@ test('universal patch upgrades a spaced path, backs up source, protects user dat
   fs.writeFileSync(path.join(target,'.env'),'TEST=private');
   fs.mkdirSync(path.join(target,'articles'));fs.writeFileSync(path.join(target,'articles','keep.md'),'keep');
   const result=patch.apply(target);
-  assert.equal(require(path.join(target,'package.json')).version,'1.6.0-rc.26');
+  assert.equal(require(path.join(target,'package.json')).version,'1.6.0-rc.27');
   assert.equal(fs.readFileSync(path.join(result.backup,'bin','serve.js'),'utf8'),'// original');
   assert.equal(fs.readFileSync(path.join(target,'.env'),'utf8'),'TEST=private');
   assert.equal(fs.readFileSync(path.join(target,'articles','keep.md'),'utf8'),'keep');
@@ -21,7 +21,7 @@ test('universal patch upgrades a spaced path, backs up source, protects user dat
   const pkg=path.join(build,'payload','package.json');fs.appendFileSync(pkg,'bad');
   assert.throws(()=>patch.apply(target),/rusak/);
   assert.equal(fs.readFileSync(path.join(target,'.env'),'utf8'),'TEST=private');
-  fs.writeFileSync(path.join(target,'package.json'),JSON.stringify({name:'blogger-publisher',version:'1.6.0-rc.27'}));
+  fs.writeFileSync(path.join(target,'package.json'),JSON.stringify({name:'blogger-publisher',version:'1.6.0-rc.28'}));
   assert.throws(()=>patch.validTarget(target),/yang didukung/);
  }finally{fs.rmSync(tmp,{recursive:true,force:true});}
 });

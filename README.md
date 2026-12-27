@@ -6,6 +6,14 @@ Private self-hosted publishing workspace built on [irfnrdh/blogger-publisher](ht
 
 - [SEO Writing & Content Studio — feature reference and proposed roadmap](docs/seo-writing-reference.md) (24 Dec 2026). This is a requirements reference, not shipped functionality.
 
+## v1.6.0-rc.27 — Search Console & Monitoring
+
+- Official read-only Google Search Console connection using the existing Google OAuth client and localhost callback. Enable Search Console API in the same Google Cloud project and grant the additional `webmasters.readonly` scope via the local dashboard; separate token storage preserves Blogger credentials. Select a Google account with access to the blog property.
+- Discover matching URL-prefix/domain properties and bind per blog. All Search Analytics queries are filtered to the registered blog URL prefix; domain-wide unrelated data is not returned. Exact URL scheme/path must match the registered Blogger URL.
+- Refresh 7/28/90-day finalized web performance reports, total clicks/impressions/CTR/position, daily rows, top 100 queries/pages; retain latest successful snapshot per period. No data is not zero traffic. Date range ends three Pacific calendar days before today; data can still be delayed.
+- Inspect one known published Blogger article using URL Inspection; cached verdict, indexing/robots/crawl/canonical fields. No indexing submission, live test, or background crawling. Optional local low-CTR alert and index attention flags; no external notification delivery.
+- Seven new MCP tools (130 total), no new npm dependencies or internal credits. Live Google authorization and metrics require user-side verification.
+
 ## v1.6.0-rc.26 — Content Quality & Auto Formatting
 
 - Local advisory audit for saved or proposed Markdown: heading hierarchy, duplicate paragraphs/headings, paragraph length, readability estimate, metadata and image alt text.

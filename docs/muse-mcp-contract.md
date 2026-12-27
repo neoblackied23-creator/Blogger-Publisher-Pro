@@ -1,4 +1,4 @@
-# Muse MCP connector (RC26)
+# Muse MCP connector (RC27)
 
 Use the existing HTTPS hostname plus /mcp, with the existing workspace API key sent using X-API-Key or Authorization: Bearer. The server is stateless Streamable HTTP. Use tools/list for schemas and get_mcp_capabilities for the catalog. Re-discover tools after the upgrade; no new Cloudflare route is needed if /mcp already reaches the application. This does not test a real Muse session.
 
@@ -34,6 +34,14 @@ Create a bank using `save_keyword_bank` with explicit accountId/blogId and up to
 
 Use `suggest_internal_links` on a saved, explicitly scoped article; choose known target IDs. Call `preview_internal_link_changes` with targetIds and placement (inline, related, auto), inspect the returned Markdown and token, then call `apply_internal_link_changes` with the exact same parameters and previewToken when the user directs the local update. This rejects stale previews and queued/uncertain articles, never publishes. `audit_internal_links` and `get_internal_link_graph` report local Markdown/HTML and local published snapshots (maximum 500 scanned sources with truncation noted). Sitemap-only and unknown internal URLs are not proven live or broken. Use separate publishing tools only as instructed.
 
+
+## RC27 — Search Console & Monitoring
+
+- Google Search Console API must be enabled on the existing Google Cloud project. In the server-local dashboard, connect using the existing localhost callback (http://localhost:1826/api/accounts/_callback for the default port) and consent to `webmasters.readonly`. Choose a Google account with permission to the property. This separate grant does not overwrite Blogger credentials; if Blogger refresh credentials are replaced, reconnect Search Console. OAuth and disconnect are dashboard/local only.
+- `get_search_console_status`, `list_search_console_properties` and `bind_search_console_property`: select only a property covering the registered blog URL. Optional alerts: lowCtrPercent (0 disables), minImpressions (default 100). No API credentials returned.
+- `refresh_search_console_report`: explicit 7/28/90-day read, four bounded Search Analytics API queries filtered by exact registered blog prefix. Final web data requested; end three days before current Pacific date. Totals are from direct aggregate response, not sum of the top rows; missing data remains null. `get_search_console_report` returns cached snapshot, no network calls. Query/page lists are not exhaustive. No automatic poll or external messages; alerts in report only.
+- `list_search_console_inspections` and `inspect_search_console_article`: only known published articles in same blog; index inspection is not a live test or a request to index. Google errors leave previous snapshots intact. Explicit user requests may invoke these directly, no dashboard approval beyond initial OAuth.
+- Tokens are stored in the account directory, snapshots in Studio data. The existing draft export excludes them. Local disconnect removes account Search Console tokens and snapshots (not the Google-side grant); official Google account permissions can be revoked separately.
 
 ## RC26 — Content Quality & Auto Formatting
 
