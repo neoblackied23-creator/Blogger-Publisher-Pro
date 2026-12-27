@@ -461,7 +461,7 @@ test('RC21 catalog matches advertised schemas; invalid nested arguments are reje
  const client=new Client({name:'audit-fixture',version:'1.0.0'}),transport=new StreamableHTTPClientTransport(new URL(base+'/mcp'),{requestInit:{headers:{Authorization:'Bearer '+key}}});
  const scope={accountId:'alpha',blogId:'1'};
  try{await client.connect(transport);const tools=(await client.listTools()).tools,cap=await client.callTool({name:'get_mcp_capabilities',arguments:{}}),catalog=JSON.parse(cap.content[0].text);
- assert.equal(catalog.toolCount,172);assert.equal(catalog.toolCount,tools.length);assert.equal(new Set(tools.map(x=>x.name)).size,tools.length);
+ assert.equal(catalog.toolCount,180);assert.equal(catalog.toolCount,tools.length);assert.equal(new Set(tools.map(x=>x.name)).size,tools.length);
  assert.equal((await fetch(base+'/dashboard/api/studio/mcp-capabilities')).status,401);const dashboard=await(await req('/dashboard/api/studio/mcp-capabilities')).json();assert.deepEqual(dashboard,catalog);
  const count=s.listArticles().length;const bad=[['create_draft',{...scope,title:'invalid',body:'Body',labels:'string'}],['create_draft',{...scope,title:'invalid',body:'Body',unexpected:true}],['save_super_page',{...scope,title:'RC21 invalid page',blocks:[{type:'link',label:'Go',url:'https://example.org',affiliate:'false'}]}],['save_content_plan',{...scope,name:'bad',niche:'Tech',startDate:'2027-01-01',items:[{topic:'bad',role:'bad'}]}],['upload_media_asset',{...scope,title:'bad upload',base64:'ZmFrZQ==',rightToUse:'true'}],['list_writing_tasks',{accountId:'alpha'}]];
  for(const [name,args] of bad){const r=await client.callTool({name,arguments:args});assert.equal(r.isError,true,name);assert.doesNotMatch(JSON.stringify(r),/refresh_token|fixture-key/);}
@@ -919,4 +919,54 @@ test('RC30 WordPress dashboard assets, MCP tools and local Blogger copy without 
  assert.equal((await req('/dashboard/assets/wordpress.js')).status,200);
  assert.equal((await fetch(base+'/dashboard/api/studio/wordpress/sites')).status,401);
  const r=await req('/mcp',{jsonrpc:'2.0',id:3210,method:'tools/call',params:{name:'wordpress_list_sites',arguments:{}}},{Accept:'application/json, text/event-stream','X-API-Key':key});const text=await r.text();assert.match(text,/WP fixture/);assert.doesNotMatch(text,/ABCDEFGHIJKLMNOPQRSTUVWX/);
+});
+
+test('RC31 separate sitemap OAuth scope, property permission and token preservation',async()=>{
+ const im=require('../lib/dashboard/index-monitor'),redirect='http://localhost:1826/api/accounts/_callback',old=cfg.getAccountCredentials('alpha');
+ let state,verifier;const oauth=()=>({generateAuthUrl:o=>{assert.deepEqual(o.scope,[im.SCOPE]);assert.equal(o.code_challenge_method,'S256');state=o.state;return 'https://accounts.google.com/fixture';},getToken:async o=>{verifier=o.codeVerifier;return {tokens:{refresh_token:'index-fixture-secret',scope:im.SCOPE}};}});
+ im.startOAuth({label:'Index fixture'},redirect,oauth);assert.ok(im.isPending(state));const out=await im.finishOAuth(state,'code',redirect,oauth);assert.ok(verifier);assert.equal(im.isPending(state),false);
+ await assert.rejects(()=>im.finishOAuth(state,'code',redirect,oauth),/State/);assert.deepEqual(cfg.getAccountCredentials('alpha'),old);
+ assert.doesNotMatch(JSON.stringify(im.listConnections()),/index-fixture-secret/);
+ const connectionId=out.id,prefix='https://index-fixture.example.org/',siteUrl='sc-domain:index-fixture.example.org',sitemapUrl=prefix+'sitemap.xml';
+ let submits=0,gets=0,inspections=0,registered=false;
+ const factory=id=>{assert.equal(id,connectionId);return {sites:{list:async()=>({data:{siteEntry:[{siteUrl,permissionLevel:'siteOwner'},{siteUrl:'sc-domain:restricted.example.org',permissionLevel:'siteRestrictedUser'}]}})},sitemaps:{get:async a=>{gets++;assert.equal(a.siteUrl,siteUrl);assert.equal(a.feedpath,sitemapUrl);if(!registered)throw {response:{status:404}};return {data:{lastDownloaded:'2026-12-27T12:00:00Z',errors:'0',warnings:'0'}};},submit:async a=>{submits++;assert.equal(a.feedpath,sitemapUrl);registered=true;return {data:''};}},urlInspection:{index:{inspect:async a=>{inspections++;assert.equal(a.requestBody.siteUrl,siteUrl);assert.ok(a.requestBody.inspectionUrl.startsWith(prefix));return {data:{inspectionResult:{indexStatusResult:{verdict:a.requestBody.inspectionUrl.endsWith('wp')?'NEUTRAL':'PASS',coverageState:'Fixture status'}}}};}}}};};
+ assert.equal((await im.properties({connectionId},factory)).properties.length,1);
+ const now=Date.now();
+ await assert.rejects(()=>im.bind({connectionId,prefix,siteUrl,sitemapUrl:'https://evil.example.org/sitemap.xml',confirm:true},factory,now),/prefix/);
+ await assert.rejects(()=>im.bind({connectionId,prefix,siteUrl,sitemapUrl},factory,now),/Konfirmasi/);
+ const b=await im.bind({connectionId,prefix,siteUrl,sitemapUrl,confirm:true},factory,now);assert.equal(b.enabled,true);
+ global.indexFixture={im,b,prefix,factory,now,counts:()=>({submits,gets,inspections})};
+});
+test('RC31 discovery only confirmed published posts across three platforms; one sitemap submit, paced URL inspection',async()=>{
+ const {im,b,prefix,factory,now,counts}=global.indexFixture;
+ const extend=(store,rows)=>s.write(store,[...s.read(store,[]),...rows]);
+ extend('articles',[{id:'idx-b',title:'Blog published',status:'published',remoteStatus:'published',remoteUrl:prefix+'blog'},{id:'idx-draft',title:'Draft',status:'draft',remoteStatus:'draft',remoteUrl:prefix+'draft'}]);
+ extend('wordpress-work',[{id:'idx-w',title:'WP published',status:'sent',remoteStatus:'publish',url:prefix+'wp'},{id:'idx-w-draft',title:'WP draft',status:'sent',remoteStatus:'draft',url:prefix+'wp-draft'}]);
+ extend('yield-work',[{id:'idx-y',title:'Yield approved',status:'sent',remoteStatus:'published',moderationStatus:'approved',url:prefix+'yield'},{id:'idx-y-pending',title:'Pending moderation',status:'sent',remoteStatus:'published',moderationStatus:'pending',url:prefix+'pending'}]);
+ assert.equal(im.discover(now),3);assert.equal(im.discover(now),0);assert.deepEqual(new Set(im.list({bindingId:b.id}).jobs.map(x=>x.platform)),new Set(['blogger','wordpress','yield']));
+ for(let i=0;i<3;i++)await im.tick({now:now+i,factory});assert.deepEqual(counts(),{submits:1,gets:1,inspections:0});
+ await im.tick({now:now+60000,factory});assert.equal(counts().inspections,0);
+ for(let i=0;i<3;i++)await im.tick({now:now+86400000+5+i,factory});
+ assert.equal(counts().submits,1);assert.equal(counts().inspections,3);const rows=im.list({bindingId:b.id}).jobs;
+ assert.equal(rows.filter(x=>x.status==='indexed').length,2);assert.equal(rows.find(x=>x.platform==='wordpress').status,'not-indexed');
+ // Three later inspections are bounded; only one submit ever.
+ let t=now+86400000+10;for(const days of [3,7,14]){t+=days*86400000+100;await im.tick({now:t,factory});}
+ const review=im.list({bindingId:b.id}).jobs.find(x=>x.platform==='wordpress');assert.equal(review.status,'needs-review');assert.equal(review.attempts,4);assert.equal(counts().submits,1);
+ assert.throws(()=>im.resume({bindingId:b.id,jobId:review.id},t),/konfirmasi/i);assert.equal(im.resume({bindingId:b.id,jobId:review.id,confirm:true},t).status,'waiting-sitemap');
+ im.toggle({id:b.id,enabled:false});const before=counts().inspections;await im.tick({now:t+60000,factory});assert.equal(counts().inspections,before);
+});
+test('RC31 authenticated dashboard and MCP monitoring show masked credentials, no direct indexing API',async()=>{
+ const r=await req('/dashboard/api/studio/index-monitor/connections');assert.equal(r.status,200);assert.doesNotMatch(await r.text(),/index-fixture-secret/);
+ assert.equal((await req('/dashboard/assets/index-monitor.js')).status,200);assert.equal((await fetch(base+'/dashboard/api/studio/index-monitor/jobs')).status,401);
+ const tool=await req('/mcp',{jsonrpc:'2.0',id:3211,method:'tools/call',params:{name:'index_monitor_list_jobs',arguments:{}}},{Accept:'application/json, text/event-stream','X-API-Key':key});assert.equal(tool.status,200);const result=await tool.text();assert.match(result,/waiting-sitemap/);assert.doesNotMatch(result,/index-fixture-secret/);
+});
+test('RC31 Yield moderation is checked by known ID before discovering new approved URL',async()=>{
+ const {im,b,prefix,now}=global.indexFixture;im.toggle({id:b.id,enabled:true});
+ const row={id:'idx-y-poll',title:'Yield to approve',status:'sent',remoteStatus:'published',moderationStatus:'pending',url:prefix+'yield-poll',connectionId:'fixture-yield',domainId:9,remoteId:999};
+ s.write('yield-work',[...s.read('yield-work',[]),row]);let calls=0;
+ assert.equal(await im.refreshPendingYield(now,async a=>{calls++;assert.deepEqual(a,{connectionId:'fixture-yield',domainId:9,id:row.id,remoteId:999});}),true);
+ assert.equal(await im.refreshPendingYield(now+1000,async()=>{throw Error('too soon');}),false);
+ assert.equal(im.discover(now),0);
+ await im.refreshPendingYield(now+3600000,async()=>{calls++;s.write('yield-work',s.read('yield-work',[]).map(x=>x.id===row.id?{...x,moderationStatus:'approved'}:x));});
+ assert.equal(calls,2);assert.equal(im.discover(now+3600000),1);assert.ok(im.list({bindingId:b.id}).jobs.some(x=>x.articleId===row.id));
 });

@@ -6,13 +6,21 @@ Private self-hosted publishing workspace built on [irfnrdh/blogger-publisher](ht
 
 - [SEO Writing & Content Studio — feature reference and proposed roadmap](docs/seo-writing-reference.md) (24 Dec 2026). This is a requirements reference, not shipped functionality.
 
+## v1.6.0-rc.31 — Google Index Monitor
+
+- Central Google Search Console sitemap discovery and index-status monitoring for confirmed published Studio articles on Blogger, WordPress, and approved Yield Studio. No Rank Math/Yoast dependency; no direct Google Indexing API for ordinary articles. Google controls crawling and indexing.
+- Separate optional OAuth consent for `https://www.googleapis.com/auth/webmasters` using existing Google client and localhost redirect, without overwriting Blogger or read-only Search Console credentials. Multi-Google connections, verified owner/full-user properties, explicit matching URL prefix and existing sitemap URL. Credentials remain local, protected by server profile (not encrypted). No sitemap deletion.
+- Durable discovery scans every minute while server runs; deduplicates canonical URL and only submits a verified-property sitemap if not registered (official Sitemaps API GET then PUT on 404). Already registered sitemaps are not resubmitted for every article. One check per binding/day while work is pending. This is sitemap registration, not a direct URL request or guarantee the sitemap contains the URL. Website must update its own sitemap.
+- URL Inspection API checks the indexed version after roughly 24 hours, then 3/7/14 days if not indexed (max four successful checks, max 20 local checks/property/day). Backoff errors, needs-review queue and explicit resume after fixing issues. No live test or ranking claim. Existing published Studio URLs are discovered on enable; external posts not tracked by this application are not auto-discovered. Yield pending moderation is rechecked by known remote ID at bounded hourly intervals (24 attempts) before discovery; manually sync if it remains pending longer.
+- Eight new MCP tools on existing gateway, total 180. Mock Google API tests only; actual Google consent, site verification, sitemap submissions and index coverage require live user-side testing. Final cumulative ZIP planned for RC32.
+
 ## v1.6.0-rc.30 — WordPress Publishing Foundation
 
 - Third publishing destination; self-hosted WordPress 5.6+ REST API with Application Password authentication for individual websites, including subdomains and subdirectory installs. Use the canonical public HTTPS installation URL. Plain permalink mode uses `index.php?rest_route=/wp/v2/...`. Requires a public IPv4 address; redirects are not followed, TLS is verified, DNS resolves to a public address pinned to each request. Private/IPv6-only websites are not supported by this initial connector.
 - Dashboard WordPress > Website: configure locally on server, use username and generated 24-character Application Password (Users > Profile), test account edit/publish capabilities. Store credentials in local Studio config with restricted file mode (not encrypted; protect server profile and backups). No secrets returned to MCP. Credential changes never retarget previously created jobs.
 - AI Writer supports independent manual/direct AI/Muse workflows, one or finite batch topics, draft/publish and scheduling with existing 15-second local worker (server must remain running, jobs missed by >15 minutes require rescheduling). No WordPress cron or new tunnel. Local draft edit, Blogger copy, existing categories/tags/featured media ID; inline HTML/Markdown images supported using permitted CDN links. No native media upload or Rank Math/Yoast custom meta yet; core excerpt is not a guaranteed SEO meta description.
 - WordPress local title/slug duplicate guard plus remote slug check, explicit publication authorization, no ambiguous write replay. Default generated slug includes a short job suffix; custom slug can be supplied via MCP for single article. Remote draft promotion updates original ID. Recovery requires exact slug, user, raw title and HTML for unknown IDs; if WordPress altered formatting, manual inspection is needed.
-- 16 new WordPress MCP tools, total 172. Tests use mocked REST, local API and schema; no real website credentials or actual publication tested. Final integration/cumulative ZIP deferred to RC31.
+- 16 new WordPress MCP tools, total 172. Tests use mocked REST, local API and schema; no real website credentials or actual publication tested. Final integration/cumulative ZIP deferred to RC32.
 
 ## v1.6.0-rc.29 — Yield Studio / Muse REST Bridge
 
@@ -20,7 +28,7 @@ Private self-hosted publishing workspace built on [irfnrdh/blogger-publisher](ht
 - Same existing `/mcp` gateway, no second MCP server, tunnel, key, or credit system. Select connectionId from `list_yield_connections` and domainId from `yield_list_domains`. Connection credentials are configured locally, not supplied to Muse. Dashboard Test koneksi revalidates identity/scope/domain allowlist.
 - Default create is remote draft, queued through the durable worker. Poll `get_yield_job` with the returned job ID until sent, then use the numeric remoteArticle ID (remoteId) in `yield_get_article`. Explicit user instruction with confirm=true permits publish or remote update without separate dashboard approval. Read article moderation, not merely sent status, before sharing. Creation supports slug, metadata, tags, citations, custom fields, optional publication timestamp and authorized media. Existing local duplicate guard applies across both sets of creation tools; use remote list to check articles created outside this workspace. Only GET requests may be retried.
 - Remote update and cache purge verify the article belongs to the selected domain. Remote update preserves the local correlation marker; custom fields are merged. Media re-host uses official URL upload endpoint only and requires rights. No stats, destructive delete, or import scraping. Effective author is determined by the remote account/domain or selected author; status endpoint does not document a separate effective-author field.
-- Mock REST and application tests only; real account/token and actual delivery still need a user-side test. 156 MCP tools; final integration/cumulative ZIP deferred to RC31.
+- Mock REST and application tests only; real account/token and actual delivery still need a user-side test. 156 MCP tools; final integration/cumulative ZIP deferred to RC32.
 
 ## v1.6.0-rc.28 — Yield Studio Publisher
 
@@ -28,7 +36,7 @@ Private self-hosted publishing workspace built on [irfnrdh/blogger-publisher](ht
 - AI Writer platform selector: reuse editorial settings with direct AI or Muse, independently of Blogger. Choose local draft, remote draft or scheduled direct publication; bulk topics with a finite interval. Existing Blogger workflow unchanged.
 - Markdown converted to sanitized HTML with SEO metadata, category, author, tags and optional user-authorized HTTPS featured image. Copy authorized local Blogger articles into a separate Yield draft if desired.
 - Durable local job queue and one outbound operation per worker tick, explicit publication mode, moderation-aware status, duplicate checks, correlation marker, no automatic retry after ambiguous writes or interrupted AI calls. Sync remote status and promote verified remote drafts by ID. No financial endpoints or remote deletion.
-- Based on supplied Yield Studio OpenAPI 1.0.0; live Bearer authentication and real API behavior require testing with user credentials. Fifteen new MCP tools (145 total). No new dependencies or credits. Final cumulative patch now planned for RC31.
+- Based on supplied Yield Studio OpenAPI 1.0.0; live Bearer authentication and real API behavior require testing with user credentials. Fifteen new MCP tools (145 total). No new dependencies or credits. Final cumulative patch now planned for RC32.
 
 ## v1.6.0-rc.27 — Search Console & Monitoring
 
