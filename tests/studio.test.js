@@ -461,7 +461,7 @@ test('RC21 catalog matches advertised schemas; invalid nested arguments are reje
  const client=new Client({name:'audit-fixture',version:'1.0.0'}),transport=new StreamableHTTPClientTransport(new URL(base+'/mcp'),{requestInit:{headers:{Authorization:'Bearer '+key}}});
  const scope={accountId:'alpha',blogId:'1'};
  try{await client.connect(transport);const tools=(await client.listTools()).tools,cap=await client.callTool({name:'get_mcp_capabilities',arguments:{}}),catalog=JSON.parse(cap.content[0].text);
- assert.equal(catalog.toolCount,156);assert.equal(catalog.toolCount,tools.length);assert.equal(new Set(tools.map(x=>x.name)).size,tools.length);
+ assert.equal(catalog.toolCount,172);assert.equal(catalog.toolCount,tools.length);assert.equal(new Set(tools.map(x=>x.name)).size,tools.length);
  assert.equal((await fetch(base+'/dashboard/api/studio/mcp-capabilities')).status,401);const dashboard=await(await req('/dashboard/api/studio/mcp-capabilities')).json();assert.deepEqual(dashboard,catalog);
  const count=s.listArticles().length;const bad=[['create_draft',{...scope,title:'invalid',body:'Body',labels:'string'}],['create_draft',{...scope,title:'invalid',body:'Body',unexpected:true}],['save_super_page',{...scope,title:'RC21 invalid page',blocks:[{type:'link',label:'Go',url:'https://example.org',affiliate:'false'}]}],['save_content_plan',{...scope,name:'bad',niche:'Tech',startDate:'2027-01-01',items:[{topic:'bad',role:'bad'}]}],['upload_media_asset',{...scope,title:'bad upload',base64:'ZmFrZQ==',rightToUse:'true'}],['list_writing_tasks',{accountId:'alpha'}]];
  for(const [name,args] of bad){const r=await client.callTool({name,arguments:args});assert.equal(r.isError,true,name);assert.doesNotMatch(JSON.stringify(r),/refresh_token|fixture-key/);}
@@ -849,4 +849,74 @@ test('RC29 Muse REST aliases, default draft, metadata and no duplicate submissio
  assert.equal((await y.purgeRemote({...scope,confirm:true},api)).purged,true);assert.equal(writes,4);
  let reads=0;const retry=async(url,o)=>{if(url===y.BASE+'/'&&++reads===1)return {ok:false,status:503};return fake(url,o);};assert.equal((await y.status(args,retry)).authenticated,true);assert.equal(reads,2);
  const cap=require('../lib/mcp/pro-server').capabilities();for(const name of ['yield_status','yield_list_domains','yield_list_categories','yield_list_languages','yield_list_authors','yield_create_article','yield_get_article','yield_update_article','yield_list_articles','yield_upload_media_by_url','yield_purge_article_cache'])assert.ok(cap.tools.some(t=>t.name===name),name);
+});
+
+test('RC30 WordPress HTTPS site roots, credential isolation, capability and scoped taxonomies',async()=>{
+ const w=require('../lib/dashboard/wordpress'),password='ABCDEFGHIJKLMNOPQRSTUVWX';
+ for(const v of ['http://example.org','https://127.0.0.1','https://example.org/wp-admin','https://user:pass@example.org','https://example.org?foo=bar'])assert.throws(()=>w.normalizeSite(v));
+ assert.equal(w.normalizeSite('https://example.org/blog/'),'https://example.org/blog');for(const ip of ['127.0.0.1','10.0.0.1','169.254.169.254','100.64.1.1','192.168.1.1','::1'])assert.equal(w.publicIPv4(ip),false);
+ assert.equal(w.publicIPv4('8.8.8.8'),true);
+ const base='https://wp-fixture.example.org/blog',fixtureUrl=base+'/wp-json/wp/v2';
+ const fake=async(url,o)=>{
+  assert.ok(url.startsWith(fixtureUrl));assert.equal(o.headers.Authorization,'Basic '+Buffer.from('writer:'+password).toString('base64'));assert.equal(o.redirect,'error');
+  const path=url.slice(fixtureUrl.length);let data;
+  if(path.startsWith('/users/me'))data={id:7,name:'Fixture author',capabilities:{edit_posts:true,publish_posts:true}};
+  else if(path.startsWith('/categories?'))data=[{id:2,name:'Tech'}];
+  else if(path.startsWith('/tags?'))data=[{id:3,name:'SEO'}];
+  else if(path.startsWith('/media?'))data=[{id:4,title:{rendered:'Cover'}}];
+  else if(path==='/categories/2')data={id:2};
+  else if(path==='/tags/3')data={id:3};
+  else if(path==='/media/4')data={id:4,media_type:'image'};
+  else if(path.startsWith('/posts?'))data=[];
+  else throw Error('Unexpected path '+path);
+  return {ok:true,json:async()=>data,headers:{get:()=>1}};
+ };
+ const c=await w.saveSite({site:base,label:'WP fixture',username:'writer',password},fake);
+ assert.equal(c.canPublish,true);assert.doesNotMatch(JSON.stringify(w.listSites()),/ABCDEFGHIJKLMNOPQRSTUVWX|"username"/);
+ assert.equal((await w.status({siteId:c.id},fake)).userId,7);
+ const opt=await w.options({siteId:c.id},fake);assert.equal(opt.categories.items[0].id,2);assert.equal(opt.tags.items[0].id,3);assert.equal(opt.media.items[0].id,4);
+ await assert.rejects(()=>w.saveSite({id:c.id,site:'https://another.example.org',label:'bad',username:'writer',password},fake),/berbeda/);
+ const plain=await w.saveSite({site:'https://plain.example.org',label:'Plain',username:'writer',password,plainPermalinks:true},async(url)=>{assert.equal(new URL(url).searchParams.get('rest_route'),'/wp/v2/users/me');assert.equal(new URL(url).pathname,'/index.php');return {ok:true,json:async()=>({id:8,name:'Plain',capabilities:{edit_posts:true}})};});
+ assert.equal(plain.canPublish,false);global.wpFixture={w,siteId:c.id,fake,fixtureUrl,base,plain};
+});
+test('RC30 independent Muse writing, scheduled WordPress delivery, verified draft promotion and anti-duplicate',async()=>{
+ const {w,siteId,fake,fixtureUrl,base}=global.wpFixture,now=Date.now(),scheduledAt=new Date(now+60000).toISOString(),scope={siteId};
+ const {jobs}=await w.create({...scope,provider:'muse',mode:'draft',confirm:true,topics:['WP fixture one','WP fixture two'],scheduledAt,intervalMinutes:60,categories:[2],tags:[3],featuredMedia:4},fake,now);
+ const x={...scope,id:jobs[0].id},lease=w.claim(x,now);assert.match(lease.prompt,/WP fixture one/);assert.throws(()=>w.complete({...x,leaseToken:'wrong',title:'WP title fixture',body:'Content'},now),/Token/);
+ w.complete({...x,leaseToken:lease.leaseToken,title:'WP title fixture',body:'## Heading\n\nContent <script>alert(1)</script>'},now);
+ let remote,posts=0,updates=0;
+ const api=async(url,o)=>{
+  if(url===fixtureUrl+'/posts'&&o.method==='POST'){posts++;const b=JSON.parse(o.body);assert.equal(b.status,'draft');assert.deepEqual(b.categories,[2]);assert.deepEqual(b.tags,[3]);assert.equal(b.featured_media,4);assert.match(b.content,/<h2>Heading<\/h2>/);assert.doesNotMatch(b.content,/<script>/);remote={id:222,slug:b.slug,author:b.author,title:{raw:b.title},content:{raw:b.content},status:'draft',link:base+'/?p=222'};return {ok:true,json:async()=>remote};}
+  if(url.startsWith(fixtureUrl+'/posts/222')){if(o.method==='POST'){updates++;assert.equal(JSON.parse(o.body).status,'publish');remote={...remote,status:'publish'};}return {ok:true,json:async()=>remote};}
+  return fake(url,o);
+ };
+ await w.tick({now,fetcher:api});assert.equal(posts,0);
+ await w.tick({now:now+60000,fetcher:api});assert.equal(posts,1);assert.equal(w.detail(x).outcome,'remote-draft');
+ await w.tick({now:now+61000,fetcher:api});assert.equal(posts,1);
+ assert.equal((await w.promote({...x,confirm:true},api)).outcome,'published');assert.equal(updates,1);
+ await assert.rejects(()=>w.create({...scope,title:'WP title fixture',body:'Another'},fake,now),/sudah ada/);
+ assert.throws(()=>w.detail({...x,siteId:'other'}),/tidak ditemukan/);
+ w.cancel({...scope,id:jobs[1].id,confirm:true});
+});
+test('RC30 WordPress restart/ambiguous response never replays and exact remote identity recovery',async()=>{
+ const {w,siteId,fake,fixtureUrl,base}=global.wpFixture,now=Date.now();
+ const {jobs:[j]}=await w.create({siteId,title:'WP ambiguous',body:'## Article',mode:'published',confirm:true},fake,now),x={siteId,id:j.id};let sends=0;
+ const api=async(url,o)=>{if(url===fixtureUrl+'/posts'){sends++;throw Error('timeout');}return fake(url,o);};
+ await w.tick({now,fetcher:api});assert.equal(w.detail(x).status,'uncertain');w.recover();await w.tick({now:now+1000,fetcher:api});assert.equal(sends,1);
+ assert.throws(()=>w.schedule({...x,mode:'published',confirm:true},now),/tidak dapat/);
+ const get=valid=>async(url,o)=>url.startsWith(fixtureUrl+'/posts/223')?{ok:true,json:async()=>({id:223,slug:j.slug,author:7,title:{raw:j.title},content:{raw:valid?s.renderMarkdown('## Article'):'wrong'},status:'publish',link:base+'/?p=223'})}:fake(url,o);
+ await assert.rejects(()=>w.sync({...x,remoteId:223},get(false)),/tidak cocok persis/);
+ assert.equal((await w.sync({...x,remoteId:223},get(true))).outcome,'published');
+ // Verify recovery is durable even when a process exits during the write.
+ const {jobs:[k]}=await w.create({siteId,title:'Interrupted WP job',body:'Body',mode:'draft',confirm:true},fake,now);
+ const rows=s.read('wordpress-work',[]);rows.find(r=>r.id===k.id).status='sending';s.write('wordpress-work',rows);w.recover();assert.equal(w.detail({siteId,id:k.id}).status,'uncertain');
+});
+test('RC30 WordPress dashboard assets, MCP tools and local Blogger copy without secret exposure',async()=>{
+ const {w,siteId,fake}=global.wpFixture;
+ const {jobs:[j]}=await w.fromBlogger({siteId,accountId:'alpha',blogId:'1',articleId:article.id,mode:'local'},fake);
+ const x={siteId,id:j.id};assert.equal(w.detail(x).body,s.getArticle(article.id).body);assert.equal(w.edit({...x,description:'WP excerpt',expectedRevision:j.revision}).status,'ready');
+ const data=await req('/dashboard/api/studio/wordpress/sites');assert.equal(data.status,200);assert.doesNotMatch(await data.text(),/ABCDEFGHIJKLMNOPQRSTUVWX/);
+ assert.equal((await req('/dashboard/assets/wordpress.js')).status,200);
+ assert.equal((await fetch(base+'/dashboard/api/studio/wordpress/sites')).status,401);
+ const r=await req('/mcp',{jsonrpc:'2.0',id:3210,method:'tools/call',params:{name:'wordpress_list_sites',arguments:{}}},{Accept:'application/json, text/event-stream','X-API-Key':key});const text=await r.text();assert.match(text,/WP fixture/);assert.doesNotMatch(text,/ABCDEFGHIJKLMNOPQRSTUVWX/);
 });

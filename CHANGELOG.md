@@ -1,7 +1,12 @@
+## 1.6.0-rc.30 — WordPress publishing foundation
+- Multi-site self-hosted WordPress REST connector, public HTTPS Application Password authentication, local credential configuration and scoped permission checks.
+- AI Writer / Muse tasks, local and remote drafts, scheduled publish, Blogger copy, categories, tags and featured media selection, durable queue, recovery and draft promotion.
+- Sixteen MCP tools on the existing gateway, dashboard and patch compatibility updated. Actual remote WordPress and Windows install untested; final cumulative patch planned for RC31.
+
 ## 1.6.0-rc.29 — Muse Yield Studio REST bridge
 - Eleven Muse-compatible named REST tools on the existing MCP gateway; live status, language discovery, default-draft queue, remote read/list/update, media re-host and cache purge.
 - Optional slug, SEO title, citations, custom fields and publication time; returned canonical and short URLs, timestamps and moderation. GET-only limited retry, scoped remote changes, correlation marker preservation, and redacted audit context.
-- Dashboard test connection; no new tunnel or credentials for Muse. Final cumulative release planned for RC30; actual Yield Studio credentials and publish not exercised.
+- Dashboard test connection; no new tunnel or credentials for Muse. Final cumulative release planned for RC31; actual Yield Studio credentials and publish not exercised.
 
 ## 1.6.0-rc.28 — Yield Studio Publisher
 - Independent multi-token accounts and authorized domain selection, AI Writer platform selector and shared direct AI/Muse editorial workflow.
