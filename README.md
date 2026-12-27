@@ -6,6 +6,13 @@ Private self-hosted publishing workspace built on [irfnrdh/blogger-publisher](ht
 
 - [SEO Writing & Content Studio — feature reference and proposed roadmap](docs/seo-writing-reference.md) (24 Dec 2026). This is a requirements reference, not shipped functionality.
 
+## v1.6.0-rc.32 — Novel & Book Studio (phase 1)
+- Separate Novel Studio and Book Studio projects, no Blogger account required. Metadata, story/research hub, persistent chapter outline, scene planning notes, chapter editor, word counts, and 30 saved revisions per chapter.
+- Existing AI provider configuration or Muse via the existing MCP URL. Generate chapter drafts, continue, rewrite, translate, critique, summarize or brainstorm. Context is bounded (not entire manuscript), preview its manifest; Muse polls and claims tasks, returns suggestions, and can apply on direct user instruction. No internal credit system. API provider costs still apply.
+- Export basic text-only reflowable EPUB/DOCX, Markdown, and ZIP with separate numbered chapter TXT files and publication metadata. Inline Markdown formatting is not fully rendered in EPUB/DOCX; preserve original Markdown for editing. No cover or print-ready PDF yet.
+- QuarterFull manual chapter upload and Amazon KDP manual manuscript upload; track user-reported status, not verified remote status. Check platform rules, rights, AI disclosure and cover/format preview. KDP Select participation may impose ebook exclusivity; verify before distributing elsewhere.
+- Back up the profile data directory (.blogger-publisher) before upgrading. 16 additional MCP tools; final cumulative patch deferred.
+
 ## v1.6.0-rc.31 — Google Index Monitor
 
 - Central Google Search Console sitemap discovery and index-status monitoring for confirmed published Studio articles on Blogger, WordPress, and approved Yield Studio. No Rank Math/Yoast dependency; no direct Google Indexing API for ordinary articles. Google controls crawling and indexing.

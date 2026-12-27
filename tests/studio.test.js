@@ -461,7 +461,7 @@ test('RC21 catalog matches advertised schemas; invalid nested arguments are reje
  const client=new Client({name:'audit-fixture',version:'1.0.0'}),transport=new StreamableHTTPClientTransport(new URL(base+'/mcp'),{requestInit:{headers:{Authorization:'Bearer '+key}}});
  const scope={accountId:'alpha',blogId:'1'};
  try{await client.connect(transport);const tools=(await client.listTools()).tools,cap=await client.callTool({name:'get_mcp_capabilities',arguments:{}}),catalog=JSON.parse(cap.content[0].text);
- assert.equal(catalog.toolCount,180);assert.equal(catalog.toolCount,tools.length);assert.equal(new Set(tools.map(x=>x.name)).size,tools.length);
+ assert.equal(catalog.toolCount,196);assert.equal(catalog.toolCount,tools.length);assert.equal(new Set(tools.map(x=>x.name)).size,tools.length);
  assert.equal((await fetch(base+'/dashboard/api/studio/mcp-capabilities')).status,401);const dashboard=await(await req('/dashboard/api/studio/mcp-capabilities')).json();assert.deepEqual(dashboard,catalog);
  const count=s.listArticles().length;const bad=[['create_draft',{...scope,title:'invalid',body:'Body',labels:'string'}],['create_draft',{...scope,title:'invalid',body:'Body',unexpected:true}],['save_super_page',{...scope,title:'RC21 invalid page',blocks:[{type:'link',label:'Go',url:'https://example.org',affiliate:'false'}]}],['save_content_plan',{...scope,name:'bad',niche:'Tech',startDate:'2027-01-01',items:[{topic:'bad',role:'bad'}]}],['upload_media_asset',{...scope,title:'bad upload',base64:'ZmFrZQ==',rightToUse:'true'}],['list_writing_tasks',{accountId:'alpha'}]];
  for(const [name,args] of bad){const r=await client.callTool({name,arguments:args});assert.equal(r.isError,true,name);assert.doesNotMatch(JSON.stringify(r),/refresh_token|fixture-key/);}
@@ -969,4 +969,10 @@ test('RC31 Yield moderation is checked by known ID before discovering new approv
  assert.equal(im.discover(now),0);
  await im.refreshPendingYield(now+3600000,async()=>{calls++;s.write('yield-work',s.read('yield-work',[]).map(x=>x.id===row.id?{...x,moderationStatus:'approved'}:x));});
  assert.equal(calls,2);assert.equal(im.discover(now+3600000),1);assert.ok(im.list({bindingId:b.id}).jobs.some(x=>x.articleId===row.id));
+});
+
+test('longform dashboard routes secure and independent from Blogger; MCP tools visible',async()=>{
+ const r=await req('/dashboard/api/studio/longform/create',{type:'novel',title:'Independent novel'});assert.equal(r.status,200);const p=await r.json();assert.equal(p.type,'novel');assert.equal((await req('/dashboard/assets/longform.js')).status,200);
+ assert.equal((await fetch(base+'/dashboard/api/studio/longform/detail?projectId='+p.id)).status,401);
+ const result=await req('/mcp',{jsonrpc:'2.0',id:3212,method:'tools/call',params:{name:'longform_list_projects',arguments:{type:'novel'}}},{Accept:'application/json, text/event-stream','X-API-Key':key});assert.equal(result.status,200);assert.match(await result.text(),/Independent novel/);
 });

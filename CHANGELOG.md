@@ -1,3 +1,9 @@
+## 1.6.0-rc.32 — Novel and Book Studio foundation
+- Independent projects, metadata, story/research hub, chapter outline and scene planning notes, chapter editor, progress, 30 revisions per chapter, and bounded context manifest.
+- Muse MCP writing task lease and completion, configured direct AI providers, suggested draft/continuation/rewrite/translation and editorial critique/summary/brainstorm. Explicit application with revision checks; AI origin tracking.
+- Basic text reflowable EPUB and DOCX, Markdown, and per-chapter TXT ZIP with metadata and manual publishing preflight. No platform publishing API, cover generator, PDF, print formatting, or advanced scene editor yet.
+- 16 new MCP tools (196 total). Final cumulative patch deferred until feature scope complete.
+
 ## 1.6.0-rc.31 — Google Index Monitor
 - Separate optional Google sitemap OAuth consent and verified property/prefix/sitemap binding, with existing read-only Search Console and Blogger authorization preserved.
 - Automatic discovery of confirmed published Blogger/WordPress/approved Yield URLs, only register absent sitemap, bounded Google URL Inspection and review queue, no direct Indexing API abuse or instant-index promise.
