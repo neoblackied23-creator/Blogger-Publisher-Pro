@@ -1,3 +1,9 @@
+## 1.6.0-rc.41 — Author Voice and Natural Editing
+- Reusable revision-checked writing style profiles. Bind a snapshot to a novel or book, or choose a profile per article revision or long-form writing/edit task. Voice, tone, perspective, dialogue, pace, rhythm, preferred/avoided wording and instructions. Existing project style snapshots remain unchanged when global profiles are updated.
+- Humanize chapter/scene suggestions compare the complete original and revised text (source limit 12,000 characters); advisory word/sentence counts, repeating phrases, missing URL and numeric token changes. Not factual verification or AI detection. Preserve source versions, AI provenance, language, facts and plot instructions.
+- Opt-in sequential natural editing of up to 40 existing chapters with explicit confirmation and revision checks; optionally humanize new batch/Director drafts before memory and review. Long or changed chapters are skipped; failures pause with retry/skip. Extra AI calls may incur provider costs.
+- Four new MCP tools (232 total), existing Muse connection and workspace authorization unchanged. No new credits, final patch or platform publication.
+
 ## 1.6.0-rc.40 — Dynamic Memory Bank
 - Project-scoped chapter memory snapshots: summary, events/facts, character states, relationships, world rules, timeline, and open/resolved plot threads. Manual editing or advisory AI/Muse extraction from saved chapter text; previous five snapshots retained. Revisions and source SHA-256 identify stale records, which are excluded from writing context. No manuscript alteration.
 - Bounded memory context (up to approximately 4,000 characters) prioritizes unresolved prior threads and recent fresh chapter memories. Explicit coverage/manifest, no future memory; exact normalized label matching, no semantic resolution guarantee. All memory is advisory, not canon verification; older details can be omitted by budget.

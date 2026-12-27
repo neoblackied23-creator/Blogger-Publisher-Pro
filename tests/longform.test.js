@@ -119,3 +119,32 @@ test('RC40 batch automatically stores opted-in memory before next chapter and ne
  await batch.step(a);assert.equal(batch.get(a).items[0].state,'memorizing');await batch.step(a);taskId=batch.get(a).items[0].memoryTaskId;cl=l.claim({projectId:p.id,taskId});l.complete({projectId:p.id,taskId,lease:cl.lease,result:JSON.stringify({summary:'Remember earlier secret'})});
  await batch.step(a);assert.equal(batch.get(a).items[0].state,'done');assert.equal(l.get(a).chapters[0].body,'Written chapter');await batch.step(a);const t=l.getTask({projectId:p.id,taskId:batch.get(a).items[1].taskId});assert.match(t.prompt,/Remember earlier secret/);
 });
+test('RC41 profile snapshots, humanize comparison, and versions retain original source',async()=>{
+ const style=require('../lib/dashboard/writing-style');let p=fixture(),chapterId=p.chapters[0].id;
+ const voice=style.save({name:'Quiet voice RC41',voice:'Lyrical restraint',pov:'Third person'});
+ p=l.bindStyle({...scope(p),styleProfileId:voice.id});
+ assert.throws(()=>style.save({id:voice.id,revision:0,name:'Wrong'}),/berubah/);
+ style.save({id:voice.id,revision:voice.revision,voice:'Different voice'});
+ const original='Mira found 12 coins. See https://example.org/source';
+ p=l.writeChapter({...scope(p),chapterId,body:original});
+ const t=await l.createTask({...scope(p),chapterId,action:'humanize'});
+ assert.match(t.prompt,/Lyrical restraint/);assert.doesNotMatch(t.prompt,/Different voice/);assert.equal(t.sourceText,original);
+ const cl=l.claim({projectId:p.id,taskId:t.id});l.complete({projectId:p.id,taskId:t.id,lease:cl.lease,result:'Mira found 13 coins.'});
+ const compare=l.compareHumanize({projectId:p.id,taskId:t.id});assert.deepEqual(compare.changedNumbers,{removed:['12'],added:['13']});assert.deepEqual(compare.missingUrls,['https://example.org/source']);
+ p=l.apply({projectId:p.id,taskId:t.id,accept:true});assert.equal(p.chapters[0].versions.at(-1).body,original);assert.equal(p.chapters[0].origin,'ai-generated');assert.equal(p.writingStyle.voice,'Lyrical restraint');
+});
+test('RC41 confirmed existing chapter batch preserves original and skips later manual edits',async()=>{
+ let p=fixture(),[a,b]=p.chapters.map(c=>c.id);
+ p=l.writeChapter({...scope(p),chapterId:a,body:'Original first'});p=l.writeChapter({...scope(p),chapterId:b,body:'Original second'});
+ const opts={...scope(p),chapterIds:[a,b],mode:'humanize',autoApply:true};
+ assert.throws(()=>batch.create(opts),/Konfirmasi|konfirmasi/);const job=batch.create({...opts,confirmHumanize:true}),q={projectId:p.id,batchId:job.id};
+ await batch.step(q);await batch.step(q);const t=l.claim({projectId:p.id,taskId:batch.get(q).items[0].humanizeTaskId});l.complete({projectId:p.id,taskId:t.id,lease:t.lease,result:'Edited first'});
+ await batch.step(q);p=l.get(q);assert.equal(p.chapters[0].versions.at(-1).body,'Original first');assert.equal(p.chapters[0].body,'Edited first');
+ p=l.writeChapter({...scope(p),chapterId:b,body:'New manual edit'});await batch.step(q);await batch.step(q);assert.equal(batch.get(q).status,'completed');assert.equal(batch.get(q).items[1].state,'skipped');assert.equal(l.get(q).chapters[1].body,'New manual edit');
+});
+test('RC41 draft humanize precedes memory',async()=>{
+ let p=fixture();const job=batch.create({...scope(p),chapterIds:[p.chapters[0].id],autoApply:true,humanizeDraft:true,refreshMemory:true}),q={projectId:p.id,batchId:job.id};
+ await batch.step(q);let t=l.claim({projectId:p.id,taskId:batch.get(q).items[0].taskId});l.complete({projectId:p.id,taskId:t.id,lease:t.lease,result:'First draft'});
+ await batch.step(q);assert.equal(batch.get(q).items[0].state,'humanizing');await batch.step(q);t=l.claim({projectId:p.id,taskId:batch.get(q).items[0].humanizeTaskId});l.complete({projectId:p.id,taskId:t.id,lease:t.lease,result:'Polished manuscript'});
+ await batch.step(q);assert.equal(batch.get(q).items[0].state,'memorizing');assert.equal(l.get(q).chapters[0].body,'Polished manuscript');await batch.step(q);t=l.getTask({projectId:p.id,taskId:batch.get(q).items[0].memoryTaskId});assert.match(t.prompt,/Polished manuscript/);assert.doesNotMatch(t.prompt,/First draft/);
+});

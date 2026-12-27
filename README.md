@@ -8,6 +8,10 @@ Private self-hosted publishing workspace built on [irfnrdh/blogger-publisher](ht
 
 - [SEO Writing & Content Studio — feature reference and proposed roadmap](docs/seo-writing-reference.md) (24 Dec 2026). This is a requirements reference, not shipped functionality.
 
+## v1.6.0-rc.41 — Author Voice and Natural Editing
+
+Save reusable writing profiles in Novel/Book Studio, bind a revision snapshot to a manuscript, and select a profile for article revisions. Humanize a complete chapter or scene up to 12,000 characters, compare text metrics and retain original versions. Batch editing of existing chapters requires explicit confirmation; optionally humanize new drafts before memory and review. Uses the existing Muse connector or configured AI provider; results require editorial judgment and preserve AI provenance.
+
 ## v1.6.0-rc.40 — Dynamic Memory Bank
 - Project-scoped chapter memory snapshots: summary, events/facts, character states, relationships, world rules, timeline, and open/resolved plot threads. Manual editing or advisory AI/Muse extraction from saved chapter text; previous five snapshots retained. Revisions and source SHA-256 identify stale records, which are excluded from writing context. No manuscript alteration.
 - Bounded memory context (up to approximately 4,000 characters) prioritizes unresolved prior threads and recent fresh chapter memories. Explicit coverage/manifest, no future memory; exact normalized label matching, no semantic resolution guarantee. All memory is advisory, not canon verification; older details can be omitted by budget.

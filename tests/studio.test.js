@@ -461,7 +461,7 @@ test('RC21 catalog matches advertised schemas; invalid nested arguments are reje
  const client=new Client({name:'audit-fixture',version:'1.0.0'}),transport=new StreamableHTTPClientTransport(new URL(base+'/mcp'),{requestInit:{headers:{Authorization:'Bearer '+key}}});
  const scope={accountId:'alpha',blogId:'1'};
  try{await client.connect(transport);const tools=(await client.listTools()).tools,cap=await client.callTool({name:'get_mcp_capabilities',arguments:{}}),catalog=JSON.parse(cap.content[0].text);
- assert.equal(catalog.toolCount,228);assert.equal(catalog.toolCount,tools.length);assert.equal(new Set(tools.map(x=>x.name)).size,tools.length);
+ assert.equal(catalog.toolCount,232);assert.equal(catalog.toolCount,tools.length);assert.equal(new Set(tools.map(x=>x.name)).size,tools.length);
  assert.equal((await fetch(base+'/dashboard/api/studio/mcp-capabilities')).status,401);const dashboard=await(await req('/dashboard/api/studio/mcp-capabilities')).json();assert.deepEqual(dashboard,catalog);
  const count=s.listArticles().length;const bad=[['create_draft',{...scope,title:'invalid',body:'Body',labels:'string'}],['create_draft',{...scope,title:'invalid',body:'Body',unexpected:true}],['save_super_page',{...scope,title:'RC21 invalid page',blocks:[{type:'link',label:'Go',url:'https://example.org',affiliate:'false'}]}],['save_content_plan',{...scope,name:'bad',niche:'Tech',startDate:'2027-01-01',items:[{topic:'bad',role:'bad'}]}],['upload_media_asset',{...scope,title:'bad upload',base64:'ZmFrZQ==',rightToUse:'true'}],['list_writing_tasks',{accountId:'alpha'}]];
  for(const [name,args] of bad){const r=await client.callTool({name,arguments:args});assert.equal(r.isError,true,name);assert.doesNotMatch(JSON.stringify(r),/refresh_token|fixture-key/);}
@@ -1030,4 +1030,14 @@ test('RC40 memory authenticated route and MCP structured save',async()=>{
  const url='/dashboard/api/studio/longform/memory?projectId='+p.id;assert.equal((await fetch(base+url)).status,401);
  const result=await req('/mcp',{jsonrpc:'2.0',id:4001,method:'tools/call',params:{name:'longform_save_memory',arguments:{projectId:p.id,revision:p.revision,chapterId:p.chapters[0].id,memory:{summary:'Memory text',openThreads:['The clue']}}}},{Accept:'application/json, text/event-stream','X-API-Key':key});assert.equal(result.status,200);const data=await(await req(url)).json();assert.equal(data.chapters[0].status,'current');assert.equal(data.threads.open[0].label,'The clue');
  const html=await(await req('/')).text();assert.match(html,/lf-novel-memGenerate/);assert.match(html,/lf-book-directorMemory/);
+});
+test('RC41 authenticated styles and MCP reuse in article revision and project',async()=>{
+ const url='/dashboard/api/studio/writing-styles';assert.equal((await fetch(base+url)).status,401);
+ const response=await req('/mcp',{jsonrpc:'2.0',id:4101,method:'tools/call',params:{name:'save_writing_style',arguments:{name:'RC41 editorial profile',voice:'Warm and precise'}}},{Accept:'application/json, text/event-stream','X-API-Key':key});assert.equal(response.status,200);
+ const profiles=(await(await req(url)).json()).profiles,profile=profiles.find(x=>x.name==='RC41 editorial profile');assert.ok(profile);
+ let p=await(await req('/dashboard/api/studio/longform/create',{type:'book',title:'Style book'})).json();
+ p=await(await req('/dashboard/api/studio/longform/style-bind',{projectId:p.id,revision:p.revision,styleProfileId:profile.id})).json();assert.equal(p.writingStyle.voice,'Warm and precise');
+ const rw=require('../lib/dashboard/rewrite'),t={accountId:'alpha',blogId:'1'},r=rw.create({...t,title:'Original',body:'An original article with 10 examples.',authorizedSource:true,mode:'naturalize',styleProfileId:profile.id});
+ assert.match(r.prompt,/Warm and precise/);const v=rw.save({...t,id:r.id,body:'An original article with 11 examples.'});assert.deepEqual(rw.compare({...t,id:r.id,versionId:v.id}).readability.changedNumbers,{removed:['10'],added:['11']});
+ const html=await(await req('/')).text();assert.match(html,/lf-novel-styleSave/);assert.match(html,/lf-book-styleBind/);assert.match(html,/rewrite-style/);
 });
