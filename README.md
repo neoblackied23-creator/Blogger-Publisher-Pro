@@ -8,6 +8,10 @@ Private self-hosted publishing workspace built on [irfnrdh/blogger-publisher](ht
 
 - [SEO Writing & Content Studio — feature reference and proposed roadmap](docs/seo-writing-reference.md) (24 Dec 2026). This is a requirements reference, not shipped functionality.
 
+## v1.6.0-rc.43 — Manuscript Import Studio
+
+Import authorized TXT/Markdown/DOCX/EPUB from either manuscript studio. Preview extracted text and chapter order, select and rename chapters, confirm source rights and AI origin, then create a project or append to the current revision. No external calls; originals remain on your computer. DOCX/EPUB are text conversions, not layout-preserving migrations. Limits: 4 MiB file, 200 chapters, 100,000 characters/chapter and 1,000,000 total; encrypted/DRM and unsupported archives rejected. MCP accepts TXT/MD text up to 100,000 characters.
+
 ## v1.6.0-rc.42 — AI Quality Review & Auto Revision
 
 Review a saved chapter or scene (up to 12,000 characters) for seven editorial dimensions and evidence-linked findings. Select findings to generate a revision proposal, compare and explicitly apply. Batch and Director offer optional review and a single automatic revision pass before memory and continuity. AI scores are subjective, not verified fact checks. Existing Muse connection or configured direct provider; provenance and previous versions are retained.

@@ -181,3 +181,44 @@ test('RC42 stale review blocks batch revision and explicit retry never overwrite
  t=l.claim({projectId:p.id,taskId:batch.get(a).items[0].qualityTaskId});l.complete({projectId:p.id,taskId:t.id,lease:t.lease,result:qualityResult()});
  p=l.get(a);p=l.writeChapter({...scope(p),chapterId:p.chapters[0].id,body:'A new manual version.'});await batch.step(a);assert.equal(batch.get(a).status,'paused');batch.control({...a,action:'retry'});await batch.step(a);assert.equal(batch.get(a).items[0].qualityStatus,'skipped');assert.equal(l.get(a).chapters[0].body,'A new manual version.');
 });
+const manuscript=require('../lib/dashboard/manuscript-import');
+test('RC43 TXT/Markdown preview, explicit origin and atomic append; duplicate and stale blocked',async()=>{
+ const input={filename:'my-novel.md',text:'# My novel\n\n## Bab 1\n\nMira finds a key.\n\n```md\n## Not a chapter\n```\n\n## Bab 2\n\nThe next day.'};
+ const plan=manuscript.preview(input);assert.deepEqual(plan.chapters.map(c=>c.title),['Pembuka','Bab 1','Bab 2']);assert.match(plan.chapters[1].body,/Not a chapter/);
+ const opts={...input,digest:plan.digest,mode:'new',type:'novel',title:'My novel',origin:'ai-assisted',selected:[{index:2,title:'First chapter'},{index:3}],authorizedSource:true,confirm:true};
+ assert.throws(()=>l.importManuscript({...opts,authorizedSource:false}),/Konfirmasi/);
+ assert.throws(()=>l.importManuscript({...opts,digest:'wrong'}),/Pratinjau/);
+ let p=l.importManuscript(opts);assert.equal(p.chapters.length,2);assert.equal(p.chapters[0].title,'First chapter');assert.equal(p.aiAssisted,true);assert.equal(p.imports[0].sourceHash,plan.sourceHash);
+ const original=p.chapters[0],append={filename:'extra.txt',text:'Chapter 3\nThe ending.'},extra=manuscript.preview(append);
+ const app={...append,...scope(p),digest:extra.digest,mode:'append',origin:'manual',selected:[{index:1}],authorizedSource:true,confirm:true};
+ assert.throws(()=>l.importManuscript({...app,revision:0}),/berubah/);
+ p=l.importManuscript(app);assert.deepEqual(p.chapters[0],original);assert.equal(p.chapters[2].body,'The ending.');assert.throws(()=>l.importManuscript({...app,...scope(p)}),/sudah pernah/);
+ const t=await l.createTask({...scope(p),chapterId:p.chapters[2].id,action:'continue'});assert.match(t.prompt,/The ending/);
+ p=l.writeChapter({...scope(p),chapterId:original.id,body:'New prose'});assert.equal(p.chapters[0].versions.at(-1).body,original.body);
+});
+test('RC43 DOCX and EPUB import own exported text; EPUB follows spine and skips navigation',()=>{
+ let p=fixture('book');p=l.writeChapter({...scope(p),chapterId:p.chapters[0].id,body:'First passage.'});p=l.writeChapter({...scope(p),chapterId:p.chapters[1].id,body:'Second passage.'});
+ for(const format of ['docx','epub']){
+  const f=ex.build({...scope(p),format}),r=manuscript.preview({filename:'book.'+format,base64:f.buffer.toString('base64')});
+  const bodies=r.chapters.map(c=>c.body).join(' ');assert.match(bodies,/First passage/);assert.match(bodies,/Second passage/);assert.ok(bodies.indexOf('First passage')<bodies.indexOf('Second passage'));assert.ok(r.warnings.length);
+ }
+ const archive=ex.zip([['mimetype','application/epub+zip'],['META-INF/container.xml','<container><rootfiles><rootfile full-path="OEBPS/book.opf"/></rootfiles></container>'],['OEBPS/book.opf','<package><metadata><title>Imported title</title><creator>Writer</creator><language>en</language></metadata><manifest><item id="a" href="a.xhtml" media-type="application/xhtml+xml"/><item id="b" href="b.xhtml" media-type="application/xhtml+xml"/><item id="n" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/></manifest><spine><itemref idref="b"/><itemref idref="n"/><itemref idref="a"/></spine></package>'],['OEBPS/a.xhtml','<html><body><h1>Chapter 2</h1><p>Second.</p></body></html>'],['OEBPS/b.xhtml','<html><body><h1>Chapter 1</h1><p>First &amp; last.</p><script>NOT PROSE</script></body></html>'],['OEBPS/nav.xhtml','<html><body>NOT PROSE</body></html>']]);
+ const r=manuscript.preview({filename:'book.epub',base64:archive.toString('base64')});assert.equal(r.metadata.title,'Imported title');assert.deepEqual(r.chapters.map(c=>c.title),['Chapter 1','Chapter 2']);assert.deepEqual(r.chapters.map(c=>c.body),['First & last.','Second.']);
+});
+test('RC43 malformed, traversal, encrypted and corrupt archives refused; size limits do not truncate',()=>{
+ const make=entries=>({filename:'x.docx',base64:ex.zip(entries).toString('base64')});
+ assert.throws(()=>manuscript.preview(make([['../escape','x'],['word/document.xml','<body/>']])),/Arsip ZIP/);
+ assert.throws(()=>manuscript.preview(make([['word/document.xml','<!DOCTYPE x [<!ENTITY a SYSTEM "file:///etc/passwd">]><body/>']])),/DTD/);
+ assert.throws(()=>manuscript.preview(make([['EncryptedPackage','x']])),/terenkripsi/);
+ const buf=ex.zip([['word/document.xml','<document><body><p><t>Hello.</t></p></body></document>']]);buf[30+Buffer.byteLength('word/document.xml')+12]^=1;assert.throws(()=>manuscript.preview({filename:'x.docx',base64:buf.toString('base64')}),/Arsip ZIP/);
+ assert.throws(()=>manuscript.preview({filename:'long.txt',text:'x'.repeat(100001),split:'single'}),/batas/);
+ assert.throws(()=>manuscript.preview({filename:'short.txt',base64:'AA=A'}),/Base64/);
+});
+test('RC43 deflated ZIP with bounded output handles ordinary compressed Office XML',()=>{
+ const zlib=require('node:zlib'),name='word/document.xml',xml='<w:document xmlns:w="x"><w:body><w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>Bab 1</w:t></w:r></w:p><w:p><w:r><w:t>Compressed text.</w:t></w:r></w:p></w:body></w:document>',raw=Buffer.from(xml),compressed=zlib.deflateRawSync(raw);
+ const store=ex.zip([[name,raw]]),nl=Buffer.byteLength(name),local=Buffer.from(store.subarray(0,30+nl)),central=Buffer.from(store.subarray(30+nl+raw.length,store.length-22)),end=Buffer.from(store.subarray(-22));
+ local.writeUInt16LE(8,8);local.writeUInt32LE(compressed.length,18);central.writeUInt16LE(8,10);central.writeUInt32LE(compressed.length,20);end.writeUInt32LE(local.length+compressed.length,16);
+ const b=Buffer.concat([local,compressed,central,end]),r=manuscript.preview({filename:'compressed.docx',base64:b.toString('base64')});
+ assert.deepEqual(r.chapters.map(x=>[x.title,x.body]),[['Bab 1','Compressed text.']]);
+ const bad=Buffer.from(b);bad.writeUInt32LE(1,local.length+compressed.length+24);assert.throws(()=>manuscript.preview({filename:'compressed.docx',base64:bad.toString('base64')}),/Arsip ZIP/);
+});
