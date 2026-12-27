@@ -253,3 +253,13 @@ test('RC44 editable disclaimer page in all exports and DOCX footer independent o
  const md=ex.build({...scope(p),format:'md'}).buffer.toString();assert.match(md,/Custom notice & source/);assert.match(md,/Footer notice <safe>/);assert.ok(md.indexOf('Original manuscript')<md.indexOf('Custom notice'));
  p=l.formatSave({...scope(p),settings:{disclaimerPlacement:'front'}});const front=ex.build({...scope(p),format:'md'}).buffer.toString();assert.ok(front.indexOf('Custom notice')<front.indexOf('Original manuscript'));
 });
+test('RC45 multilingual defaults, per-task override and reusable profile snapshot',async()=>{
+ const lang=require('../lib/dashboard/content-language'),wf=require('../lib/dashboard/ai-workflows');
+ assert.equal(lang.defaultCode(),'en');const prev=fixture();
+ try{lang.save({defaultCode:'id'});let p=fixture('book');assert.equal(p.language,'id');assert.equal(l.get({projectId:prev.id}).language,'en');
+ const w=wf.save({name:'Book workflow',kind:'workflow',scope:'book',instructions:'Use short vivid examples.'});p=l.bindWorkflow({...scope(p),workflowId:w.id});
+ wf.save({...w,instructions:'Different next version'});const t=await l.createTask({...scope(p),chapterId:p.chapters[0].id,action:'draft',outputLanguage:'ja'});
+ assert.equal(t.outputLanguage,'ja');assert.match(t.prompt,/Output language: 日本語/);assert.match(t.prompt,/short vivid examples/);assert.doesNotMatch(t.prompt,/Different next version/);assert.throws(()=>l.bindWorkflow({...scope(prev),workflowId:w.id}),/Cakupan/);
+ assert.throws(()=>lang.save({defaultCode:'not a language'}),/kode bahasa/);
+ }finally{lang.save({defaultCode:'en'});}
+});

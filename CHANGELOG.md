@@ -1,3 +1,9 @@
+## 1.6.0-rc.45 — Language Settings & Prompt Library
+
+- English default for new content, Indonesian second, BCP 47 language overrides. Existing projects and queued briefs preserved.
+- Reusable prompt, skill and workflow instruction profiles, scoped selection, revisioned snapshots, dashboard and MCP tools.
+- Project-language-aware longform generation and task-specific output language. Local caption and disclaimer templates remain English/Indonesian.
+
 ## 1.6.0-rc.44 — Research Library & Disclaimer Generator
 - Revision-scoped manuscript research library: source/fact/quote/note entries, URLs, author, excerpts, notes, tags, chapter scope, pin/archive, submitter-review label and opt-in bibliography. Local lexical search, up to 150 entries/project; selected sources from an authorized blog research dossier can be copied without changing the blog. Article research dossiers now have local keyword search; existing AI Writer dossier selection remains supported.
 - Relevant chapter sources enter existing Muse/direct-provider writing context with bounded manifests (up to eight selected entries, approximately 4,000 characters of source records). Exclude Research removes the library; archive and chapter scopes are respected. Sources are user/agent supplied, not externally fetched or verified; no semantic research claims.

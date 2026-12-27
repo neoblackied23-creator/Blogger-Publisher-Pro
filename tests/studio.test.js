@@ -461,7 +461,7 @@ test('RC21 catalog matches advertised schemas; invalid nested arguments are reje
  const client=new Client({name:'audit-fixture',version:'1.0.0'}),transport=new StreamableHTTPClientTransport(new URL(base+'/mcp'),{requestInit:{headers:{Authorization:'Bearer '+key}}});
  const scope={accountId:'alpha',blogId:'1'};
  try{await client.connect(transport);const tools=(await client.listTools()).tools,cap=await client.callTool({name:'get_mcp_capabilities',arguments:{}}),catalog=JSON.parse(cap.content[0].text);
- assert.equal(catalog.toolCount,243);assert.equal(catalog.toolCount,tools.length);assert.equal(new Set(tools.map(x=>x.name)).size,tools.length);
+ assert.equal(catalog.toolCount,249);assert.equal(catalog.toolCount,tools.length);assert.equal(new Set(tools.map(x=>x.name)).size,tools.length);
  assert.equal((await fetch(base+'/dashboard/api/studio/mcp-capabilities')).status,401);const dashboard=await(await req('/dashboard/api/studio/mcp-capabilities')).json();assert.deepEqual(dashboard,catalog);
  const count=s.listArticles().length;const bad=[['create_draft',{...scope,title:'invalid',body:'Body',labels:'string'}],['create_draft',{...scope,title:'invalid',body:'Body',unexpected:true}],['save_super_page',{...scope,title:'RC21 invalid page',blocks:[{type:'link',label:'Go',url:'https://example.org',affiliate:'false'}]}],['save_content_plan',{...scope,name:'bad',niche:'Tech',startDate:'2027-01-01',items:[{topic:'bad',role:'bad'}]}],['upload_media_asset',{...scope,title:'bad upload',base64:'ZmFrZQ==',rightToUse:'true'}],['list_writing_tasks',{accountId:'alpha'}]];
  for(const [name,args] of bad){const r=await client.callTool({name,arguments:args});assert.equal(r.isError,true,name);assert.doesNotMatch(JSON.stringify(r),/refresh_token|fixture-key/);}
@@ -1063,4 +1063,15 @@ test('RC44 authenticated project research, blog dossier lookup/import and discla
  assert.equal((await(await req(u)).json()).length,1);
  const r=await req('/mcp',{jsonrpc:'2.0',id:4401,method:'tools/call',params:{name:'longform_generate_disclaimer',arguments:{projectId:p.id,category:'fiction',language:'en'}}},{Accept:'application/json, text/event-stream','X-API-Key':key});assert.equal(r.status,200);assert.match(await r.text(),/work of fiction/);
  const html=await(await req('/')).text();assert.match(html,/lf-book-disclaimerGenerate/);assert.match(html,/lf-novel-kbSave/);assert.match(html,/research-search/);
+});
+test('RC45 language and profile settings, precedence and authenticated dashboard',async()=>{
+ const lang=require('../lib/dashboard/content-language'),e=require('../lib/dashboard/editorial');
+ const path='/dashboard/api/studio/content-language';assert.equal((await req(path,undefined,{Cookie:''})).status,401);
+ let r=await req(path);assert.equal(r.status,200);let data=await r.json();assert.equal(data.defaultCode,'en');assert.deepEqual(data.choices.slice(0,2).map(x=>x.code),['en','id']);
+ try{await req(path,{defaultCode:'id'});assert.match(e.prepare({topic:'Sample'}).prompt,/Bahasa Indonesia/);
+ r=await req('/dashboard/api/studio/ai-workflows',{name:'Short article',kind:'skill',scope:'article',instructions:'Use clear examples',language:'fr',words:600});assert.equal(r.status,200);const profile=await r.json();
+ let brief=e.prepare({topic:'Sample',workflowId:profile.id});assert.equal(brief.language,'fr');assert.match(brief.prompt,/Français/);assert.match(brief.prompt,/Use clear examples/);assert.equal(brief.words,600);
+ brief=e.prepare({topic:'Sample',workflowId:profile.id,language:'en'});assert.equal(brief.language,'en');assert.match(brief.prompt,/in English/);
+ assert.equal((await req('/dashboard/assets/content-settings.js')).status,200);
+ }finally{lang.save({defaultCode:'en'});}
 });

@@ -8,6 +8,10 @@ Private self-hosted publishing workspace built on [irfnrdh/blogger-publisher](ht
 
 - [SEO Writing & Content Studio — feature reference and proposed roadmap](docs/seo-writing-reference.md) (24 Dec 2026). This is a requirements reference, not shipped functionality.
 
+## v1.6.0-rc.45 — Language Settings & Prompt Library
+
+Settings → Bahasa konten default: English (en) by default, Bahasa Indonesia (id) next, other BCP 47 codes supported. Article fields inherit the blog/preset/profile/default unless explicitly overridden. New Book/Novel projects use the default, existing projects retain their language. Optional output-language override for manuscript AI tasks. Settings → Prompt Library: reusable editorial profiles with scope, role and instructions. Bind a snapshot to Book/Novel or select a profile in AI Writer. No additional credit system or implicit publication rights.
+
 ## v1.6.0-rc.44 — Research Library & Disclaimer Generator
 
 Keep project-specific research, quotes, notes and sources, retrieve relevant entries as advisory AI context, and optionally include selected references in exports. Search existing blog research dossiers and copy sources into manuscripts. Generate editable Indonesian or English disclaimer templates; save a front/back disclaimer page and optional DOCX/HTML print footer. EPUB has a disclaimer page rather than repeated footer. No external verification, legal assurance or new AI charges for template generation.
