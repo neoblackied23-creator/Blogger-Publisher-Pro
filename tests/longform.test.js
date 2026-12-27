@@ -222,3 +222,34 @@ test('RC43 deflated ZIP with bounded output handles ordinary compressed Office X
  assert.deepEqual(r.chapters.map(x=>[x.title,x.body]),[['Bab 1','Compressed text.']]);
  const bad=Buffer.from(b);bad.writeUInt32LE(1,local.length+compressed.length+24);assert.throws(()=>manuscript.preview({filename:'compressed.docx',base64:bad.toString('base64')}),/Arsip ZIP/);
 });
+test('RC44 research library is scoped, relevant, archived and excluded when requested',async()=>{
+ let p=fixture('book'),[first,second]=p.chapters.map(c=>c.id);
+ p=l.writeChapter({...scope(p),chapterId:first,body:'Calibration equipment and measurement.'});
+ const other=fixture('book');
+ p=l.saveKnowledge({...scope(p),title:'Calibration guide',kind:'source',url:'https://example.org/calibration',excerpt:'Calibration source excerpt',chapterIds:[first],bibliography:true,reviewed:true});
+ const id=p.knowledge.at(-1).id;
+ p=l.saveKnowledge({...scope(p),title:'Private second',kind:'note',excerpt:'SECOND ONLY',chapterIds:[second],pinned:true});
+ p=l.saveKnowledge({...scope(p),title:'Global pinned source',kind:'note',excerpt:'GLOBAL CONTEXT',pinned:true});
+ assert.throws(()=>l.saveKnowledge({...scope(other),entryId:id,title:'Other'}),/tidak ditemukan/);
+ assert.throws(()=>l.saveKnowledge({...scope(p),title:'Foreign',chapterIds:[other.chapters[0].id]}),/Bab referensi/);
+ assert.throws(()=>l.saveKnowledge({...scope(p),title:'Bad URL',url:'file:///private'}),/URL/);
+ assert.throws(()=>l.saveKnowledge({...scope(p),title:'Quote',kind:'quote',excerpt:'Unattributed'}),/Kutipan/);
+ let ctx=l.context({...scope(p),chapterId:first});assert.match(ctx.text,/Calibration source excerpt/);assert.match(ctx.text,/GLOBAL CONTEXT/);assert.doesNotMatch(ctx.text,/SECOND ONLY/);
+ assert.equal(l.searchKnowledge({...scope(p),query:'calibration',chapterId:first})[0].id,id);
+ assert.doesNotMatch(l.context({...scope(p),chapterId:first,excludeResearch:true}).text,/Calibration source excerpt|GLOBAL CONTEXT/);
+ const t=await l.createTask({...scope(p),chapterId:first,action:'draft'});assert.match(t.prompt,/Calibration source excerpt/);
+ const md=ex.build({...scope(p),format:'md'}).buffer.toString();assert.match(md,/https:\/\/example.org\/calibration/);assert.doesNotMatch(md,/GLOBAL CONTEXT/);
+ p=l.saveKnowledge({...scope(p),entryId:id,archived:true});assert.doesNotMatch(l.context({...scope(p),chapterId:first}).text,/Calibration source excerpt/);assert.doesNotMatch(ex.build({...scope(p),format:'md'}).buffer.toString(),/example.org\/calibration/);
+});
+test('RC44 editable disclaimer page in all exports and DOCX footer independent of page numbers',()=>{
+ let p=fixture('book');p=l.writeChapter({...scope(p),chapterId:p.chapters[0].id,body:'Original manuscript.',origin:'ai-generated'});
+ const gen=require('../lib/dashboard/book-disclaimer').generate({...scope(p),category:'education',language:'id',aiNotice:true});assert.match(gen.disclaimer,/dihasilkan AI/);assert.equal(l.get(scope(p)).formatting,undefined);
+ const f={disclaimer:'Custom notice & source.',footerDisclaimer:'Footer notice <safe>',disclaimerPlacement:'end',pageNumbers:false};
+ p=l.formatSave({...scope(p),settings:f});assert.throws(()=>l.formatSave({...scope(p),settings:{footerDisclaimer:'x'.repeat(121)}}),/tidak valid/);
+ const zipReader=require('../lib/dashboard/manuscript-zip');
+ const docx=zipReader.open(ex.build({...scope(p),format:'docx'}).buffer);assert.match(docx.text('word/document.xml'),/Custom notice &amp; source/);assert.match(docx.text('word/footer.xml'),/Footer notice &lt;safe&gt;/);assert.doesNotMatch(docx.text('word/footer.xml'),/fldSimple/);
+ const epub=zipReader.open(ex.build({...scope(p),format:'epub'}).buffer);assert.match(epub.text('OEBPS/disclaimer.xhtml'),/Custom notice &amp; source/);assert.match(epub.text('OEBPS/package.opf'),/disclaimer/);
+ const html=ex.build({...scope(p),format:'html'}).buffer.toString();assert.match(html,/@bottom-left/);assert.match(html,/Custom notice &amp; source/);assert.doesNotMatch(html,/Footer notice <safe>/);
+ const md=ex.build({...scope(p),format:'md'}).buffer.toString();assert.match(md,/Custom notice & source/);assert.match(md,/Footer notice <safe>/);assert.ok(md.indexOf('Original manuscript')<md.indexOf('Custom notice'));
+ p=l.formatSave({...scope(p),settings:{disclaimerPlacement:'front'}});const front=ex.build({...scope(p),format:'md'}).buffer.toString();assert.ok(front.indexOf('Custom notice')<front.indexOf('Original manuscript'));
+});

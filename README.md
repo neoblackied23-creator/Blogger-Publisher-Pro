@@ -8,6 +8,10 @@ Private self-hosted publishing workspace built on [irfnrdh/blogger-publisher](ht
 
 - [SEO Writing & Content Studio — feature reference and proposed roadmap](docs/seo-writing-reference.md) (24 Dec 2026). This is a requirements reference, not shipped functionality.
 
+## v1.6.0-rc.44 — Research Library & Disclaimer Generator
+
+Keep project-specific research, quotes, notes and sources, retrieve relevant entries as advisory AI context, and optionally include selected references in exports. Search existing blog research dossiers and copy sources into manuscripts. Generate editable Indonesian or English disclaimer templates; save a front/back disclaimer page and optional DOCX/HTML print footer. EPUB has a disclaimer page rather than repeated footer. No external verification, legal assurance or new AI charges for template generation.
+
 ## v1.6.0-rc.43 — Manuscript Import Studio
 
 Import authorized TXT/Markdown/DOCX/EPUB from either manuscript studio. Preview extracted text and chapter order, select and rename chapters, confirm source rights and AI origin, then create a project or append to the current revision. No external calls; originals remain on your computer. DOCX/EPUB are text conversions, not layout-preserving migrations. Limits: 4 MiB file, 200 chapters, 100,000 characters/chapter and 1,000,000 total; encrypted/DRM and unsupported archives rejected. MCP accepts TXT/MD text up to 100,000 characters.
