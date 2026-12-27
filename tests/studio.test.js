@@ -461,7 +461,7 @@ test('RC21 catalog matches advertised schemas; invalid nested arguments are reje
  const client=new Client({name:'audit-fixture',version:'1.0.0'}),transport=new StreamableHTTPClientTransport(new URL(base+'/mcp'),{requestInit:{headers:{Authorization:'Bearer '+key}}});
  const scope={accountId:'alpha',blogId:'1'};
  try{await client.connect(transport);const tools=(await client.listTools()).tools,cap=await client.callTool({name:'get_mcp_capabilities',arguments:{}}),catalog=JSON.parse(cap.content[0].text);
- assert.equal(catalog.toolCount,210);assert.equal(catalog.toolCount,tools.length);assert.equal(new Set(tools.map(x=>x.name)).size,tools.length);
+ assert.equal(catalog.toolCount,214);assert.equal(catalog.toolCount,tools.length);assert.equal(new Set(tools.map(x=>x.name)).size,tools.length);
  assert.equal((await fetch(base+'/dashboard/api/studio/mcp-capabilities')).status,401);const dashboard=await(await req('/dashboard/api/studio/mcp-capabilities')).json();assert.deepEqual(dashboard,catalog);
  const count=s.listArticles().length;const bad=[['create_draft',{...scope,title:'invalid',body:'Body',labels:'string'}],['create_draft',{...scope,title:'invalid',body:'Body',unexpected:true}],['save_super_page',{...scope,title:'RC21 invalid page',blocks:[{type:'link',label:'Go',url:'https://example.org',affiliate:'false'}]}],['save_content_plan',{...scope,name:'bad',niche:'Tech',startDate:'2027-01-01',items:[{topic:'bad',role:'bad'}]}],['upload_media_asset',{...scope,title:'bad upload',base64:'ZmFrZQ==',rightToUse:'true'}],['list_writing_tasks',{accountId:'alpha'}]];
  for(const [name,args] of bad){const r=await client.callTool({name,arguments:args});assert.equal(r.isError,true,name);assert.doesNotMatch(JSON.stringify(r),/refresh_token|fixture-key/);}
@@ -991,4 +991,11 @@ test('RC35 canon and continuity dashboard + MCP are scoped and read-only audits'
  const result=await req('/mcp',{jsonrpc:'2.0',id:3511,method:'tools/call',params:{name:'longform_list_canon',arguments:{projectId:p.id}}},{Accept:'application/json, text/event-stream','X-API-Key':key});assert.equal(result.status,200);assert.match(await result.text(),/Mira/);
  const noChapter=await req('/dashboard/api/studio/longform/continuity-task',{projectId:p.id,revision:next.revision,chapterIds:['not-real']});assert.equal(noChapter.status,404);
  const html=await(await req('/')).text();assert.match(html,/lf-book-continuityGenerate/);assert.match(html,/lf-novel-canonSave/);
+});
+test('RC36 batch endpoints and MCP create scoped sequential work with explicit auto-save',async()=>{
+ let p=await(await req('/dashboard/api/studio/longform/create',{type:'novel',title:'Batch fixture'})).json();p=await(await req('/dashboard/api/studio/longform/outline',{projectId:p.id,revision:p.revision,chapters:[{title:'Intro'}]})).json();
+ const url='/dashboard/api/studio/longform/batches?projectId='+p.id;assert.equal((await fetch(base+url)).status,401);
+ const r=await req('/mcp',{jsonrpc:'2.0',id:3611,method:'tools/call',params:{name:'longform_create_batch',arguments:{projectId:p.id,revision:p.revision,chapterIds:[p.chapters[0].id],autoApply:true}}},{Accept:'application/json, text/event-stream','X-API-Key':key});assert.equal(r.status,200);assert.match(await r.text(),/running/);
+ const batches=await(await req(url)).json();assert.equal(batches.length,1);assert.equal(batches[0].items[0].state,'queued');
+ const paused=await req('/dashboard/api/studio/longform/batch-control',{projectId:p.id,batchId:batches[0].id,action:'pause'});assert.equal((await paused.json()).status,'paused');const html=await(await req('/')).text();assert.match(html,/lf-book-batchStart/);assert.match(html,/lf-novel-batchStart/);
 });

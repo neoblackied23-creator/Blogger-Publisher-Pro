@@ -6,6 +6,12 @@ Private self-hosted publishing workspace built on [irfnrdh/blogger-publisher](ht
 
 - [SEO Writing & Content Studio — feature reference and proposed roadmap](docs/seo-writing-reference.md) (24 Dec 2026). This is a requirements reference, not shipped functionality.
 
+## v1.6.0-rc.36 — Auto Novel & Book Writer
+- Select 1–40 chapters; worker processes in project order, only empty chapters without written scene drafts, with approximate 100–4000 words per chapter. Explicit auto-save authorizes applying generated original drafts, not publishing. Existing manuscripts never overwritten by batch.
+- Muse uses existing task list/claim/complete; worker waits for results, applies then creates next chapter task with current context. Direct AI uses configured provider and may cost API usage. Optional continuity review adds a separate request per written chapter; findings do not change text or block writing unless request fails.
+- Persistent progress, pause/resume/cancel, retry and skip review. In-flight request may finish after pause/cancel but worker will not auto-apply then. Interrupted direct requests require explicit retry; stale proposals pause rather than overwrite. Server must run for worker progress; Muse must actually poll. Word count is a target, not enforced exact length. Scene-level automation is not included.
+- Four more tools, 214 total; cumulative patch deferred.
+
 ## v1.6.0-rc.35 — Story Bible & Continuity
 - Novel: structured characters, relationships, locations/world rules, timeline, definitions and sources. Book: fact/claim, term, source, timeline and concept records. Store source URLs as references only; they are never automatically fetched or verified.
 - Each entry is project scoped, pinnable, chapter-linked, editable and archivable. Relationship list and chronological event list shown in dashboard. Relevant entries are selected by explicit pins/links and lexical matches, not guaranteed semantic recall.

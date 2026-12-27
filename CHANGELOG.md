@@ -1,3 +1,9 @@
+## 1.6.0-rc.36 — Auto Novel & Book Writer
+- Durable sequential per-project batch (1–40 selected chapters), approximate target words, Muse or direct AI with explicit draft auto-save. Existing chapter or scene text skipped.
+- Worker dispatches one chapter at a time; latest prior chapter excerpts prioritized. Optional AI continuity review between chapters and local canon audit count. Review is advisory, not a publishing or editing gate.
+- Pause, resume, cancel, explicit retry or skip review. Persisted attempt IDs, revision checks and atomic manuscript marker prevent blind replay or overwrite. In-flight results can finish while paused; no automatic paid retry on interrupted requests.
+- Four additional MCP tools (214 total). No final cumulative patch yet.
+
 ## 1.6.0-rc.35 — Character Bible, Knowledge Base & Continuity
 - Structured project canon: characters, relationships, world, timeline, terminology, facts and sources (kind availability depends on project type). Scoped IDs, archive/restore, pinning and chapter association.
 - Relevant canon included in bounded chapter AI context; title/alias matching and relationship connections, explicit manifest. No semantic retrieval guarantee.
