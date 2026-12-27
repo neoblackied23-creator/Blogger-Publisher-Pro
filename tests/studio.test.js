@@ -461,7 +461,7 @@ test('RC21 catalog matches advertised schemas; invalid nested arguments are reje
  const client=new Client({name:'audit-fixture',version:'1.0.0'}),transport=new StreamableHTTPClientTransport(new URL(base+'/mcp'),{requestInit:{headers:{Authorization:'Bearer '+key}}});
  const scope={accountId:'alpha',blogId:'1'};
  try{await client.connect(transport);const tools=(await client.listTools()).tools,cap=await client.callTool({name:'get_mcp_capabilities',arguments:{}}),catalog=JSON.parse(cap.content[0].text);
- assert.equal(catalog.toolCount,249);assert.equal(catalog.toolCount,tools.length);assert.equal(new Set(tools.map(x=>x.name)).size,tools.length);
+ assert.equal(catalog.toolCount,257);assert.equal(catalog.toolCount,tools.length);assert.equal(new Set(tools.map(x=>x.name)).size,tools.length);
  assert.equal((await fetch(base+'/dashboard/api/studio/mcp-capabilities')).status,401);const dashboard=await(await req('/dashboard/api/studio/mcp-capabilities')).json();assert.deepEqual(dashboard,catalog);
  const count=s.listArticles().length;const bad=[['create_draft',{...scope,title:'invalid',body:'Body',labels:'string'}],['create_draft',{...scope,title:'invalid',body:'Body',unexpected:true}],['save_super_page',{...scope,title:'RC21 invalid page',blocks:[{type:'link',label:'Go',url:'https://example.org',affiliate:'false'}]}],['save_content_plan',{...scope,name:'bad',niche:'Tech',startDate:'2027-01-01',items:[{topic:'bad',role:'bad'}]}],['upload_media_asset',{...scope,title:'bad upload',base64:'ZmFrZQ==',rightToUse:'true'}],['list_writing_tasks',{accountId:'alpha'}]];
  for(const [name,args] of bad){const r=await client.callTool({name,arguments:args});assert.equal(r.isError,true,name);assert.doesNotMatch(JSON.stringify(r),/refresh_token|fixture-key/);}
@@ -1074,4 +1074,10 @@ test('RC45 language and profile settings, precedence and authenticated dashboard
  brief=e.prepare({topic:'Sample',workflowId:profile.id,language:'en'});assert.equal(brief.language,'en');assert.match(brief.prompt,/in English/);
  assert.equal((await req('/dashboard/assets/content-settings.js')).status,200);
  }finally{lang.save({defaultCode:'en'});}
+});
+test('RC46 illustration dashboard and MCP routes require auth, prompt is scoped',async()=>{
+ let p=await(await req('/dashboard/api/studio/longform/create',{type:'novel',title:'Illustration test',author:'Writer'})).json();p=await(await req('/dashboard/api/studio/longform/outline',{projectId:p.id,revision:p.revision,chapters:[{title:'One'}]})).json();
+ const path='/dashboard/api/studio/longform/illustrations?projectId='+p.id;assert.equal((await fetch(base+path)).status,401);assert.deepEqual(await(await req(path)).json(),[]);
+ const result=await req('/mcp',{jsonrpc:'2.0',id:4601,method:'tools/call',params:{name:'longform_illustration_prompt',arguments:{projectId:p.id,chapterId:p.chapters[0].id,instruction:'A forest'}}},{Accept:'application/json, text/event-stream','X-API-Key':key});assert.equal(result.status,200);assert.match(await result.text(),/A forest/);
+ const html=await(await req('/')).text();assert.match(html,/lf-book-illGenerate/);assert.match(html,/lf-novel-illSave/);
 });

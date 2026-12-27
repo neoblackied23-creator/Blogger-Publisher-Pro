@@ -263,3 +263,29 @@ test('RC45 multilingual defaults, per-task override and reusable profile snapsho
  assert.throws(()=>lang.save({defaultCode:'not a language'}),/kode bahasa/);
  }finally{lang.save({defaultCode:'en'});}
 });
+test('RC46 illustration versioning, scoped provenance, selection and embedded exports',async()=>{
+ const ill=require('../lib/dashboard/longform-illustration'),studio=require('../lib/dashboard/studio');
+ // Build known valid structural PNG with actual IDAT and CRC.
+ const z=require('node:zlib'),chunk=(type,b)=>{const len=Buffer.alloc(4),c=Buffer.alloc(4),t=Buffer.concat([Buffer.from(type),b]);len.writeUInt32BE(b.length);c.writeUInt32BE(z.crc32(t));return Buffer.concat([len,t,c]);};
+ const h=Buffer.alloc(13);h.writeUInt32BE(1);h.writeUInt32BE(1,4);h[8]=8;h[9]=2;const png=Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk('IHDR',h),chunk('IDAT',z.deflateSync(Buffer.from([0,30,80,120]))),chunk('IEND',Buffer.alloc(0))]);
+ let p=fixture('book');p=l.writeChapter({...scope(p),chapterId:p.chapters[0].id,body:'Original text'});const a={...scope(p),chapterId:p.chapters[0].id};
+ ill.saveVisual({...scope(p),style:'ink',direction:'Woodland',characters:'Red scarf',palette:'Blue green'});assert.match(ill.prompt(a).prompt,/Red scarf/);
+ assert.throws(()=>ill.save({...a,origin:'manual',base64:png.toString('base64'),alt:'A bird'}),/Konfirmasi/);
+ const x=ill.save({...a,origin:'ai-generated',base64:png.toString('base64'),alt:'Bird & tree',caption:'A <forest>',rightsConfirmed:true});
+ const y=ill.save({...a,origin:'manual',sourceId:x.id,base64:png.toString('base64'),alt:'A bird',rightsConfirmed:true});assert.equal(y.origin,'ai-generated');
+ assert.throws(()=>ill.data({projectId:fixture().id,illustrationId:x.id}),/tidak ditemukan/);
+ ill.select({...a,illustrationId:y.id,placement:'start'});ill.select({...a,illustrationId:x.id,placement:'start'});assert.equal(ill.list(a).find(v=>v.id===y.id).placement,null);assert.throws(()=>ill.remove({...a,illustrationId:x.id}),/Lepaskan/);
+ assert.equal(l.preflight(a).aiGeneratedIllustrationRecorded,true);
+ const zread=require('../lib/dashboard/manuscript-zip');
+ const e=ex.build({...a,format:'epub'}).buffer,d=ex.build({...a,format:'docx'}).buffer,hx=ex.build({...a,format:'html'}).buffer.toString(),zip=ex.build({...a,format:'zip'}).buffer;
+ assert.match(e.toString(),/OEBPS\/images\//);assert.match(e.toString(),/Bird &amp; tree/);assert.match(e.toString(),/A &lt;forest&gt;/);assert.match(d.toString(),/word\/media\//);assert.match(d.toString(),/r:embed="rId3"/);assert.match(d.toString(),/relationships\/image/);assert.match(hx,/data:image\/png;base64,/);assert.match(zip.toString(),/illustrations.json/);assert.match(zip.toString(),/illustrations\//);
+ const epubZip=zread.open(e),docxZip=zread.open(d),packageZip=zread.open(zip),name=x.id+'.png';
+ assert.deepEqual(epubZip.read('OEBPS/images/'+name),png);assert.deepEqual(docxZip.read('word/media/'+name),png);assert.deepEqual(packageZip.read('illustrations/'+name),png);
+ assert.match(epubZip.text('OEBPS/package.opf'),new RegExp('images/'+name));assert.match(epubZip.text('OEBPS/chapter-0.xhtml'),/figure.+Original text/);assert.match(docxZip.text('word/_rels/document.xml.rels'),new RegExp('Target="media/'+name+'"'));assert.match(docxZip.text('word/document.xml'),/wp:inline.+Original text/);
+ assert.equal(JSON.parse(packageZip.text('illustrations.json'))[0].placement,'start');assert.equal(epubZip.has('OEBPS/images/'+y.id+'.png'),false);
+ assert.doesNotMatch(ex.build({...a,format:'md'}).buffer.toString(),/data:image/);
+ studio.write('ai',{...studio.read('ai',{}),openai:{key:'mock-key'}});let calls=0;
+ await assert.rejects(()=>ill.generate({...a,alt:'A bird'},async()=>{calls++;}),/Konfirmasi/);assert.equal(calls,0);
+ const g=await ill.generate({...a,alt:'A bird',confirm:true},async(url,opt)=>{calls++;assert.match(url,/images\/generations/);assert.equal(JSON.parse(opt.body).size,'1536x1024');return{ok:true,json:async()=>({data:[{b64_json:png.toString('base64')}]})};});assert.equal(g.origin,'ai-generated');assert.equal(g.placement,null);assert.equal(calls,1);
+ ill.select({...a,illustrationId:x.id,placement:null});assert.equal(ill.remove({...a,illustrationId:x.id}).deleted,true);
+});

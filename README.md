@@ -8,6 +8,10 @@ Private self-hosted publishing workspace built on [irfnrdh/blogger-publisher](ht
 
 - [SEO Writing & Content Studio — feature reference and proposed roadmap](docs/seo-writing-reference.md) (24 Dec 2026). This is a requirements reference, not shipped functionality.
 
+## v1.6.0-rc.46 — Illustration Studio
+
+In Novel/Book Studio, save visual style, select a chapter, prepare a prompt for Muse, upload authorized PNG/JPEG or generate with configured OpenAI Image API (explicit consent). Choose chapter start/end for each version, or detach/delete. Export EPUB/DOCX/HTML includes selected illustrations, ZIP includes image files and placements; Markdown is text-only. Limit 60 versions, 50 MB stored, 20 selected images / 20 MB. Review final layout and AI-origin metadata before publishing. No automatic provider retries or platform upload.
+
 ## v1.6.0-rc.45 — Language Settings & Prompt Library
 
 Settings → Bahasa konten default: English (en) by default, Bahasa Indonesia (id) next, other BCP 47 codes supported. Article fields inherit the blog/preset/profile/default unless explicitly overridden. New Book/Novel projects use the default, existing projects retain their language. Optional output-language override for manuscript AI tasks. Settings → Prompt Library: reusable editorial profiles with scope, role and instructions. Bind a snapshot to Book/Novel or select a profile in AI Writer. No additional credit system or implicit publication rights.

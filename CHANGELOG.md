@@ -1,3 +1,9 @@
+## 1.6.0-rc.46 — Illustration Studio
+
+- Per-project visual direction, chapter-specific prompts, authorized PNG/JPEG versions, OpenAI Image API generation or externally created images through dashboard/MCP.
+- Select one image per chapter start/end, caption and alt text, AI provenance, bounded verified file storage.
+- Embed selected assets in EPUB, DOCX and print HTML, include assets and placement manifest in ZIP. Standalone Markdown remains text-only.
+
 ## 1.6.0-rc.45 — Language Settings & Prompt Library
 
 - English default for new content, Indonesian second, BCP 47 language overrides. Existing projects and queued briefs preserved.
