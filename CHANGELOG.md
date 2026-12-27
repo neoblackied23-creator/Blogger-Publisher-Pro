@@ -1,3 +1,9 @@
+## 1.6.0-rc.34 — AI Outline Generator & Story Architecture
+- Independent project-level architecture generator works before a chapter exists, with fiction and nonfiction structure presets and bounded context preview.
+- Structured, validated act/part/chapter/scene JSON with exact requested counts; Muse queue and existing direct AI settings. Preview, apply, reject or manually append a plan.
+- Atomic append preserves existing chapters, rejects duplicate chapter names and stale AI proposals, and creates editable scene cards. Architecture context follows its chapters. Planning does not mark text as AI-generated manuscript.
+- Three additional MCP tools (204 total). No cumulative patch yet.
+
 ## 1.6.0-rc.33 — Scene & section writing
 - Novel scenes and book sections have independent plan, POV, setting/topic, goal, manuscript, version history and ordering.
 - Existing AI/Muse writing task can target a specific scene rather than whole chapter, with bounded relevant context and revision checks.

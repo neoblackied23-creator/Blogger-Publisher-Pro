@@ -6,6 +6,12 @@ Private self-hosted publishing workspace built on [irfnrdh/blogger-publisher](ht
 
 - [SEO Writing & Content Studio — feature reference and proposed roadmap](docs/seo-writing-reference.md) (24 Dec 2026). This is a requirements reference, not shipped functionality.
 
+## v1.6.0-rc.34 — AI Outline & Story Architecture
+- Generate original story/book plans from saved project brief and story/research hub, even if no chapter exists. Fiction presets: three-act, hero journey, episodic, mystery, freeform. Book presets: problem-solution, how-to, thematic, chronological, freeform.
+- Specify 1–40 new chapters and 0–5 scenes or sections each, grouped into up to 12 acts/parts. Direct provider or Muse via existing task claim/complete/apply tools. Outline requests require valid structured JSON; malformed outputs are rejected and never become chapters.
+- Preview the plan and context, append on explicit instruction, preserve existing chapters and reject duplicate names/stale results. Manual JSON plan import supported. Created chapters and scenes are individually editable; plan metadata feeds chapter context. Actual manuscript generation is separate.
+- Three new tools, 204 total. No platform auto-publish or final cumulative patch yet.
+
 ## v1.6.0-rc.33 — Scene & section editor
 - Break each novel chapter into scene drafts or nonfiction chapter into section drafts: title, POV, setting/topic, writing goal, manuscript, revision history and ordering.
 - AI/Muse can target the selected scene only. Context includes its plan and nearby material. Accept suggestions without changing the chapter until explicit assembly. Replacing a chapter preserves its previous version.
