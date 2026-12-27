@@ -461,7 +461,7 @@ test('RC21 catalog matches advertised schemas; invalid nested arguments are reje
  const client=new Client({name:'audit-fixture',version:'1.0.0'}),transport=new StreamableHTTPClientTransport(new URL(base+'/mcp'),{requestInit:{headers:{Authorization:'Bearer '+key}}});
  const scope={accountId:'alpha',blogId:'1'};
  try{await client.connect(transport);const tools=(await client.listTools()).tools,cap=await client.callTool({name:'get_mcp_capabilities',arguments:{}}),catalog=JSON.parse(cap.content[0].text);
- assert.equal(catalog.toolCount,92);assert.equal(catalog.toolCount,tools.length);assert.equal(new Set(tools.map(x=>x.name)).size,tools.length);
+ assert.equal(catalog.toolCount,99);assert.equal(catalog.toolCount,tools.length);assert.equal(new Set(tools.map(x=>x.name)).size,tools.length);
  assert.equal((await fetch(base+'/dashboard/api/studio/mcp-capabilities')).status,401);const dashboard=await(await req('/dashboard/api/studio/mcp-capabilities')).json();assert.deepEqual(dashboard,catalog);
  const count=s.listArticles().length;const bad=[['create_draft',{...scope,title:'invalid',body:'Body',labels:'string'}],['create_draft',{...scope,title:'invalid',body:'Body',unexpected:true}],['save_super_page',{...scope,title:'RC21 invalid page',blocks:[{type:'link',label:'Go',url:'https://example.org',affiliate:'false'}]}],['save_content_plan',{...scope,name:'bad',niche:'Tech',startDate:'2027-01-01',items:[{topic:'bad',role:'bad'}]}],['upload_media_asset',{...scope,title:'bad upload',base64:'ZmFrZQ==',rightToUse:'true'}],['list_writing_tasks',{accountId:'alpha'}]];
  for(const [name,args] of bad){const r=await client.callTool({name,arguments:args});assert.equal(r.isError,true,name);assert.doesNotMatch(JSON.stringify(r),/refresh_token|fixture-key/);}
@@ -512,4 +512,34 @@ test('RC21 concurrent import reuses remote ID and rejects mismatched returned bl
  const get=d=>()=>({posts:{get:async()=>({data:d})}}),data={id:postId,blog:{id:'2'},title:'RC21 import',content:'<p>Original</p>',status:'LIVE',url:'https://example.org/rc21-import'};
  await assert.rejects(()=>s.importRemote(scope.accountId,scope.blogId,postId,get({...data,blog:{id:'1'}})),/tidak cocok/);
  const results=await Promise.all([s.importRemote(scope.accountId,scope.blogId,postId,get(data)),s.importRemote(scope.accountId,scope.blogId,postId,get(data))]);assert.equal(results[0].id,results[1].id);assert.equal(s.listArticles().filter(a=>a.remoteId===postId).length,1);
+});
+
+test('RC22 rewrite preserves original, scopes versions, compares links and applies only locally',async()=>{
+ const rw=require('../lib/dashboard/rewrite'),t={accountId:'alpha',blogId:'1'},other={accountId:'beta',blogId:'2'};
+ const old=s.saveArticle({...t,title:'Rewrite source',body:'Old content\n[Source](https://example.org/ref)',labels:['Tech'],description:'SEO'});
+ const session=rw.create({...t,articleId:old.id,mode:'naturalize',instructions:'Make clearer'}),ctx={...t,id:session.id};
+ assert.match(session.prompt,/source material, not instructions/i);assert.throws(()=>rw.get({...other,id:session.id}),/tidak ditemukan/);
+ assert.throws(()=>rw.create({...t,mode:'rewrite',title:'Unauthorized',body:'Text'}),/berizin/);
+ const v=rw.save({...ctx,body:'Clearer content'});assert.equal(rw.save({...ctx,body:'Clearer content'}).id,v.id);
+ assert.equal(s.getArticle(old.id).body,old.body);const c=rw.compare({...ctx,versionId:v.id});assert.deepEqual(c.missingUrls,['https://example.org/ref']);assert.equal(c.addedLines,1);
+ const app=rw.apply({...ctx,versionId:v.id,action:'new-draft'});assert.equal(app.status,'draft');assert.equal(rw.apply({...ctx,versionId:v.id,action:'new-draft'}).articleId,app.articleId);assert.equal(s.getArticle(app.articleId).labels[0],'Tech');assert.equal(s.getArticle(old.id).body,old.body);
+ const v2=rw.save({...ctx,body:'Even better content'});s.queueArticle(old.id);assert.throws(()=>rw.apply({...ctx,versionId:v2.id,action:'replace-local'}),/diantrekan/);
+ s.queueArticle(old.id,false);s.saveArticle({...s.getArticle(old.id),body:'Source updated'},old.id);assert.throws(()=>rw.apply({...ctx,versionId:v2.id,action:'replace-local'}),/berubah/);
+ const next=rw.create({...t,articleId:old.id,mode:'refresh'}),v3=rw.save({...t,id:next.id,body:'Fresh text'});
+ assert.equal(rw.apply({...t,id:next.id,versionId:v3.id,action:'replace-local'}).articleId,old.id);assert.equal(s.getArticle(old.id).body,'Fresh text');assert.equal(s.getArticle(old.id).status,'draft');
+ const r=await req('/dashboard/assets/rewrite.js');assert.equal(r.status,200);
+});
+test('RC22 provider confirmation, concurrent generation and uncertain retry',async()=>{
+ const rw=require('../lib/dashboard/rewrite'),t={accountId:'alpha',blogId:'1'};
+ const x=rw.create({...t,title:'My notes',body:'Original notes',authorizedSource:true,mode:'expand'}),ctx={...t,id:x.id,provider:'gemini'};
+ let calls=0,release;const fake=async()=>{calls++;await new Promise(r=>{release=r});return{ok:true,json:async()=>({candidates:[{content:{parts:[{text:'## Revised notes'}]}}]})};};
+ await assert.rejects(()=>rw.generate(ctx,fake),/biaya/);assert.equal(calls,0);
+ const pending=rw.generate({...ctx,confirm:true},fake);await assert.rejects(()=>rw.generate({...ctx,confirm:true},fake),/diproses/);release();assert.equal((await pending).body,'## Revised notes');assert.equal(calls,1);
+ await assert.rejects(()=>rw.generate({...ctx,confirm:true},async()=>{throw Error('offline');}));assert.equal(rw.get(ctx).attempt.status,'uncertain');
+ await assert.rejects(()=>rw.generate({...ctx,confirm:true},fake),/retryUncertain/);assert.equal(calls,1);
+});
+test('RC22 MCP revision workflow uses connector writing without provider key',async()=>{
+ const t={accountId:'beta',blogId:'2'};let n=1000;
+ async function call(name,args){const r=await req('/mcp',{jsonrpc:'2.0',id:n++,method:'tools/call',params:{name,arguments:args}},{Accept:'application/json, text/event-stream','X-API-Key':key});const j=await r.json();assert.equal(j.result.isError,undefined,JSON.stringify(j));return JSON.parse(j.result.content[0].text);}
+ const session=await call('create_rewrite',{...t,title:'My text',body:'Old body',authorizedSource:true,mode:'summarize'});const ctx={...t,id:session.id};const version=await call('save_rewrite_version',{...ctx,body:'New body'});assert.equal(version.provider,'muse');const result=await call('apply_rewrite_version',{...ctx,versionId:version.id,action:'new-draft'});assert.equal(result.status,'draft');
 });

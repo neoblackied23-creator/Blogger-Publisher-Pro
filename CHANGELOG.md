@@ -1,3 +1,10 @@
+## 1.6.0-rc.22 — Content Rewriter & Rework
+
+- Add scoped rewrite sessions, five editing modes, original snapshots, immutable version history and heuristic comparison.
+- Muse MCP direct writing workflow or explicitly authorized direct AI calls; interrupted attempts require explicit retry.
+- Apply as new draft or update unchanged local source, without immediate remote publication or queueing.
+- Add seven MCP tools, dashboard and universal patch checks.
+
 ## 1.6.0-rc.21 — Muse MCP Integration Audit
 
 - Extended connector to 92 tools, searchable catalog, blog-scoped read/update and queue/schedule management.

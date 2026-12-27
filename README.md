@@ -6,6 +6,15 @@ Private self-hosted publishing workspace built on [irfnrdh/blogger-publisher](ht
 
 - [SEO Writing & Content Studio — feature reference and proposed roadmap](docs/seo-writing-reference.md) (24 Dec 2026). This is a requirements reference, not shipped functionality.
 
+## v1.6.0-rc.22 — Content Rewriter & Rework
+
+- Revisi teks yang dimiliki/berizin atau artikel Blogger lokal (impor dulu artikel remote).
+- Rewrite, naturalize, expand, summarize, refresh dengan profil blog dan instruksi editorial.
+- Muse melalui MCP, atau provider API langsung yang telah dikonfigurasi; tidak ada sistem kredit internal.
+- Snapshot sumber, hingga 20 versi per sesi, perbandingan kata/baris dan URL yang hilang. Pemeriksaan ini heuristik, bukan verifikasi kebenaran atau plagiarisme.
+- Terapkan sebagai draft baru atau revisi artikel lokal; tidak menerbitkan/mengantrekan otomatis. Artikel sumber yang berubah atau queued tidak ditimpa.
+- Tujuh tool MCP baru (99 total). Paket patch universal kumulatif tetap direncanakan untuk RC28.
+
 ## v1.6.0-rc.21 — Muse MCP Integration Audit
 
 - 92 tools on the remote Streamable HTTP endpoint, including explicit blog workspace summary, article read/update/import/recovery, queue and schedule management, writing-task changes, media read/upload, saved social variants and manual-share cancellation. Existing tool names remain available.
