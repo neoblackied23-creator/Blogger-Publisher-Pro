@@ -94,3 +94,28 @@ test('RC39 automatic director stale outline pauses; retry requires explicit cont
  t=l.claim({projectId:p.id,taskId:director.get(a).outlineTaskId});l.complete({projectId:p.id,taskId:t.id,lease:t.lease,result:JSON.stringify(architecturePlan('Revised'))});await director.step(a);await director.step(a);
  const x=director.snapshot(a);assert.equal(x.batch.status,'running');director.control({...a,action:'cancel'});assert.equal(director.snapshot(a).batch.status,'cancelled');assert.equal(director.get(a).status,'cancelled');assert.equal(l.get(a).chapters[0].body,'');
 });
+test('RC40 memory is scoped, stale/future excluded and thread tracking follows chapter order',async()=>{
+ let p=fixture();p=l.outline({...scope(p),chapters:[...p.chapters.map(c=>({id:c.id,title:c.title})),{title:'Future'}]});const [a,b,c]=p.chapters.map(x=>x.id);
+ for(const id of [a,b,c])p=l.writeChapter({...scope(p),chapterId:id,body:'Saved original manuscript '+id});
+ p=l.saveMemory({...scope(p),chapterId:a,memory:{summary:'First distant event',openThreads:['Lost key'],characters:['Mira is tired']}});
+ p=l.saveMemory({...scope(p),chapterId:b,memory:{summary:'Second event',resolvedThreads:['lost KEY']}});
+ p=l.saveMemory({...scope(p),chapterId:c,memory:{summary:'SECRET FUTURE MEMORY'}});
+ const ctx=l.context({...scope(p),chapterId:b});assert.match(ctx.text,/First distant event/);assert.match(ctx.text,/Lost key/);assert.doesNotMatch(ctx.text,/SECRET FUTURE MEMORY|Second event/);
+ assert.equal(l.listMemory(scope(p)).threads.open.length,0);assert.equal(l.listMemory(scope(p)).threads.resolved.length,1);
+ p=l.writeChapter({...scope(p),chapterId:a,body:'Changed original manuscript'});assert.equal(l.listMemory(scope(p)).chapters[0].status,'stale');assert.doesNotMatch(l.context({...scope(p),chapterId:b}).text,/First distant event/);
+ assert.throws(()=>l.saveMemory({...scope(p),chapterId:fixture().chapters[0].id,memory:{summary:'Other'}}),/tidak ditemukan/);
+});
+test('RC40 Muse memory proposal validates JSON, applies only to exact revision and leaves prose intact',async()=>{
+ let p=fixture(),chapterId=p.chapters[0].id;p=l.writeChapter({...scope(p),chapterId,body:'Story beginning. '+('middle '.repeat(4000))+'Ending.'});
+ const t=await l.createMemoryTask({...scope(p),chapterId});assert.equal(t.coverage,'excerpt');assert.match(t.prompt,/middle omitted/);
+ const cl=l.claim({projectId:p.id,taskId:t.id});assert.throws(()=>l.complete({projectId:p.id,taskId:t.id,lease:cl.lease,result:'not JSON'}),/JSON/);
+ l.complete({projectId:p.id,taskId:t.id,lease:cl.lease,result:JSON.stringify({summary:'Beginning and ending',events:['Observed event']})});assert.equal(l.get(scope(p)).chapters[0].memory,undefined);
+ const orig=p.chapters[0].body;p=l.apply({projectId:p.id,taskId:t.id,accept:true});assert.equal(p.chapters[0].body,orig);assert.equal(p.chapters[0].memory.origin,'ai-generated');assert.equal(p.chapters[0].memory.coverage,'excerpt');
+ const t2=await l.createMemoryTask({...scope(p),chapterId,provider:'gemini'},async()=>JSON.stringify({summary:'New summary'}));p=l.writeChapter({...scope(p),chapterId,body:'Latest version'});assert.throws(()=>l.apply({projectId:p.id,taskId:t2.id,accept:true}),/berubah/);
+});
+test('RC40 batch automatically stores opted-in memory before next chapter and never edits source',async()=>{
+ let p=fixture(),b=batch.create({...scope(p),chapterIds:p.chapters.map(c=>c.id),autoApply:true,refreshMemory:true}),a={projectId:p.id,batchId:b.id};
+ await batch.step(a);let taskId=batch.get(a).items[0].taskId,cl=l.claim({projectId:p.id,taskId});l.complete({projectId:p.id,taskId,lease:cl.lease,result:'Written chapter'});
+ await batch.step(a);assert.equal(batch.get(a).items[0].state,'memorizing');await batch.step(a);taskId=batch.get(a).items[0].memoryTaskId;cl=l.claim({projectId:p.id,taskId});l.complete({projectId:p.id,taskId,lease:cl.lease,result:JSON.stringify({summary:'Remember earlier secret'})});
+ await batch.step(a);assert.equal(batch.get(a).items[0].state,'done');assert.equal(l.get(a).chapters[0].body,'Written chapter');await batch.step(a);const t=l.getTask({projectId:p.id,taskId:batch.get(a).items[1].taskId});assert.match(t.prompt,/Remember earlier secret/);
+});
