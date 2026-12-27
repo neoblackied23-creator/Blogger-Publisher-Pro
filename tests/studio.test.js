@@ -461,7 +461,7 @@ test('RC21 catalog matches advertised schemas; invalid nested arguments are reje
  const client=new Client({name:'audit-fixture',version:'1.0.0'}),transport=new StreamableHTTPClientTransport(new URL(base+'/mcp'),{requestInit:{headers:{Authorization:'Bearer '+key}}});
  const scope={accountId:'alpha',blogId:'1'};
  try{await client.connect(transport);const tools=(await client.listTools()).tools,cap=await client.callTool({name:'get_mcp_capabilities',arguments:{}}),catalog=JSON.parse(cap.content[0].text);
- assert.equal(catalog.toolCount,219);assert.equal(catalog.toolCount,tools.length);assert.equal(new Set(tools.map(x=>x.name)).size,tools.length);
+ assert.equal(catalog.toolCount,221);assert.equal(catalog.toolCount,tools.length);assert.equal(new Set(tools.map(x=>x.name)).size,tools.length);
  assert.equal((await fetch(base+'/dashboard/api/studio/mcp-capabilities')).status,401);const dashboard=await(await req('/dashboard/api/studio/mcp-capabilities')).json();assert.deepEqual(dashboard,catalog);
  const count=s.listArticles().length;const bad=[['create_draft',{...scope,title:'invalid',body:'Body',labels:'string'}],['create_draft',{...scope,title:'invalid',body:'Body',unexpected:true}],['save_super_page',{...scope,title:'RC21 invalid page',blocks:[{type:'link',label:'Go',url:'https://example.org',affiliate:'false'}]}],['save_content_plan',{...scope,name:'bad',niche:'Tech',startDate:'2027-01-01',items:[{topic:'bad',role:'bad'}]}],['upload_media_asset',{...scope,title:'bad upload',base64:'ZmFrZQ==',rightToUse:'true'}],['list_writing_tasks',{accountId:'alpha'}]];
  for(const [name,args] of bad){const r=await client.callTool({name,arguments:args});assert.equal(r.isError,true,name);assert.doesNotMatch(JSON.stringify(r),/refresh_token|fixture-key/);}
@@ -1009,4 +1009,11 @@ test('RC37 cover prompt and list authenticated, available via dashboard and Muse
  const file=await fetch(base+'/dashboard/api/studio/longform/cover-file?projectId='+p.id+'&coverId=missing');assert.equal(file.status,401);
  const result=await req('/mcp',{jsonrpc:'2.0',id:3711,method:'tools/call',params:{name:'longform_cover_prompt',arguments:{projectId:p.id,platform:'quarterfull'}}},{Accept:'application/json, text/event-stream','X-API-Key':key});assert.equal(result.status,200);assert.match(await result.text(),/not a|verify destination/i);
  const html=await(await req('/')).text();assert.match(html,/lf-novel-coverCanvas/);assert.match(html,/lf-book-destination/);assert.match(html,/value="humanize"/);
+});
+test('RC38 formatting routes protected, Muse tools scoped, print preview has strict CSP',async()=>{
+ let p=await(await req('/dashboard/api/studio/longform/create',{type:'book',title:'Print book',author:'Writer'})).json();p=await(await req('/dashboard/api/studio/longform/outline',{projectId:p.id,revision:p.revision,chapters:[{title:'One'}]})).json();p=await(await req('/dashboard/api/studio/longform/chapter',{projectId:p.id,revision:p.revision,chapterId:p.chapters[0].id,body:'Body text'})).json();
+ const url='/dashboard/api/studio/longform/print?projectId='+p.id;assert.equal((await fetch(base+url)).status,401);
+ const r=await req('/mcp',{jsonrpc:'2.0',id:3801,method:'tools/call',params:{name:'longform_save_formatting',arguments:{projectId:p.id,revision:p.revision,settings:{trim:'5x8',dedication:'My readers'}}}},{Accept:'application/json, text/event-stream','X-API-Key':key});assert.equal(r.status,200);assert.match(await r.text(),/My readers/);
+ const print=await req(url);assert.equal(print.status,200);assert.match(print.headers.get('content-security-policy'),/default-src 'none'/);assert.match(await print.text(),/My readers/);
+ const html=await(await req('/')).text();assert.match(html,/lf-novel-fmtSave/);assert.match(html,/lf-book-fmtPrint/);
 });

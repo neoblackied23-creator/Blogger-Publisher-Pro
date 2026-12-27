@@ -1,3 +1,9 @@
+## 1.6.0-rc.38 — Manuscript Formatting Studio
+- Per-project revision-checked interior layout and front/back matter: title/subtitle, copyright, dedication, preface, acknowledgments and author biography; selectable visual contents, five trim sizes, font, point size, line height, symmetric margin, alignment, indentation, chapter breaks and page numbering.
+- EPUB navigation always available, reflowable CSS and optional visible contents, Markdown heading/bold/italic and scene break support. DOCX includes page dimensions, margins, heading styles, static contents list (no computed page numbers), optional PAGE footer and front/back matter. Unsupported Markdown remains plain text; no remote image fetching or embedding.
+- Authenticated, script-free print HTML preview plus HTML file download and KDP ZIP interior HTML. Use browser print to save PDF (no new server browser dependency), turn off browser default headers/footers and inspect final trim, margins, page count, fonts and KDP Previewer. No bleed, symmetric margins, no certified print-ready PDF or platform upload.
+- Two new MCP tools for get/save formatting (221 total). Existing chapters untouched; uses current project revision. Cumulative patch deferred.
+
 ## 1.6.0-rc.37 — Cover Studio, Humanize & Cross-platform Publishing
 - Novel and book projects can independently track both Amazon KDP and QuarterFull, and export destination-specific ZIP packages. KDP package includes separate cover (if selected), EPUB, DOCX, Markdown and metadata. Upload is manual; no platform publishing API is assumed.
 - Create original portrait covers with Canvas typography, imported authorized JPEG/PNG artwork or optional configured OpenAI Image API (explicit confirmation, possible provider charges). KDP eBook preset 1600×2560; QuarterFull portrait preset 1200×1800 is not an official specification. Verify platform rules and KDP Select exclusivity.

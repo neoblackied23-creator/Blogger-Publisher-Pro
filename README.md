@@ -4,7 +4,15 @@ Private self-hosted publishing workspace built on [irfnrdh/blogger-publisher](ht
 
 ## Product roadmap
 
+- [Long-form references and roadmap](docs/longform-reference-roadmap.md) — three GitHub references supplied by the user.
+
 - [SEO Writing & Content Studio — feature reference and proposed roadmap](docs/seo-writing-reference.md) (24 Dec 2026). This is a requirements reference, not shipped functionality.
+
+## v1.6.0-rc.38 — Manuscript Formatting Studio
+- Per-project revision-checked interior layout and front/back matter: title/subtitle, copyright, dedication, preface, acknowledgments and author biography; selectable visual contents, five trim sizes, font, point size, line height, symmetric margin, alignment, indentation, chapter breaks and page numbering.
+- EPUB navigation always available, reflowable CSS and optional visible contents, Markdown heading/bold/italic and scene break support. DOCX includes page dimensions, margins, heading styles, static contents list (no computed page numbers), optional PAGE footer and front/back matter. Unsupported Markdown remains plain text; no remote image fetching or embedding.
+- Authenticated, script-free print HTML preview plus HTML file download and KDP ZIP interior HTML. Use browser print to save PDF (no new server browser dependency), turn off browser default headers/footers and inspect final trim, margins, page count, fonts and KDP Previewer. No bleed, symmetric margins, no certified print-ready PDF or platform upload.
+- Two new MCP tools for get/save formatting (221 total). Existing chapters untouched; uses current project revision. Cumulative patch deferred.
 
 ## v1.6.0-rc.37 — Cover Studio, Humanize & Cross-platform Publishing
 - Novel and book projects can independently track both Amazon KDP and QuarterFull, and export destination-specific ZIP packages. KDP package includes separate cover (if selected), EPUB, DOCX, Markdown and metadata. Upload is manual; no platform publishing API is assumed.

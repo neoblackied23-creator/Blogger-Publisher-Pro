@@ -56,3 +56,16 @@ test('RC37 humanize is an editable AI suggestion preserving original versions an
  assert.equal(p.chapters[0].versions.at(-1).body,'Original phrasing.');
  assert.equal(l.preflight(scope(p)).aiGeneratedTextRecorded,true);
 });
+test('RC38 formatting is revision scoped, independent from chapters, and affects all formatted exports',()=>{
+ const f=require('../lib/dashboard/longform-format');let p=fixture();p=l.writeChapter({...scope(p),chapterId:p.chapters[0].id,body:'## Heading\nHello **world** and *voice*.\n<script>alert(1)</script>\n---'});
+ assert.equal(f.get(scope(p)).settings.trim,'6x9');
+ const old=p;p=l.formatSave({...scope(p),settings:{trim:'5x8',font:'classic',fontSize:12,lineHeight:1.5,margin:.875,copyright:'Copyright & rights',dedication:'A friend',preface:'Preface text',aboutAuthor:'Writer bio',firstIndent:true}});
+ assert.equal(p.chapters[0].body,old.chapters[0].body);assert.throws(()=>l.formatSave({...scope(old),settings:{toc:false}}),/berubah/);
+ assert.throws(()=>l.formatSave({...scope(p),settings:{font:'serif; color:red'}}),/font/);
+ assert.throws(()=>l.formatSave({...scope(p),settings:{margin:0}}),/rentang/);
+ const html=ex.build({...scope(p),format:'html'}).buffer.toString();assert.match(html,/size:5in 8in/);assert.match(html,/Copyright &amp; rights/);assert.match(html,/<strong>world<\/strong>/);assert.doesNotMatch(html,/<script>/);assert.match(html,/href="#chapter-0"/);
+ const epub=ex.build({...scope(p),format:'epub'}).buffer.toString();assert.match(epub,/OEBPS\/dedication.xhtml/);assert.match(epub,/OEBPS\/nav.xhtml/);assert.match(epub,/Copyright &amp; rights/);
+ const docx=ex.build({...scope(p),format:'docx'}).buffer.toString();assert.match(docx,/w:w="7200" w:h="11520"/);assert.match(docx,/word\/styles.xml/);assert.match(docx,/w:instr="PAGE"/);assert.match(docx,/Writer bio/);
+ assert.match(ex.build({...scope(p),platform:'kdp',format:'zip'}).buffer.toString(),/print-interior.html/);
+ p=l.formatSave({...scope(p),settings:{toc:false,pageNumbers:false}});assert.doesNotMatch(ex.build({...scope(p),format:'docx'}).buffer.toString(),/word\/footer.xml/);assert.match(ex.build({...scope(p),format:'epub'}).buffer.toString(),/OEBPS\/nav.xhtml/);
+});
