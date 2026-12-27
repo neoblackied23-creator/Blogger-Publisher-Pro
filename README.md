@@ -6,6 +6,12 @@ Private self-hosted publishing workspace built on [irfnrdh/blogger-publisher](ht
 
 - [SEO Writing & Content Studio — feature reference and proposed roadmap](docs/seo-writing-reference.md) (24 Dec 2026). This is a requirements reference, not shipped functionality.
 
+## v1.6.0-rc.35 — Story Bible & Continuity
+- Novel: structured characters, relationships, locations/world rules, timeline, definitions and sources. Book: fact/claim, term, source, timeline and concept records. Store source URLs as references only; they are never automatically fetched or verified.
+- Each entry is project scoped, pinnable, chapter-linked, editable and archivable. Relationship list and chronological event list shown in dashboard. Relevant entries are selected by explicit pins/links and lexical matches, not guaranteed semantic recall.
+- Continuity Checker runs local integrity checks and optionally asks configured provider/Muse to review bounded excerpts of up to eight selected chapters against relevant canon. Findings are advisory and cannot overwrite manuscript. Research exclusion removes fact/source entries and source URLs in structured canon, not arbitrary material in manuscript.
+- Six more MCP tools, 210 total. No changes to existing credentials or final patch.
+
 ## v1.6.0-rc.34 — AI Outline & Story Architecture
 - Generate original story/book plans from saved project brief and story/research hub, even if no chapter exists. Fiction presets: three-act, hero journey, episodic, mystery, freeform. Book presets: problem-solution, how-to, thematic, chronological, freeform.
 - Specify 1–40 new chapters and 0–5 scenes or sections each, grouped into up to 12 acts/parts. Direct provider or Muse via existing task claim/complete/apply tools. Outline requests require valid structured JSON; malformed outputs are rejected and never become chapters.

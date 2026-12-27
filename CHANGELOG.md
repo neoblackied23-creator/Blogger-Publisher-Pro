@@ -1,3 +1,9 @@
+## 1.6.0-rc.35 — Character Bible, Knowledge Base & Continuity
+- Structured project canon: characters, relationships, world, timeline, terminology, facts and sources (kind availability depends on project type). Scoped IDs, archive/restore, pinning and chapter association.
+- Relevant canon included in bounded chapter AI context; title/alias matching and relationship connections, explicit manifest. No semantic retrieval guarantee.
+- Local audit checks missing chapter references, ambiguous aliases, inactive relationship endpoints, unsourced facts and timeline order for review.
+- Read-only AI/Muse continuity review of 1–8 selected chapter excerpts. No automatic edits, independent fact verification or source fetching. Six new tools (210 total). No cumulative patch yet.
+
 ## 1.6.0-rc.34 — AI Outline Generator & Story Architecture
 - Independent project-level architecture generator works before a chapter exists, with fiction and nonfiction structure presets and bounded context preview.
 - Structured, validated act/part/chapter/scene JSON with exact requested counts; Muse queue and existing direct AI settings. Preview, apply, reject or manually append a plan.
