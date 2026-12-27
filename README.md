@@ -6,6 +6,14 @@ Private self-hosted publishing workspace built on [irfnrdh/blogger-publisher](ht
 
 - [SEO Writing & Content Studio — feature reference and proposed roadmap](docs/seo-writing-reference.md) (24 Dec 2026). This is a requirements reference, not shipped functionality.
 
+## v1.6.0-rc.25 — Advanced Image Processing
+
+- Inspect supplied PNG/JPEG/GIF/WebP bytes, dimensions, animation and hash before CDN upload; structural validation (not full decoding), 5 MB / 24 MP / max 8192 px side. Existing URLs are never fetched.
+- Optional Canvas optimization in dashboard (JPEG/PNG/WebP, resize without upscaling, quality, before/after size); optional ImageMagick 7 on server PATH for server/Muse processing. Animated inputs remain original. PNG quality control does not apply.
+- Store measured upload-byte metadata and reject identical-byte duplicate uploads per blog; CDN may alter the delivered bytes.
+- Audit image alt, duplicates and known size; preview cover/end/after-H2/H3 placement, stale check, local-only writes. Advanced placement rejects queued/uncertain articles.
+- Seven MCP tools added (118 total). No new npm dependency or fixed installation directory; server optimization is unavailable without ImageMagick 7.
+
 ## v1.6.0-rc.24 — Advanced Internal Linking
 
 - Rank published same-blog article candidates from local topics and existing natural anchor phrases. No fabricated URLs, self-links or repeat destinations.

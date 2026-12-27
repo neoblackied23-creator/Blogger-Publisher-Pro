@@ -190,7 +190,7 @@ test('RC15 image generation retains partial success without retry; upload and im
  await assert.rejects(()=>media.generate({...input,confirm:false},generator));assert.equal(calls,0);
  const r=await media.generate(input,generator);assert.equal(calls,2);assert.equal(r.complete,false);assert.equal(r.failedAt,2);assert.equal(r.assets.length,1);assert.equal(r.assets[0].ratio,'1:1');
  assert.ok(media.list(scope).some(a=>a.id===r.assets[0].id));
- const u=await media.upload({...scope,title:'Upload fixture',base64:'mock',rightToUse:true},async x=>{assert.equal(x.base64,'mock');return{url:'https://example.net/upload.jpg'};});assert.equal(u.origin,'upload');
+ const sample='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVQI12NgYPgPAAEDAQDZqt2zAAAAAElFTkSuQmCC';const u=await media.upload({...scope,title:'Upload fixture',base64:sample,rightToUse:true},async x=>{assert.equal(x.base64,sample);return{url:'https://example.net/upload.jpg'};});assert.equal(u.origin,'upload');
  p.saveAi({provider:'openai',key:'image-fixture',model:'mock'});
  await p.generateImage({...scope,prompt:'Test',size:'1024x1536'},async(url,opts)=>{assert.equal(JSON.parse(opts.body).size,'1024x1536');return{ok:true,json:async()=>({data:[{b64_json:'fixture'}]})};},async x=>{assert.equal(x.base64,'fixture');return{url:'https://example.net/generated2.jpg'};});
 });
@@ -461,7 +461,7 @@ test('RC21 catalog matches advertised schemas; invalid nested arguments are reje
  const client=new Client({name:'audit-fixture',version:'1.0.0'}),transport=new StreamableHTTPClientTransport(new URL(base+'/mcp'),{requestInit:{headers:{Authorization:'Bearer '+key}}});
  const scope={accountId:'alpha',blogId:'1'};
  try{await client.connect(transport);const tools=(await client.listTools()).tools,cap=await client.callTool({name:'get_mcp_capabilities',arguments:{}}),catalog=JSON.parse(cap.content[0].text);
- assert.equal(catalog.toolCount,111);assert.equal(catalog.toolCount,tools.length);assert.equal(new Set(tools.map(x=>x.name)).size,tools.length);
+ assert.equal(catalog.toolCount,118);assert.equal(catalog.toolCount,tools.length);assert.equal(new Set(tools.map(x=>x.name)).size,tools.length);
  assert.equal((await fetch(base+'/dashboard/api/studio/mcp-capabilities')).status,401);const dashboard=await(await req('/dashboard/api/studio/mcp-capabilities')).json();assert.deepEqual(dashboard,catalog);
  const count=s.listArticles().length;const bad=[['create_draft',{...scope,title:'invalid',body:'Body',labels:'string'}],['create_draft',{...scope,title:'invalid',body:'Body',unexpected:true}],['save_super_page',{...scope,title:'RC21 invalid page',blocks:[{type:'link',label:'Go',url:'https://example.org',affiliate:'false'}]}],['save_content_plan',{...scope,name:'bad',niche:'Tech',startDate:'2027-01-01',items:[{topic:'bad',role:'bad'}]}],['upload_media_asset',{...scope,title:'bad upload',base64:'ZmFrZQ==',rightToUse:'true'}],['list_writing_tasks',{accountId:'alpha'}]];
  for(const [name,args] of bad){const r=await client.callTool({name,arguments:args});assert.equal(r.isError,true,name);assert.doesNotMatch(JSON.stringify(r),/refresh_token|fixture-key/);}
@@ -616,4 +616,40 @@ test('RC24 authenticated MCP preview and local apply are available',async()=>{
  async function call(name,args){const r=await req('/mcp',{jsonrpc:'2.0',id:n++,method:'tools/call',params:{name,arguments:args}},{Accept:'application/json, text/event-stream','X-API-Key':key});const j=await r.json();assert.equal(j.result.isError,undefined,JSON.stringify(j));return JSON.parse(j.result.content[0].text);}
  const a=await call('create_draft',{...t,title:'RC24 Muse',body:'Kamera mirrorless cocok.'}),dest=s.listArticles().find(a=>a.remoteId==='rc24-camera'),args={...t,id:a.id,targetIds:[dest.id],placement:'inline'};
  const p=await call('preview_internal_link_changes',args);assert.equal(p.added.length,1);assert.equal((await call('apply_internal_link_changes',{...args,previewToken:p.previewToken})).status,'draft');assert.equal((await req('/dashboard/assets/internal-links.js')).status,200);
+});
+
+test('RC25 structural image validation, duplicate upload hash and local metadata',async()=>{
+ const im=require('../lib/dashboard/image-processing'),media=require('../lib/dashboard/media'),t={accountId:'beta',blogId:'2'},base64='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVQI12NgYPgPAAEDAQDZqt2zAAAAAElFTkSuQmCC';
+ const meta=im.inspect({...t,base64});assert.equal(meta.format,'png');assert.equal(meta.width,1);assert.equal(meta.height,1);
+ assert.throws(()=>im.inspect({...t,base64:Buffer.from('not an image').toString('base64')}),/Struktur/);
+ const truncated=Buffer.from(base64,'base64').subarray(0,45);assert.throws(()=>im.inspect({...t,base64:truncated.toString('base64')}),/Struktur/);
+ const oversize=Buffer.from(base64,'base64');oversize.writeUInt32BE(9000,16);assert.throws(()=>im.inspect({...t,base64:oversize.toString('base64')}),/Dimensi/);
+ let calls=0;const fake=async()=>{calls++;return{url:'https://example.net/rc25-fixture.png'};};
+ await assert.rejects(()=>media.upload({...t,title:'RC25 invalid',base64:'ZmFrZQ==',rightToUse:true},fake),/Struktur/);assert.equal(calls,0);
+ const a=await media.upload({...t,title:'RC25 measured image',base64,rightToUse:true,alt:'Sample image'},fake);assert.deepEqual(a.imageInfo,meta);
+ await assert.rejects(()=>media.upload({...t,title:'RC25 duplicate',base64,rightToUse:true},fake),/identik/);assert.equal(calls,1);
+});
+test('RC25 actual server ImageMagick optimization when present; animated inputs rejected',async()=>{
+ const im=require('../lib/dashboard/image-processing'),t={accountId:'beta',blogId:'2'},base64='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVQI12NgYPgPAAEDAQDZqt2zAAAAAElFTkSuQmCC';
+ const animated='R0lGODlhAgACAPAAAP8AAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQACgAAACwAAAAAAgACAAACAoRRACH5BAAKAAAALAAAAAACAAIAgAAA/wAAAAIChFEAOw==';assert.equal(im.inspect({...t,base64:animated}).animated,true);await assert.rejects(()=>im.optimize({...t,base64:animated,format:'webp'}),/Animasi/);
+ if(!im.capabilities().serverOptimizer){await assert.rejects(()=>im.optimize({...t,base64,format:'webp'}),/ImageMagick/);return;}
+ for(const format of ['webp','jpeg','png']){const r=await im.optimize({...t,base64,format,maxEdge:320,quality:80});assert.equal(r.result.format,format);assert.equal(r.result.width,1);assert.equal(r.result.height,1);assert.equal(r.savedBytes,r.original.bytes-r.result.bytes);}
+ const sample=require('node:child_process').execFileSync('magick',['-size','640x320','gradient:navy-white','png:-'],{timeout:10000,maxBuffer:1000000,windowsHide:true}).toString('base64');const resized=await im.optimize({...t,base64:sample,format:'webp',maxEdge:320});assert.equal(resized.result.width,320);assert.equal(resized.result.height,160);
+});
+test('RC25 heading placement and image audit are scoped and stale-safe',async()=>{
+ const media=require('../lib/dashboard/media'),t={accountId:'beta',blogId:'2'},asset=media.list(t).find(x=>x.title==='RC25 measured image');
+ const a=s.saveArticle({...t,title:'RC25 placement',body:'## Intro\n\nText.\n\n### Detail\n\nMore text.\n\n![](https://example.net/unknown.png)'}),ctx={...t,articleId:a.id,id:asset.id,placement:'after-heading',headingIndex:1};
+ assert.deepEqual(media.placementOptions(ctx).headings.map(h=>h.text),['Intro','Detail']);const r=media.previewPlacement(ctx);assert.match(r.body,/### Detail\n\n!\[Sample image\]/);assert.equal(s.getArticle(a.id).body,a.body);
+ const audit=media.auditImages(ctx);assert.equal(audit.summary.missingAlt,1);assert.equal(audit.summary.unknownSize,1);
+ s.queueArticle(a.id);assert.throws(()=>media.applyPlacement({...ctx,previewToken:r.previewToken}),/diantrekan/);s.queueArticle(a.id,false);
+ s.saveArticle({...s.getArticle(a.id),body:a.body+'\n\nChanged'},a.id);assert.throws(()=>media.applyPlacement({...ctx,previewToken:r.previewToken}),/preview baru/);
+ const fresh=media.previewPlacement(ctx);assert.equal(media.applyPlacement({...ctx,previewToken:fresh.previewToken}).status,'draft');const out=media.auditImages(ctx);assert.equal(out.summary.total,2);assert.ok(out.summary.knownUploadBytes>0);
+});
+test('RC25 authenticated MCP inspection and image audit tools',async()=>{
+ const t={accountId:'beta',blogId:'2'};let n=1300;
+ async function call(name,args){const r=await req('/mcp',{jsonrpc:'2.0',id:n++,method:'tools/call',params:{name,arguments:args}},{Accept:'application/json, text/event-stream','X-API-Key':key});const j=await r.json();assert.equal(j.result.isError,undefined,JSON.stringify(j));return JSON.parse(j.result.content[0].text);}
+ const caps=await call('get_image_processing_capabilities',{});assert.equal(typeof caps.serverOptimizer,'boolean');
+ const r=await call('inspect_image_bytes',{...t,base64:'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVQI12NgYPgPAAEDAQDZqt2zAAAAAElFTkSuQmCC'});assert.equal(r.width,1);
+ const a=s.listArticles().find(x=>x.title==='RC25 placement');assert.equal((await call('audit_article_images',{...t,articleId:a.id})).summary.total,2);
+ assert.equal((await req('/dashboard/api/studio/media/processing')).status,200);
 });

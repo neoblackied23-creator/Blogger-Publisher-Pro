@@ -1,3 +1,9 @@
+## 1.6.0-rc.25 — Advanced Image Processing
+
+- Bounded structural image validation, measured metadata and per-blog duplicate hashes; browser Canvas and optional ImageMagick 7 optimization.
+- Audit local image markup and preview/apply cover, end or heading-based placement with stale/queue protection.
+- Seven MCP tools and cumulative patch verification; no new npm dependency.
+
 ## 1.6.0-rc.24 — Advanced Internal Linking
 
 - Scoped known-publication candidate ranking, natural plain-paragraph anchors, related links and stale-safe local preview/apply.

@@ -1,4 +1,4 @@
-# Muse MCP connector (RC24)
+# Muse MCP connector (RC25)
 
 Use the existing HTTPS hostname plus /mcp, with the existing workspace API key sent using X-API-Key or Authorization: Bearer. The server is stateless Streamable HTTP. Use tools/list for schemas and get_mcp_capabilities for the catalog. Re-discover tools after the upgrade; no new Cloudflare route is needed if /mcp already reaches the application. This does not test a real Muse session.
 
@@ -33,3 +33,8 @@ Create a bank using `save_keyword_bank` with explicit accountId/blogId and up to
 ## RC24 — Advanced Internal Linking
 
 Use `suggest_internal_links` on a saved, explicitly scoped article; choose known target IDs. Call `preview_internal_link_changes` with targetIds and placement (inline, related, auto), inspect the returned Markdown and token, then call `apply_internal_link_changes` with the exact same parameters and previewToken when the user directs the local update. This rejects stale previews and queued/uncertain articles, never publishes. `audit_internal_links` and `get_internal_link_graph` report local Markdown/HTML and local published snapshots (maximum 500 scanned sources with truncation noted). Sitemap-only and unknown internal URLs are not proven live or broken. Use separate publishing tools only as instructed.
+
+
+## RC25 — Advanced Image Processing
+
+Check `get_image_processing_capabilities` before server optimization. `inspect_image_bytes` structurally inspects supplied PNG/JPEG/GIF/WebP bytes (300 KiB raw MCP limit), without uploading. `optimize_upload_media_asset` accepts authorized bytes, output format (jpeg/png/webp), maxEdge and quality; server requires ImageMagick 7 on PATH, and animated input is rejected for optimization. The dashboard also supports browser Canvas optimization without ImageMagick, to 5 MB input. Normal upload still works without ImageMagick and stores measured upload metadata (not guaranteed CDN response size). No arbitrary URL fetching or auto retries. `audit_article_images` reads local rendered image markup; `get_media_placement_options` lists H2/H3 indexes. `preview_media_placement` then `apply_media_placement` with identical arguments and previewToken updates the local source only when instructed; advanced placement rejects queued or uncertain article state. Use separate publish tools when instructed.
