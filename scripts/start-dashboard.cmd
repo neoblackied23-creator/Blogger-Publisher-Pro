@@ -1,6 +1,7 @@
 @echo off
 setlocal
 set "SOURCE=%~dp0.."
+if exist "%SOURCE%\runtime\node.exe" set "PATH=%SOURCE%\runtime;%PATH%"
 set "WORKSPACE=%~1"
 if not defined WORKSPACE set "WORKSPACE=%BP_WORKSPACE%"
 if not defined WORKSPACE set "WORKSPACE=%SOURCE%"

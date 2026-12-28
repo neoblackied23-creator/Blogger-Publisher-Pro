@@ -1,5 +1,6 @@
 @echo off
 setlocal
+if exist "%~dp0runtime\node.exe" set "PATH=%~dp0runtime;%PATH%"
 title Blogger Publisher Pro - Dashboard
 call "%~dp0scripts\start-dashboard.cmd" "%~1"
 if errorlevel 1 (

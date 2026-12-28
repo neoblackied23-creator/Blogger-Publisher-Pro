@@ -1,0 +1,134 @@
+name: Windows standalone installer
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/standalone-windows.yml'
+      - 'scripts/installer/**'
+      - 'package.json'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-standalone-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          architecture: x64
+          cache: npm
+      - name: Install locked dependencies and run regression tests
+        run: |
+          npm ci --no-audit --no-fund
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm test
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        shell: pwsh
+      - name: Prepare standalone source, runtime and dependencies
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = (Get-Command node.exe).Source
+          $license = Join-Path (Split-Path $exe) 'LICENSE'
+          $stage = Join-Path $env:RUNNER_TEMP 'bp-standalone'
+          node scripts/installer/stage-standalone.cjs "$stage" "$exe" "$license" "$PWD/node_modules"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "STAGE_DIR=$stage" >> $env:GITHUB_ENV
+          $version = node -p "require('./package.json').version"
+          if ($LASTEXITCODE -ne 0 -or $version -notmatch '^\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?$') { throw 'Invalid version' }
+          "APP_VERSION=$version" >> $env:GITHUB_ENV
+      - name: Build Windows executable
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $compiler = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $compiler)) {
+            choco install innosetup --no-progress -y
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          if (-not (Test-Path $compiler)) { throw 'Inno Setup compiler unavailable' }
+          New-Item -ItemType Directory -Force dist | Out-Null
+          & $compiler "/DAppVersion=$env:APP_VERSION" "/DStageDir=$env:STAGE_DIR" "/O$PWD\dist" 'scripts\installer\Standalone.iss'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $setup = Get-Item "dist\Blogger-Publisher-Pro-v$env:APP_VERSION-Windows-x64-Setup.exe"
+          if ($setup.Length -lt 1MB) { throw 'Installer is unexpectedly small' }
+      - name: Test installer and bundled runtime
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $target = Join-Path $env:RUNNER_TEMP 'Standalone Test Folder'
+          $setup = Get-Item "dist\Blogger-Publisher-Pro-v$env:APP_VERSION-Windows-x64-Setup.exe"
+          $install = Start-Process -FilePath $setup.FullName -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/DIR="' + $target + '"') -Wait -PassThru
+          if ($install.ExitCode -ne 0) { throw "Installer failed: $($install.ExitCode)" }
+          $node = Join-Path $target 'runtime\node.exe'
+          & $node --version
+          if ($LASTEXITCODE -ne 0) { throw 'Bundled Node failed' }
+          $isolated = Join-Path $env:RUNNER_TEMP 'bp-test-user'
+          New-Item -ItemType Directory -Force $isolated | Out-Null
+          $env:USERPROFILE = $isolated
+          $env:HOME = $isolated
+          $server = Start-Process -FilePath $node -ArgumentList @('"' + (Join-Path $target 'bin\serve.js') + '"') -WorkingDirectory $target -PassThru
+          try {
+            $online = $false
+            for ($i=0; $i -lt 40; $i++) {
+              try {
+                $status = Invoke-RestMethod 'http://127.0.0.1:1826/api/status' -TimeoutSec 2
+                if ($status.version -eq $env:APP_VERSION) { $online = $true; break }
+              } catch { Start-Sleep -Milliseconds 500 }
+            }
+            if (-not $online) { throw 'Installed dashboard failed to start' }
+            & $node (Join-Path $target 'scripts\patch\Verify-Dashboard.cjs')
+            if ($LASTEXITCODE -ne 0) { throw 'Dashboard verification failed' }
+          } finally {
+            Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue
+          }
+          $hash = (Get-FileHash -Algorithm SHA256 $setup.FullName).Hash.ToLowerInvariant()
+          "$hash  $($setup.Name)" | Set-Content -Encoding ascii "dist\SHA256SUMS.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-standalone-installer
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30
+  release:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-standalone-installer
+          path: dist
+      - name: Publish latest Windows installer release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(node -p "require('./package.json').version")"
+          tag="v${version}"
+          asset="dist/Blogger-Publisher-Pro-v${version}-Windows-x64-Setup.exe"
+          test -f "$asset"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" "$asset" dist/SHA256SUMS.txt --clobber
+            gh release edit "$tag" --latest --prerelease=false
+          else
+            gh release create "$tag" "$asset" dist/SHA256SUMS.txt --target "$GITHUB_SHA" --title "Blogger Publisher Pro $tag - Windows Standalone" --notes "Windows x64 standalone installer with bundled Node.js 24 and dependencies. Fresh installation in an empty folder. RC50 remains a release candidate pending real VPS/account UAT. Installer is not code-signed." --latest
+          fi

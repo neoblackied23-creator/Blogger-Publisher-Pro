@@ -8,6 +8,10 @@ Private self-hosted publishing workspace built on [irfnrdh/blogger-publisher](ht
 
 - [SEO Writing & Content Studio — feature reference and proposed roadmap](docs/seo-writing-reference.md) (24 Dec 2026). This is a requirements reference, not shipped functionality.
 
+## Windows standalone installer (x64)
+
+Download the Windows setup executable from [Releases](https://github.com/neoblackied23-creator/Blogger-Publisher-Pro/releases/latest) after the Windows installer workflow finishes. It packages Node.js 24 and the locked application dependencies, so normal startup needs no separate Node or npm installation. Choose a new/empty destination (the default is under the current user's LocalAppData). Existing installations should use the cumulative patch. Start the dashboard from the Start Menu or Start-Dashboard.cmd; use your original Windows profile and workspace if migrating private data. The executable is unsigned; verify SHA256SUMS.txt before opening. Source and Windows smoke test are in the standalone workflow. RC50 is a release candidate, not final.
+
 ## v1.6.0-rc.50 — Integrated release candidate
 
 RC50 combines the previously shipped features. Use the Universal Cumulative Patch to update RC1–RC49 (also permits reapplying RC50) from the real installation folder. For a separate, empty folder, use Install-New.cmd and then Install-and-Start.cmd. Node.js 24 LTS and npm are required. Keep the original Windows user profile and workspace to retain credentials, tokens, schedules and manuscripts. Back up the private data directory and workspace separately before upgrading. No cloud or platform credentials are embedded in the patch. Verify-Dashboard.cmd checks the running version, all declared assets, key menus and unauthenticated rejection of API/MCP. External platform publishing and provider behavior still require authenticated live account tests.
