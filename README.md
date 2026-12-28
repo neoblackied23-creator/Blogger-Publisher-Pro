@@ -8,6 +8,10 @@ Private self-hosted publishing workspace built on [irfnrdh/blogger-publisher](ht
 
 - [SEO Writing & Content Studio — feature reference and proposed roadmap](docs/seo-writing-reference.md) (24 Dec 2026). This is a requirements reference, not shipped functionality.
 
+## v1.6.0-rc.49 — Publishing Center
+
+Select a book or novel, set rights, categories, ISBN/GGKEY, KDP Select and translation disclosure, and review independent destination checklists. Export a local ZIP (extract it first), targeted EPUB with selected embedded cover, KDP DOCX, or QuarterFull chapter text. For PDF use the print preview and Save as PDF; review pagination and cover separately. The system tracks submitter-reported title and QuarterFull chapter statuses with freshness markers; no remote upload, platform validation, or publishing credentials are implemented. Google automated content fetching requires separate publisher setup; the dashboard does not expose manuscripts for fetching. Validate EPUB using EPUBCheck or Kindle Previewer. Official references: [KDP formats](https://kdp.amazon.com/en_US/help/topic/G200634390), [KDP disclosure](https://kdp.amazon.com/en_US/help/topic/G200672390), [Google Play Books file requirements](https://support.google.com/books/partner/answer/3424254), [QuarterFull authors](https://authors.quarterfull.io/id/).
+
 ## v1.6.0-rc.48 — Series Manager
 
 Use Series Manager to create a book collection or novel series, save a shared bible, attach existing projects or create new volumes, reorder, and maintain each volume’s editorial status and goal. Review saved chapter summaries/memory and approve a concise recap tied to the current project revision. New outline/writing/continuity tasks use a bounded shared bible and up to ten preceding current recaps. No future volume or raw prior manuscript is sent; stale recaps are excluded. Existing task prompts and manuscripts remain unchanged.

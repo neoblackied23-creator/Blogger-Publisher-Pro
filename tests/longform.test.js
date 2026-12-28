@@ -41,7 +41,8 @@ test('RC37 covers are project scoped, provenance inherited and destination ZIP i
  assert.equal(l.preflight(scope(p)).aiGeneratedCoverRecorded,true);
  p=l.edit({...scope(p),title:'Changed title'});
  assert.throws(()=>ex.build({...scope(p),format:'zip',platform:'kdp'}),/Metadata/);
- assert.ok(ex.build({...scope(p),format:'epub',platform:'kdp'}).buffer.length);
+ assert.throws(()=>ex.build({...scope(p),format:'epub',platform:'kdp'}),/Metadata/);
+ assert.ok(ex.build({...scope(p),format:'epub',platform:'generic'}).buffer.length);
 });
 test('RC37 humanize is an editable AI suggestion preserving original versions and provenance',async()=>{
  let p=fixture(),chapterId=p.chapters[0].id;
@@ -319,4 +320,23 @@ test('RC48 series continuity includes only approved current prior recaps and pre
  x=series.reorder({...a(),projectIds:[p3.id,p2.id,p1.id]});assert.match(l.context(arg).text,/FUTURE SPOILER/);
  x=series.detach({...a(),projectId:p3.id,confirm:true});assert.equal(l.get(scope(p3)).id,p3.id);
  const v=series.createVolume({...a(),title:'New volume',confirm:true});assert.equal(v.project.language,'en');assert.equal(v.project.author,'Writer');assert.equal(v.series.volumes.length,3);
+});
+test('RC49 local publishing center records independent platform and chapter status, packages embedded destination cover',()=>{
+ const pub=require('../lib/dashboard/book-publishing'),cv=require('../lib/dashboard/longform-cover'),zread=require('../lib/dashboard/manuscript-zip'),z=require('node:zlib');
+ let p=fixture();p=l.writeChapter({...scope(p),chapterId:p.chapters[0].id,body:'Original first chapter',origin:'ai-generated'});p=l.writeChapter({...scope(p),chapterId:p.chapters[1].id,body:'Original second chapter'});
+ const a={projectId:p.id};let r=pub.inspect(a);assert.equal(r.revision,0);assert.equal(r.destinations.length,3);assert.ok(r.destinations.find(d=>d.platform==='google-play-books').blocking.length);
+ let state=pub.settings({...a,revision:0,kdpSelect:'enrolled',translationOrigin:'ai-generated',rightsConfirmed:true,categories:'Fantasy'});assert.equal(state.revision,1);assert.throws(()=>pub.settings({...a,revision:0}),/berubah/);
+ assert.match(pub.inspect(a).destinations.find(d=>d.platform==='google-play-books').warnings.join(' '),/KDP Select aktif/);
+ const record={...a,revision:1,projectRevision:p.revision,platform:'kdp',status:'published',url:'https://example.org/book',confirm:true};
+ assert.throws(()=>pub.record({...record,confirm:false}),/Konfirmasi/);state=pub.record(record);assert.equal(l.get(a).revision,p.revision);assert.equal(state.records.kdp.status,'published');
+ state=pub.recordChapter({...a,revision:state.revision,chapterId:p.chapters[0].id,chapterRevision:p.chapters[0].revision,status:'uploaded',confirm:true});assert.equal(pub.inspect(a).chapters[0].record.status,'uploaded');
+ assert.equal(pub.inspect(a).destinations.find(d=>d.platform==='google-play-books').record,null);assert.throws(()=>pub.chapter({...a,chapterId:fixture().chapters[0].id}),/tidak ditemukan/);
+ const chunk=(t,b)=>{const len=Buffer.alloc(4),crc=Buffer.alloc(4),raw=Buffer.concat([Buffer.from(t),b]);len.writeUInt32BE(b.length);crc.writeUInt32BE(z.crc32(raw));return Buffer.concat([len,raw,crc]);};const h=Buffer.alloc(13);h.writeUInt32BE(2);h.writeUInt32BE(3,4);h[8]=8;h[9]=2;
+ const png=Buffer.concat([Buffer.from('89504e470d0a1a0a','hex'),chunk('IHDR',h),chunk('IDAT',z.deflateSync(Buffer.alloc(21))),chunk('IEND',Buffer.alloc(0))]);
+ const cover=cv.save({...scope(p),platform:'google-play-books',base64:png.toString('base64'),rightsConfirmed:true,role:'cover'});cv.select({...scope(p),platform:'google-play-books',coverId:cover.id});
+ const bundle=zread.open(pub.build({...a,platform:'google-play-books'}).buffer);assert.ok(bundle.has('manuscript.epub'));assert.ok(bundle.has('print-to-pdf.html'));assert.equal(bundle.has('manuscript.pdf'),false);assert.equal(bundle.has('manuscript.docx'),false);
+ const epub=zread.open(bundle.read('manuscript.epub'));assert.deepEqual(epub.read('OEBPS/cover.png'),png);assert.match(epub.text('OEBPS/package.opf'),/properties="cover-image"/);assert.match(epub.text('OEBPS/cover.xhtml'),/cover.png/);
+ const serial=zread.open(pub.build({...a,platform:'quarterfull'}).buffer);assert.match(serial.text('chapters/001.txt'),/Original first chapter/);assert.equal(serial.has('manuscript.epub'),false);
+ p=l.writeChapter({...scope(p),chapterId:p.chapters[0].id,body:'Updated chapter'});r=pub.inspect(a);assert.equal(r.chapters[0].record.stale,true);assert.equal(r.destinations.find(d=>d.platform==='kdp').record.stale,true);assert.equal(r.ai.textGeneratedRecorded,true);
+ assert.equal(pub.inspect(scope(fixture('book'))).destinations.length,2);
 });

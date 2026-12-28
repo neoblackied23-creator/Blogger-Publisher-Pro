@@ -461,7 +461,7 @@ test('RC21 catalog matches advertised schemas; invalid nested arguments are reje
  const client=new Client({name:'audit-fixture',version:'1.0.0'}),transport=new StreamableHTTPClientTransport(new URL(base+'/mcp'),{requestInit:{headers:{Authorization:'Bearer '+key}}});
  const scope={accountId:'alpha',blogId:'1'};
  try{await client.connect(transport);const tools=(await client.listTools()).tools,cap=await client.callTool({name:'get_mcp_capabilities',arguments:{}}),catalog=JSON.parse(cap.content[0].text);
- assert.equal(catalog.toolCount,280);assert.equal(catalog.toolCount,tools.length);assert.equal(new Set(tools.map(x=>x.name)).size,tools.length);
+ assert.equal(catalog.toolCount,285);assert.equal(catalog.toolCount,tools.length);assert.equal(new Set(tools.map(x=>x.name)).size,tools.length);
  assert.equal((await fetch(base+'/dashboard/api/studio/mcp-capabilities')).status,401);const dashboard=await(await req('/dashboard/api/studio/mcp-capabilities')).json();assert.deepEqual(dashboard,catalog);
  const count=s.listArticles().length;const bad=[['create_draft',{...scope,title:'invalid',body:'Body',labels:'string'}],['create_draft',{...scope,title:'invalid',body:'Body',unexpected:true}],['save_super_page',{...scope,title:'RC21 invalid page',blocks:[{type:'link',label:'Go',url:'https://example.org',affiliate:'false'}]}],['save_content_plan',{...scope,name:'bad',niche:'Tech',startDate:'2027-01-01',items:[{topic:'bad',role:'bad'}]}],['upload_media_asset',{...scope,title:'bad upload',base64:'ZmFrZQ==',rightToUse:'true'}],['list_writing_tasks',{accountId:'alpha'}]];
  for(const [name,args] of bad){const r=await client.callTool({name,arguments:args});assert.equal(r.isError,true,name);assert.doesNotMatch(JSON.stringify(r),/refresh_token|fixture-key/);}
@@ -1098,4 +1098,12 @@ test('RC48 authenticated Series Manager and Muse tool registration',async()=>{
  const data=await(await req(url)).json();const x=data.find(v=>v.name==='RC48 Test Series');assert.ok(x);
  const v=await(await req('/dashboard/api/studio/series/create-volume',{seriesId:x.id,revision:x.revision,title:'Volume 1',confirm:true})).json();assert.equal(v.project.title,'Volume 1');assert.equal(v.series.volumes[0].number,1);
  const h=await(await req('/')).text();assert.match(h,/view-series/);assert.equal((await req('/dashboard/assets/series.js')).status,200);
+});
+test('RC49 authenticated publishing center and Muse status tools',async()=>{
+ const p=await(await req('/dashboard/api/studio/longform/create',{type:'novel',title:'RC49 publishing'})).json();
+ const url='/dashboard/api/studio/book-publishing/inspect?projectId='+p.id;assert.equal((await fetch(base+url)).status,401);
+ const r=await req('/mcp',{jsonrpc:'2.0',id:4901,method:'tools/call',params:{name:'inspect_book_publishing',arguments:{projectId:p.id}}},{Accept:'application/json, text/event-stream','X-API-Key':key});assert.equal(r.status,200);assert.match(await r.text(),/google-play-books/);
+ const x=await(await req('/dashboard/api/studio/book-publishing/settings',{projectId:p.id,revision:0,kdpSelect:'not-enrolled'})).json();assert.equal(x.revision,1);
+ const rec=await(await req('/dashboard/api/studio/book-publishing/record',{projectId:p.id,revision:1,projectRevision:p.revision,platform:'google-play-books',status:'planned',confirm:true})).json();assert.equal(rec.records['google-play-books'].status,'planned');
+ const h=await(await req('/')).text();assert.match(h,/view-book-publishing/);assert.equal((await req('/dashboard/assets/book-publishing.js')).status,200);
 });

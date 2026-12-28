@@ -1,3 +1,9 @@
+## 1.6.0-rc.49 — Publishing Center
+
+- Destination-specific readiness, metadata and separate local status for KDP, Google Play Books, QuarterFull including per-chapter status.
+- Targeted embedded EPUB cover, KDP DOCX, local export package, print-to-PDF workflow, QuarterFull chapter text.
+- KDP Select and AI disclosure reminders, manual upload only; five authenticated Muse tools.
+
 ## 1.6.0-rc.48 — Series Manager
 
 - Book and novel series, shared bible, existing or new projects as ordered volumes; status, goal and reviewed revision-bound recaps.
