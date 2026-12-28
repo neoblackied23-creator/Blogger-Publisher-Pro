@@ -1,3 +1,9 @@
+## 1.6.0-rc.48 — Series Manager
+
+- Book and novel series, shared bible, existing or new projects as ordered volumes; status, goal and reviewed revision-bound recaps.
+- Bounded cross-volume context for new outline, writing and continuity tasks. Stale recaps and future volume manuscripts excluded, research optionally excluded.
+- Separate series metadata in publishing preflight and ZIP; no remote publication.
+
 ## 1.6.0-rc.47 — Market & Keyword Research
 
 - Independent article/book/novel market dossiers with research prompts, original candidate ideas, comparable works and source/date/region-backed submitted observations.

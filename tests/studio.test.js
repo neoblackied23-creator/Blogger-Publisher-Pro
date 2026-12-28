@@ -461,7 +461,7 @@ test('RC21 catalog matches advertised schemas; invalid nested arguments are reje
  const client=new Client({name:'audit-fixture',version:'1.0.0'}),transport=new StreamableHTTPClientTransport(new URL(base+'/mcp'),{requestInit:{headers:{Authorization:'Bearer '+key}}});
  const scope={accountId:'alpha',blogId:'1'};
  try{await client.connect(transport);const tools=(await client.listTools()).tools,cap=await client.callTool({name:'get_mcp_capabilities',arguments:{}}),catalog=JSON.parse(cap.content[0].text);
- assert.equal(catalog.toolCount,267);assert.equal(catalog.toolCount,tools.length);assert.equal(new Set(tools.map(x=>x.name)).size,tools.length);
+ assert.equal(catalog.toolCount,280);assert.equal(catalog.toolCount,tools.length);assert.equal(new Set(tools.map(x=>x.name)).size,tools.length);
  assert.equal((await fetch(base+'/dashboard/api/studio/mcp-capabilities')).status,401);const dashboard=await(await req('/dashboard/api/studio/mcp-capabilities')).json();assert.deepEqual(dashboard,catalog);
  const count=s.listArticles().length;const bad=[['create_draft',{...scope,title:'invalid',body:'Body',labels:'string'}],['create_draft',{...scope,title:'invalid',body:'Body',unexpected:true}],['save_super_page',{...scope,title:'RC21 invalid page',blocks:[{type:'link',label:'Go',url:'https://example.org',affiliate:'false'}]}],['save_content_plan',{...scope,name:'bad',niche:'Tech',startDate:'2027-01-01',items:[{topic:'bad',role:'bad'}]}],['upload_media_asset',{...scope,title:'bad upload',base64:'ZmFrZQ==',rightToUse:'true'}],['list_writing_tasks',{accountId:'alpha'}]];
  for(const [name,args] of bad){const r=await client.callTool({name,arguments:args});assert.equal(r.isError,true,name);assert.doesNotMatch(JSON.stringify(r),/refresh_token|fixture-key/);}
@@ -1090,4 +1090,12 @@ test('RC47 authenticated Market Research, MCP and article keyword/dossier transf
  const bank=await(await req('/dashboard/api/studio/market/bank',a)).json();assert.equal(bank.rows[0].interest,null);assert.equal(kw.list(a).some(x=>x.id===bank.id),true);
  const dossier=await(await req('/dashboard/api/studio/market/dossier',a)).json();assert.equal(research.get({...a,id:dossier.id}).sources[0].reviewedBySubmitter,false);assert.equal(dossier.topic,'RC47 Calibration guide');assert.equal((await req('/dashboard/api/studio/market/bank',{...a,accountId:'beta'})).status,404);
  const h=await(await req('/')).text();assert.match(h,/view-market-research/);assert.equal((await req('/dashboard/assets/market-research.js')).status,200);
+});
+test('RC48 authenticated Series Manager and Muse tool registration',async()=>{
+ const url='/dashboard/api/studio/series/list';assert.equal((await fetch(base+url)).status,401);
+ const r=await req('/mcp',{jsonrpc:'2.0',id:4801,method:'tools/call',params:{name:'save_longform_series',arguments:{name:'RC48 Test Series',type:'novel'}}},{Accept:'application/json, text/event-stream','X-API-Key':key});
+ assert.equal(r.status,200);assert.match(await r.text(),/RC48 Test Series/);
+ const data=await(await req(url)).json();const x=data.find(v=>v.name==='RC48 Test Series');assert.ok(x);
+ const v=await(await req('/dashboard/api/studio/series/create-volume',{seriesId:x.id,revision:x.revision,title:'Volume 1',confirm:true})).json();assert.equal(v.project.title,'Volume 1');assert.equal(v.series.volumes[0].number,1);
+ const h=await(await req('/')).text();assert.match(h,/view-series/);assert.equal((await req('/dashboard/assets/series.js')).status,200);
 });

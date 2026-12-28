@@ -8,6 +8,10 @@ Private self-hosted publishing workspace built on [irfnrdh/blogger-publisher](ht
 
 - [SEO Writing & Content Studio — feature reference and proposed roadmap](docs/seo-writing-reference.md) (24 Dec 2026). This is a requirements reference, not shipped functionality.
 
+## v1.6.0-rc.48 — Series Manager
+
+Use Series Manager to create a book collection or novel series, save a shared bible, attach existing projects or create new volumes, reorder, and maintain each volume’s editorial status and goal. Review saved chapter summaries/memory and approve a concise recap tied to the current project revision. New outline/writing/continuity tasks use a bounded shared bible and up to ten preceding current recaps. No future volume or raw prior manuscript is sent; stale recaps are excluded. Existing task prompts and manuscripts remain unchanged.
+
 ## v1.6.0-rc.47 — Market & Keyword Research
 
 Open Market Research to save independent research for an article, book or novel. Use the Muse research prompt, record candidate keywords, comparable titles/URLs, dates, observations and original angles. Observations are submitter-reported, not live or independently verified. Use a selected idea to create a new novel/book project or article dossier, or copy article ideas into a selected blog keyword bank. This does not generate or publish content. Google Play Books preparation is planned for RC49.

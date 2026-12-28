@@ -298,3 +298,25 @@ test('RC47 standalone market dossier, evidence grouping, original brief and proj
  const p=m.toProject({...a,confirm:true,author:'Author'});assert.equal(p.title,'Moonlit bakery');assert.equal(p.type,'novel');assert.equal(p.language,'en');assert.equal(p.chapters.length,0);assert.match(p.brief,/enchanted bakery/);
  const d2=m.save({...d,gaps:'Updated hypothesis'});assert.throws(()=>m.brief(a),/berubah/);assert.doesNotMatch(l.get({projectId:p.id}).brief,/Updated hypothesis/);m.remove(d2);assert.equal(l.get({projectId:p.id}).title,'Moonlit bakery');
 });
+test('RC48 series continuity includes only approved current prior recaps and preserves projects',async()=>{
+ const series=require('../lib/dashboard/longform-series');
+ let x=series.save({type:'novel',name:'RC48 Series',language:'en',author:'Writer',characters:'Recurring hero Aruna',world:'Shared city',research:'PRIVATE SERIES RESEARCH'});
+ let p1=fixture(),p2=fixture(),p3=fixture();const a=()=>({seriesId:x.id,revision:x.revision});
+ x=series.attach({...a(),projectId:p1.id});x=series.attach({...a(),projectId:p2.id});x=series.attach({...a(),projectId:p3.id});
+ assert.throws(()=>series.attach({...a(),projectId:p1.id}),/sudah/);
+ p1=l.writeChapter({...scope(p1),chapterId:p1.chapters[0].id,body:'RAW PRIVATE PROSE'});
+ x=series.saveRecap({...a(),projectId:p1.id,projectRevision:p1.revision,summary:'Approved preceding memory',characters:'Aruna travels',confirm:true});
+ x=series.saveRecap({...a(),projectId:p3.id,projectRevision:p3.revision,summary:'FUTURE SPOILER',confirm:true});
+ const arg={...scope(p2),chapterId:p2.chapters[0].id,excludeResearch:true};const ctx=l.context(arg);
+ assert.match(ctx.text,/Recurring hero Aruna/);assert.match(ctx.text,/Approved preceding memory/);assert.doesNotMatch(ctx.text,/RAW PRIVATE PROSE|FUTURE SPOILER|PRIVATE SERIES RESEARCH/);
+ const t=await l.createTask({...arg,action:'draft'});assert.match(t.prompt,/Approved preceding memory/);
+ assert.equal(series.projectInfo(scope(p2)).number,2);
+ assert.doesNotMatch(JSON.stringify(series.recapPreview({...a(),projectId:p1.id})),/RAW PRIVATE PROSE/);
+ const prev=p1.revision;p1=l.writeChapter({...scope(p1),chapterId:p1.chapters[0].id,body:'NEW PROSE'});
+ assert.doesNotMatch(l.context(arg).text,/Approved preceding memory/);
+ assert.throws(()=>series.saveRecap({...a(),projectId:p1.id,projectRevision:prev,summary:'Old',confirm:true}),/Revisi/);
+ assert.throws(()=>series.reorder({...a(),projectIds:[p1.id,p1.id,p2.id]}),/Urutan/);
+ x=series.reorder({...a(),projectIds:[p3.id,p2.id,p1.id]});assert.match(l.context(arg).text,/FUTURE SPOILER/);
+ x=series.detach({...a(),projectId:p3.id,confirm:true});assert.equal(l.get(scope(p3)).id,p3.id);
+ const v=series.createVolume({...a(),title:'New volume',confirm:true});assert.equal(v.project.language,'en');assert.equal(v.project.author,'Writer');assert.equal(v.series.volumes.length,3);
+});
