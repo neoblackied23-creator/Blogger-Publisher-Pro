@@ -10,7 +10,11 @@ Private self-hosted publishing workspace built on [irfnrdh/blogger-publisher](ht
 
 ## Windows standalone installer (x64)
 
-Download the Windows setup executable from [Releases](https://github.com/neoblackied23-creator/Blogger-Publisher-Pro/releases/latest) after the Windows installer workflow finishes. It packages Node.js 24 and the locked application dependencies, so normal startup needs no separate Node or npm installation. Choose a new/empty destination (the default is under the current user's LocalAppData). Existing installations should use the cumulative patch. Start the dashboard from the Start Menu or Start-Dashboard.cmd; use your original Windows profile and workspace if migrating private data. The executable is unsigned; verify SHA256SUMS.txt before opening. Source and Windows smoke test are in the standalone workflow. RC61 is a release candidate, not final.
+Download the Windows setup executable from [Releases](https://github.com/neoblackied23-creator/Blogger-Publisher-Pro/releases/latest) after the Windows installer workflow finishes. It packages Node.js 24 and the locked application dependencies, so normal startup needs no separate Node or npm installation. Choose a new/empty destination (the default is under the current user's LocalAppData). Existing installations should use the cumulative patch. Start the dashboard from the Start Menu or Start-Dashboard.cmd; use your original Windows profile and workspace if migrating private data. The executable is unsigned; verify SHA256SUMS.txt before opening. Source and Windows smoke test are in the standalone workflow. RC62 is a release candidate, not final.
+
+## v1.6.0-rc.62 — Migration Manager
+
+Encrypted private backups, staged restore into a new workspace, migration mode blocking workers and MCP, optional manual Drive upload and daily local snapshots. See [migration guide](docs/migration-rc62.md).
 
 ## v1.6.0-rc.61 — Google account and blog discovery
 

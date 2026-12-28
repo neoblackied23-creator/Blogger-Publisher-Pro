@@ -1,3 +1,9 @@
+## 1.6.0-rc.62
+
+- Add encrypted workspace/private-data migration, verification, guarded offline restore and explicit cutover lock.
+- Add dashboard backup download, verify and optional encrypted Google Drive upload.
+- Add opt-in daily local snapshots and migration runbook.
+
 ## 1.6.0-rc.61
 
 - Remote Google Blogger OAuth account onboarding, verified email, automatic blog discovery, selection before saving; legacy OAuth retained. Credential-specific refresh client and selection filtering. Dashboard admin login remains unchanged.
