@@ -461,7 +461,7 @@ test('RC21 catalog matches advertised schemas; invalid nested arguments are reje
  const client=new Client({name:'audit-fixture',version:'1.0.0'}),transport=new StreamableHTTPClientTransport(new URL(base+'/mcp'),{requestInit:{headers:{Authorization:'Bearer '+key}}});
  const scope={accountId:'alpha',blogId:'1'};
  try{await client.connect(transport);const tools=(await client.listTools()).tools,cap=await client.callTool({name:'get_mcp_capabilities',arguments:{}}),catalog=JSON.parse(cap.content[0].text);
- assert.equal(catalog.toolCount,257);assert.equal(catalog.toolCount,tools.length);assert.equal(new Set(tools.map(x=>x.name)).size,tools.length);
+ assert.equal(catalog.toolCount,267);assert.equal(catalog.toolCount,tools.length);assert.equal(new Set(tools.map(x=>x.name)).size,tools.length);
  assert.equal((await fetch(base+'/dashboard/api/studio/mcp-capabilities')).status,401);const dashboard=await(await req('/dashboard/api/studio/mcp-capabilities')).json();assert.deepEqual(dashboard,catalog);
  const count=s.listArticles().length;const bad=[['create_draft',{...scope,title:'invalid',body:'Body',labels:'string'}],['create_draft',{...scope,title:'invalid',body:'Body',unexpected:true}],['save_super_page',{...scope,title:'RC21 invalid page',blocks:[{type:'link',label:'Go',url:'https://example.org',affiliate:'false'}]}],['save_content_plan',{...scope,name:'bad',niche:'Tech',startDate:'2027-01-01',items:[{topic:'bad',role:'bad'}]}],['upload_media_asset',{...scope,title:'bad upload',base64:'ZmFrZQ==',rightToUse:'true'}],['list_writing_tasks',{accountId:'alpha'}]];
  for(const [name,args] of bad){const r=await client.callTool({name,arguments:args});assert.equal(r.isError,true,name);assert.doesNotMatch(JSON.stringify(r),/refresh_token|fixture-key/);}
@@ -1080,4 +1080,14 @@ test('RC46 illustration dashboard and MCP routes require auth, prompt is scoped'
  const path='/dashboard/api/studio/longform/illustrations?projectId='+p.id;assert.equal((await fetch(base+path)).status,401);assert.deepEqual(await(await req(path)).json(),[]);
  const result=await req('/mcp',{jsonrpc:'2.0',id:4601,method:'tools/call',params:{name:'longform_illustration_prompt',arguments:{projectId:p.id,chapterId:p.chapters[0].id,instruction:'A forest'}}},{Accept:'application/json, text/event-stream','X-API-Key':key});assert.equal(result.status,200);assert.match(await result.text(),/A forest/);
  const html=await(await req('/')).text();assert.match(html,/lf-book-illGenerate/);assert.match(html,/lf-novel-illSave/);
+});
+test('RC47 authenticated Market Research, MCP and article keyword/dossier transfer',async()=>{
+ const m=require('../lib/dashboard/market-research'),kw=require('../lib/dashboard/keywords'),research=require('../lib/dashboard/research');
+ const url='/dashboard/api/studio/market/list';assert.equal((await fetch(base+url)).status,401);
+ const payload={name:'RC47 Article niche',type:'article',language:'id',region:'Indonesia',niche:'Calibration',ideas:[{keyword:'RC47 calibration',topic:'RC47 Calibration guide',intent:'informational',angle:'Practical original explanation'}],comparables:[{title:'Reference',url:'https://example.org/rc47',observedOn:'2026-12-28',notes:'Research note'}]};
+ const r=await req('/mcp',{jsonrpc:'2.0',id:4701,method:'tools/call',params:{name:'save_market_research',arguments:payload}},{Accept:'application/json, text/event-stream','X-API-Key':key});assert.equal(r.status,200);assert.match(await r.text(),/RC47 Article niche/);
+ const d=m.list({type:'article'}).find(x=>x.name===payload.name),a={id:d.id,revision:d.revision,keyword:'RC47 calibration',accountId:'alpha',blogId:'1',confirm:true};
+ const bank=await(await req('/dashboard/api/studio/market/bank',a)).json();assert.equal(bank.rows[0].interest,null);assert.equal(kw.list(a).some(x=>x.id===bank.id),true);
+ const dossier=await(await req('/dashboard/api/studio/market/dossier',a)).json();assert.equal(research.get({...a,id:dossier.id}).sources[0].reviewedBySubmitter,false);assert.equal(dossier.topic,'RC47 Calibration guide');assert.equal((await req('/dashboard/api/studio/market/bank',{...a,accountId:'beta'})).status,404);
+ const h=await(await req('/')).text();assert.match(h,/view-market-research/);assert.equal((await req('/dashboard/assets/market-research.js')).status,200);
 });

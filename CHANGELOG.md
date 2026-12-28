@@ -1,3 +1,9 @@
+## 1.6.0-rc.47 — Market & Keyword Research
+
+- Independent article/book/novel market dossiers with research prompts, original candidate ideas, comparable works and source/date/region-backed submitted observations.
+- Same-dataset metric grouping; no live volumes or invented sales estimates. Transfer selected ideas to Book/Novel Studio, blog keyword banks or article research dossiers.
+- Google Play Books publishing preparation added to RC49 roadmap (no direct upload implemented).
+
 ## 1.6.0-rc.46 — Illustration Studio
 
 - Per-project visual direction, chapter-specific prompts, authorized PNG/JPEG versions, OpenAI Image API generation or externally created images through dashboard/MCP.

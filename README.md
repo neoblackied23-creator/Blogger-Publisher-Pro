@@ -8,6 +8,10 @@ Private self-hosted publishing workspace built on [irfnrdh/blogger-publisher](ht
 
 - [SEO Writing & Content Studio — feature reference and proposed roadmap](docs/seo-writing-reference.md) (24 Dec 2026). This is a requirements reference, not shipped functionality.
 
+## v1.6.0-rc.47 — Market & Keyword Research
+
+Open Market Research to save independent research for an article, book or novel. Use the Muse research prompt, record candidate keywords, comparable titles/URLs, dates, observations and original angles. Observations are submitter-reported, not live or independently verified. Use a selected idea to create a new novel/book project or article dossier, or copy article ideas into a selected blog keyword bank. This does not generate or publish content. Google Play Books preparation is planned for RC49.
+
 ## v1.6.0-rc.46 — Illustration Studio
 
 In Novel/Book Studio, save visual style, select a chapter, prepare a prompt for Muse, upload authorized PNG/JPEG or generate with configured OpenAI Image API (explicit consent). Choose chapter start/end for each version, or detach/delete. Export EPUB/DOCX/HTML includes selected illustrations, ZIP includes image files and placements; Markdown is text-only. Limit 60 versions, 50 MB stored, 20 selected images / 20 MB. Review final layout and AI-origin metadata before publishing. No automatic provider retries or platform upload.
