@@ -11,3 +11,30 @@ test('scheduled generation remains per-blog and pauses when topics exhausted',as
 test('image generation uses mocked endpoint and passes bytes to CDN; failure keeps draft unqueued',async()=>{const r=await p.generateImage({...target,prompt:'An editorial image'},async(url,opts)=>{assert.equal(url,'https://api.openai.com/v1/images/generations');assert.equal(JSON.parse(opts.body).n,1);return{ok:true,json:async()=>({data:[{b64_json:'ZmFrZQ=='}]})};},async input=>{assert.equal(input.blogId,'11');return{url:'https://example.com/img.jpeg'};});assert.equal(r.url,'https://example.com/img.jpeg');const x=await a.generateOne({...config,image:true,queue:true},'Image failure',{generate:async()=>({title:'Image failure',body:'Body'}),image:async()=>{throw Error('mock failure');}});assert.ok(x.warning);assert.equal(s.getArticle(x.articleId).status,'draft');});
 test('bulk blocks cross-account selection and backup exports without credentials',async()=>{const article=s.listArticles()[0];await assert.rejects(()=>a.bulkPublish({accountId:'two',blogId:'22',ids:[article.id],mode:'queue',confirm:true}));const backup=a.backup();assert.doesNotMatch(JSON.stringify(backup),/test-key|refresh_token|remoteId/);const r=a.restoreDrafts({backup,confirm:true});assert.equal(r.restored,0);assert.equal(r.skipped,backup.articles.length);});
 test('same-blog import stores remote ID and never inserts new post on repeated import',async()=>{const fake=()=>({posts:{get:async()=>({data:{id:'p1',title:'Existing article',content:'<p>Hello</p>',status:'LIVE',url:'https://example.com/p'}})}});const result=await s.importRemote('one','11','p1',fake);assert.equal(result.remoteId,'p1');assert.equal(result.remoteStatus,'published');const again=await s.importRemote('one','11','p1',()=>{throw Error('must not call');});assert.equal(again.id,result.id);});
+test('RC66 direct batch applies optional SEO pipeline, valid visible FAQ, supplied generated feature, local duplicate skip',async()=>{
+ const cfg={...config,topics:['RC66 Useful guide'],queue:true,image:true,postProcess:{faqSchema:true,featuredImage:true,avoidDuplicate:true,internalLinks:true}};
+ const b=a.createAutoBatch(cfg,false).batch;let call=0;const deps={generate:async({topic})=>({title:topic,body:'## FAQ\n\n### What is the guide?\n\nA practical answer.'}),image:async()=>{call++;return{url:'https://example.com/rc66-photo.jpg'};}};
+ await a.runBatch(b.id,deps);const item=a.batchList().find(x=>x.id===b.id).items[0],saved=s.getArticle(item.articleId);
+ assert.equal(item.status,'done');assert.equal(saved.featuredImageUrl,'https://example.com/rc66-photo.jpg');assert.equal(saved.faqSchemaEnabled,true);assert.equal(saved.status,'queued');assert.equal(saved.generationReport.kind,'generation-snapshot');assert.equal(item.report.faqSchema,'enabled');assert.match(s.renderArticle(saved,{hero:true}).html,/application\/ld\+json/);assert.equal(call,1);
+ const b2=a.createAutoBatch(cfg,false).batch;await a.runBatch(b2.id,deps);assert.equal(a.batchList().find(x=>x.id===b2.id).items[0].status,'skipped');assert.equal(call,1);
+ const b3=a.createAutoBatch({...cfg,topics:['RC66 missing image']},false).batch;await a.runBatch(b3.id,{...deps,image:async()=>{throw Error('offline');}});const i3=a.batchList().find(x=>x.id===b3.id).items[0];assert.equal(s.getArticle(i3.articleId).status,'draft');assert.match(i3.warning,/Gambar gagal/);
+});
+test('RC66 Muse batch no direct API, scope-checked gallery, confirmation for queue, idempotent completion, invalid FAQ advisory',async()=>{
+ const m=require('../lib/dashboard/muse'),media=require('../lib/dashboard/media'),input={...target,provider:'muse',topics:['RC66 Muse topic'],postProcess:{featuredImage:true,faqSchema:true,avoidDuplicate:true},queue:true};
+ assert.throws(()=>a.createAutoBatch(input,false),/Konfirmasi/);
+ const other={accountId:'two',blogId:'22'},wrong=media.register({...other,title:'Wrong',url:'https://example.com/wrong.jpg',rightToUse:true}),pic=media.register({...target,title:'Feature',url:'https://example.com/rc66-muse.jpg',alt:'An open notebook',rightToUse:true});
+ const task=a.createAutoBatch({...input,confirm:true},false).tasks[0];assert.equal(task.queueOnComplete,true);assert.match(task.editorialPrompt,/FAQ/);const c=m.claim(task.id);
+ const args={id:c.id,leaseToken:c.leaseToken,title:'RC66 Muse topic',body:'Plain text without FAQ.'};
+ assert.throws(()=>m.complete({...args,imageAssetId:wrong.id}),/tidak ditemukan/);
+ const r=m.complete({...args,imageAssetId:pic.id});assert.equal(r.status,'queued');assert.equal(r.featuredImageUrl,pic.url);assert.equal(r.featuredImageAlt,pic.alt);assert.equal(r.faqSchemaEnabled,false);assert.equal(r.generationReport.faqSchema,'not-valid');
+ s.queueArticle(r.id,false);assert.equal(m.complete({...args,imageAssetId:pic.id}).status,'draft');
+ const t=a.createAutoBatch({...input,topics:['RC66 Muse no image'],confirm:true},false).tasks[0],claim=m.claim(t.id);const missing=m.complete({id:t.id,leaseToken:claim.leaseToken,title:t.topic,body:'Some prose.'});assert.equal(missing.status,'draft');assert.equal(missing.generationReport.featuredImage,'missing');
+ const legacy=m.create({...target,topics:['Legacy Muse']})[0],l=m.claim(legacy.id);assert.equal(m.complete({id:l.id,leaseToken:l.leaseToken,title:l.topic,body:'Legacy draft'}).status,'draft');
+});
+test('RC66 duplicate guard checks normalized title in selected LIVE snapshot before calling provider',async()=>{
+ const idx=require('../lib/dashboard/remote-link-index');await idx.sync(target,()=>({posts:{list:async()=>({data:{items:[{id:'old-66',status:'LIVE',title:'RC66 Existing Live',url:'https://example.com/rc66-existing'}]}})}}));
+ const b=a.createAutoBatch({...config,topics:['rc66 existing live'],postProcess:{avoidDuplicate:true}},false).batch;let calls=0;
+ await a.runBatch(b.id,{generate:async()=>{calls++;return{title:'rc66 existing live',body:'Content'};}});
+ assert.equal(calls,0);assert.equal(a.batchList().find(x=>x.id===b.id).items[0].status,'skipped');
+ const other={accountId:'two',blogId:'22'};assert.equal(require('../lib/dashboard/generation-finish').duplicate(other,'rc66 existing live'),false);
+});

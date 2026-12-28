@@ -1,3 +1,29 @@
+## 1.6.0-rc.67
+
+- Cumulative release of RC63–RC66: article title normalization, scoped LIVE internal links, humanizer, FAQ schema, feature image presets, Muse Auto Blogging and generation reports.
+- Universal patch supports RC1–RC67, including RC62 direct upgrade; tests cover custom Unicode/spaced paths, source backup, private data preservation, and corrupt payload rejection. Windows standalone build runs regression and installed-dashboard checks before GitHub release.
+- Real-account UAT and Windows installer workflow completion remain separate release checks.
+
+## 1.6.0-rc.66
+
+- Auto Blogging adds Muse MCP batches alongside direct providers, optional scoped featured image from authorized gallery, FAQ schema, internal links, local/LIVE snapshot title deduplication, and per-article advisory SEO report. Explicit queue opt-in only; missing requested image leaves draft. Existing Muse writing tasks and schedules unchanged.
+- New create_auto_blog_batch MCP tool (309 total); existing direct schedules may opt into post-processing. Muse polling remains external.
+
+## 1.6.0-rc.65
+
+- Select scoped Media Hub asset as Blogger featured image with preview token, explicit confirmation, editable alt metadata, no source changes and no duplicate insertion. Clear selection without deleting images already in the article.
+- Center-crop presets for 1200×630, 1280×720, 1080×1080 and 1080×1350, browser and optional ImageMagick server optimization, local output image preview, richer publication image audit. Two MCP tools (308 total).
+
+## 1.6.0-rc.64
+
+- Article Humanizer uses existing revision sessions, comparison of numeric tokens, repeated phrases, sentence length and links, with explicit preview and confirmation before local application.
+- Optional draft FAQPage JSON-LD preview and enable/disable for Blogger publishing. Generated only from visible FAQ pairs; sanitized raw content, invalid FAQs skipped. Five new MCP tools (306 total).
+
+## 1.6.0-rc.63
+
+- Normalize article publication HTML for Blogger and WordPress, remove matching body H1, demote remaining H1, repair skipped heading levels; move or insert explicit Blogger featured image without duplicating it. Stored source and existing remote posts are untouched until explicit publication.
+- Add scoped, paginated LIVE Blogger metadata index for internal-link suggestions, audit and local insertion; dashboard sync and two MCP tools. No remote writes; failed sync retains prior complete snapshot.
+
 ## 1.6.0-rc.62
 
 - Add encrypted workspace/private-data migration, verification, guarded offline restore and explicit cutover lock.

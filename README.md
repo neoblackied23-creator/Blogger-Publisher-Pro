@@ -10,7 +10,11 @@ Private self-hosted publishing workspace built on [irfnrdh/blogger-publisher](ht
 
 ## Windows standalone installer (x64)
 
-Download the Windows setup executable from [Releases](https://github.com/neoblackied23-creator/Blogger-Publisher-Pro/releases/latest) after the Windows installer workflow finishes. It packages Node.js 24 and the locked application dependencies, so normal startup needs no separate Node or npm installation. Choose a new/empty destination (the default is under the current user's LocalAppData). Existing installations should use the cumulative patch. Start the dashboard from the Start Menu or Start-Dashboard.cmd; use your original Windows profile and workspace if migrating private data. The executable is unsigned; verify SHA256SUMS.txt before opening. Source and Windows smoke test are in the standalone workflow. RC62 is a release candidate, not final.
+Download the Windows setup executable from [Releases](https://github.com/neoblackied23-creator/Blogger-Publisher-Pro/releases/latest) after the Windows installer workflow finishes. It packages Node.js 24 and the locked application dependencies, so normal startup needs no separate Node or npm installation. Choose a new/empty destination (the default is under the current user's LocalAppData). Existing installations should use the cumulative patch. Start the dashboard from the Start Menu or Start-Dashboard.cmd; use your original Windows profile and workspace if migrating private data. The executable is unsigned; verify SHA256SUMS.txt before opening. Source and Windows smoke test are in the standalone workflow. RC67 is a release candidate pending real-account UAT.
+
+## v1.6.0-rc.67 — Cumulative publishing upgrade
+
+Upgrade directly from RC62 (or supported older releases) using the cumulative patch: extract separately, run Apply-Patch.cmd, select the actual application folder, stop the old server and confirm. Preserve your existing Windows profile and workspace; never overwrite an existing install using the standalone EXE. RC63–RC66 changes include heading normalization, internal links, Humanizer, optional FAQ schema, featured image selection and Muse Auto Blogging. See CHANGELOG for details.
 
 ## v1.6.0-rc.62 — Migration Manager
 
@@ -400,3 +404,29 @@ Run `npm test` after dependency installation. This candidate passed 25 local aut
 ## License
 
 MIT, original copyright © 2026 @irfnrdh - Irfannur Diah (or respective authors). Baseline imported from upstream commit `9e51b9740b340c96be7aa93159d1c3532906c9f3`. See [LICENSE](LICENSE).
+
+
+### RC63 — Article headings and remote internal-link index
+
+On publishing, Blogger and WordPress already render the title separately. Matching body H1 is removed, other H1 becomes H2, and skipped heading levels are reduced. Explicit Blogger featured image is moved to the start if standalone, or inserted if absent; mixed inline images are not rearranged. Local Markdown is unchanged. The publish dry-run reports formatting changes. Existing posts are not changed automatically.
+
+In Internal Linking, select the target blog and use **Sinkronkan artikel Blogger**, or call MCP `sync_remote_link_index` then `suggest_internal_links` / `audit_internal_links`. `get_remote_link_index_status` reports timestamp and count. Sync uses authenticated Blogger LIVE metadata, no body import or external URL fetch, up to 5,000 posts/100 pages. Re-sync periodically; failure preserves the previous snapshot. Graph outbound and orphan analysis remain limited to locally stored bodies.
+
+### RC64 — Article Humanizer and FAQ schema
+
+- Content Rewriter / Humanizer: select an article and naturalize mode, use Muse (get_rewrite / save_rewrite_version) or a configured AI provider. Compare saved versions, then explicitly save to a new draft or replace the local original. Naturalize apply requires confirm=true and previewToken returned by comparison. Metrics are advisory, not factual verification or AI detection.
+- Content Quality: preview FAQ schema from a visible top-level FAQ section (English/Indonesian heading) and question subheadings with answers. Enable or disable for later Blogger publishing, never modifies an existing remote post automatically. Invalid schema is skipped; raw scripts remain sanitized. CMS may remove JSON-LD and rich results are not guaranteed. WordPress copy workflow does not transfer this setting yet.
+- MCP: create_article_humanize, compare_article_humanize, apply_article_humanize, preview_article_faq_schema, set_article_faq_schema.
+
+### RC65 — Featured image and thumbnail presets
+
+- Media Hub: choose a saved article, select **Jadikan featured** on a gallery asset, review URL, alt and placement, then apply. This stores local metadata; the Blogger render inserts or relocates a stand-alone image at publication, fills empty alt when supplied, preserves existing nonempty alt and does not duplicate an existing inline image. Clear featured metadata only; inline body images remain. WordPress/Yield thumbnail mapping is unchanged.
+- In upload mode choose browser or optional ImageMagick 7, then a size preset. Center crop/upscale produces an exact preset size; retain ratio mode does not upscale. Preview local result and compare byte sizes before uploading. Animation stays original. No URL fetching.
+- Audit includes actual outgoing Blogger markup, missing alt and known upload size (350 KiB advisory). Preview is not verification of remote thumbnail rendering.
+- MCP: preview_featured_image, apply_featured_image; optimize_upload_media_asset accepts optimize.preset.
+
+### RC66 — Auto Blogging SEO workflow
+
+Auto Blogging now offers Muse (MCP Connector) batch generation without a direct AI API key, or direct AI API batches/schedules. The application cannot wake or schedule Muse itself; ask Muse to poll and claim jobs. Optional per-run postProcess fields: avoidDuplicate (exact normalized title in same blog local inventory and last complete LIVE index), internalLinks, faqSchema (only if visible FAQ passes validation), featuredImage (direct OpenAI image or scoped Muse imageAssetId from the gallery). New results include a local heuristic SEO generation snapshot. Scores and FAQ warnings are advisory, not Google rank or fact verification. Missing requested image leaves the article as a draft. Explicit queue=true and confirmation authorize the existing Blogger publish queue, which only delivers when its separate publication schedule is active. Old Muse tasks remain draft-only; repeated completion never requeues. If interrupted after local save, draft is recovered without retrying queue automatically.
+
+MCP: create_auto_blog_batch; complete_writing_task now accepts optional imageAssetId for eligible tasks, and create_generation_schedule accepts postProcess for direct providers. No additional WordPress/Yield or indexing API automation was added in RC66.

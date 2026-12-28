@@ -461,7 +461,7 @@ test('RC21 catalog matches advertised schemas; invalid nested arguments are reje
  const client=new Client({name:'audit-fixture',version:'1.0.0'}),transport=new StreamableHTTPClientTransport(new URL(base+'/mcp'),{requestInit:{headers:{Authorization:'Bearer '+key}}});
  const scope={accountId:'alpha',blogId:'1'};
  try{await client.connect(transport);const tools=(await client.listTools()).tools,cap=await client.callTool({name:'get_mcp_capabilities',arguments:{}}),catalog=JSON.parse(cap.content[0].text);
- assert.equal(catalog.toolCount,299);assert.equal(catalog.toolCount,tools.length);assert.equal(new Set(tools.map(x=>x.name)).size,tools.length);
+ assert.equal(catalog.toolCount,309);assert.equal(catalog.toolCount,tools.length);assert.equal(new Set(tools.map(x=>x.name)).size,tools.length);
  assert.equal((await fetch(base+'/dashboard/api/studio/mcp-capabilities')).status,401);const dashboard=await(await req('/dashboard/api/studio/mcp-capabilities')).json();assert.deepEqual(dashboard,catalog);
  const count=s.listArticles().length;const bad=[['create_draft',{...scope,title:'invalid',body:'Body',labels:'string'}],['create_draft',{...scope,title:'invalid',body:'Body',unexpected:true}],['save_super_page',{...scope,title:'RC21 invalid page',blocks:[{type:'link',label:'Go',url:'https://example.org',affiliate:'false'}]}],['save_content_plan',{...scope,name:'bad',niche:'Tech',startDate:'2027-01-01',items:[{topic:'bad',role:'bad'}]}],['upload_media_asset',{...scope,title:'bad upload',base64:'ZmFrZQ==',rightToUse:'true'}],['list_writing_tasks',{accountId:'alpha'}]];
  for(const [name,args] of bad){const r=await client.callTool({name,arguments:args});assert.equal(r.isError,true,name);assert.doesNotMatch(JSON.stringify(r),/refresh_token|fixture-key/);}
@@ -522,9 +522,9 @@ test('RC22 rewrite preserves original, scopes versions, compares links and appli
  assert.throws(()=>rw.create({...t,mode:'rewrite',title:'Unauthorized',body:'Text'}),/berizin/);
  const v=rw.save({...ctx,body:'Clearer content'});assert.equal(rw.save({...ctx,body:'Clearer content'}).id,v.id);
  assert.equal(s.getArticle(old.id).body,old.body);const c=rw.compare({...ctx,versionId:v.id});assert.deepEqual(c.missingUrls,['https://example.org/ref']);assert.equal(c.addedLines,1);
- const app=rw.apply({...ctx,versionId:v.id,action:'new-draft'});assert.equal(app.status,'draft');assert.equal(rw.apply({...ctx,versionId:v.id,action:'new-draft'}).articleId,app.articleId);assert.equal(s.getArticle(app.articleId).labels[0],'Tech');assert.equal(s.getArticle(old.id).body,old.body);
- const v2=rw.save({...ctx,body:'Even better content'});s.queueArticle(old.id);assert.throws(()=>rw.apply({...ctx,versionId:v2.id,action:'replace-local'}),/diantrekan/);
- s.queueArticle(old.id,false);s.saveArticle({...s.getArticle(old.id),body:'Source updated'},old.id);assert.throws(()=>rw.apply({...ctx,versionId:v2.id,action:'replace-local'}),/berubah/);
+ const app=rw.apply({...ctx,versionId:v.id,action:'new-draft',confirm:true,previewToken:c.previewToken});assert.equal(app.status,'draft');assert.equal(rw.apply({...ctx,versionId:v.id,action:'new-draft',confirm:true,previewToken:c.previewToken}).articleId,app.articleId);assert.equal(s.getArticle(app.articleId).labels[0],'Tech');assert.equal(s.getArticle(old.id).body,old.body);
+ const v2=rw.save({...ctx,body:'Even better content'});s.queueArticle(old.id);assert.throws(()=>rw.apply({...ctx,versionId:v2.id,action:'replace-local',confirm:true,previewToken:rw.compare({...ctx,versionId:v2.id}).previewToken}),/diantrekan/);
+ s.queueArticle(old.id,false);s.saveArticle({...s.getArticle(old.id),body:'Source updated'},old.id);assert.throws(()=>rw.apply({...ctx,versionId:v2.id,action:'replace-local',confirm:true,previewToken:rw.compare({...ctx,versionId:v2.id}).previewToken}),/berubah/);
  const next=rw.create({...t,articleId:old.id,mode:'refresh'}),v3=rw.save({...t,id:next.id,body:'Fresh text'});
  assert.equal(rw.apply({...t,id:next.id,versionId:v3.id,action:'replace-local'}).articleId,old.id);assert.equal(s.getArticle(old.id).body,'Fresh text');assert.equal(s.getArticle(old.id).status,'draft');
  const r=await req('/dashboard/assets/rewrite.js');assert.equal(r.status,200);
@@ -1131,7 +1131,7 @@ test('RC51–55 MCP replay, structured errors, metadata, pagination, health, gro
   assert.equal((await call('list_articles',{accountId:'beta',blogId:'2',query:'RC55 metadata',cursor:pag.nextCursor})).isError,true);
   assert.ok(Array.isArray((await call('list_articles',scope)).structuredContent.data));
   const h=(await call('health_check')).structuredContent.data;assert.equal(h.storageWritable,true);assert.equal(h.bloggerAccounts,2);assert.equal(h.remoteConnectivityVerified,false);
-  const groups=(await call('list_tool_groups',{group:'blogger'})).structuredContent.data;assert.equal(groups.groups.reduce((n,g)=>n+g.count,0),299);assert.ok(groups.tools.some(x=>x.name==='create_draft'));assert.ok(!groups.tools.some(x=>x.name==='publish_social_now'));
+  const groups=(await call('list_tool_groups',{group:'blogger'})).structuredContent.data;assert.equal(groups.groups.reduce((n,g)=>n+g.count,0),309);assert.ok(groups.tools.some(x=>x.name==='create_draft'));assert.ok(!groups.tools.some(x=>x.name==='publish_social_now'));
   const w=(await call('get_publishing_workflow_status',{...scope,articleId:a.id})).structuredContent.data;assert.equal(w.article.id,a.id);assert.equal(w.article.remoteUrl,null);assert.equal(w.remoteConnectivityVerified,false);
   assert.equal((await call('get_publishing_workflow_status',{accountId:'beta',blogId:'2',articleId:a.id})).isError,true);
  }finally{await client.close();}
@@ -1146,4 +1146,99 @@ test('RC51 journal blocks concurrent retry, replays successful result and caches
  const failed={id:'fake-remote',idempotencyKey:'rc55-timeout'};
  await assert.rejects(()=>r.execute('publish_article',failed,()=>{throw Error('secret upstream');}),e=>e.toolCode==='UNCERTAIN_PUBLISH'&&!e.message.includes('secret'));
  await assert.rejects(()=>r.execute('publish_article',failed,()=>{calls++;}),e=>e.toolCode==='UNCERTAIN_PUBLISH');assert.equal(calls,1);
+});
+
+test('RC63 publish normalizes duplicate title, headings and explicit featured image without editing local source',async()=>{
+ const t={accountId:'beta',blogId:'2'},title='An Original & Useful Title',image='https://img.example.com/hero.jpg';
+ const body='# An Original &amp; Useful Title\n\n### Different opening\n\nIntro paragraph.\n\n![Specific alt]('+image+')\n\n# More details\n\n```html\n<h1>Example</h1>\n```';
+ const a=s.saveArticle({...t,title,body,featuredImageUrl:image});let html;
+ const fake=()=>({posts:{insert:async x=>{html=x.requestBody.content;return{data:{id:'rc63-render',url:'https://example.org/rc63-render'}};}}});
+ await s.publishArticle(a.id,'draft',fake);
+ assert.match(html,/^<p><img[^>]*alt="Specific alt"/);assert.doesNotMatch(html,/<h1>/);assert.doesNotMatch(html,/An Original/);assert.match(html,/<h2>Different opening<\/h2>/);assert.match(html,/<h2>More details<\/h2>/);assert.match(html,/&lt;h1&gt;Example&lt;\/h1&gt;/);assert.equal((html.match(/hero\.jpg/g)||[]).length,1);assert.equal(s.getArticle(a.id).body,body);
+ const wp=s.renderArticle({title:'Title',body:'<h1>Title</h1><h3>New</h3>\n\nText'});assert.match(wp.html,/<h2>New<\/h2>/);assert.doesNotMatch(wp.html,/<h1>/);
+ const missing=s.renderArticle({title,body:'Intro',featuredImageUrl:image},{hero:true});assert.equal(missing.changes.featuredImage,'inserted');assert.match(missing.html,/^<p><img/);
+ const op=require('../lib/dashboard/operations').dryRun({...t,articleId:a.id});assert.equal(op.formatChanges.removedTitle,1);
+});
+test('RC63 Blogger LIVE metadata pagination feeds scoped suggestions, audit and preview without importing posts',async()=>{
+ const t={accountId:'alpha',blogId:'1'},other={accountId:'beta',blogId:'2'},idx=require('../lib/dashboard/remote-link-index'),il=require('../lib/dashboard/internal-links'),before=s.listArticles().length;
+ const item=(id,title,status='LIVE',blogId='1')=>({id,title,status,blog:{id:blogId},url:'https://example.org/'+id,labels:['Energy']});
+ let calls=0;
+ const fake=()=>({posts:{list:async p=>{calls++;assert.deepEqual(p.status,['live']);assert.equal(p.fetchBodies,false);return {data:p.pageToken?{items:[item('old-energy','Energy saving guide'),item('draft-energy','Energy draft','DRAFT'),item('cross-blog','Energy other','LIVE','2')]}:{items:[item('old-utility','Utility bills guide')],nextPageToken:'page2'}};}}});
+ assert.equal((await idx.sync(t,fake)).count,2);assert.equal(calls,2);assert.equal(s.listArticles().length,before);assert.equal(idx.status(other).count,0);
+ const a=s.saveArticle({...t,title:'Utility bills and energy saving',body:'Utility bills can change.\n\nEnergy saving guide can help.\n\n[Existing](https://example.org/old-utility)'});
+ const args={...t,id:a.id},audit=il.audit(args);assert.equal(audit.links[0].kind,'known-article');assert.equal(audit.summary.unknown,0);
+ const suggestions=il.suggest(args).suggestions;assert.ok(suggestions.some(x=>x.title==='Energy saving guide'));assert.ok(!suggestions.some(x=>/draft|other|Utility bills guide/.test(x.title)));
+ const targetIds=[suggestions.find(x=>x.title==='Energy saving guide').id],preview=il.preview({...args,targetIds,placement:'inline'});assert.equal(preview.added.length,1);assert.match(preview.body,/\[Energy saving guide\]/);
+ await assert.rejects(()=>idx.sync(t,()=>({posts:{list:async()=>{throw Error('offline');}}})));assert.equal(idx.status(t).count,2);
+ const response=await req('/dashboard/api/studio/internal-links/index?'+new URLSearchParams(t));assert.equal((await response.json()).count,2);
+ await idx.sync(t,()=>({posts:{list:async()=>({data:{items:[]}})}}));assert.equal(idx.status(t).count,0);assert.throws(()=>il.apply({...args,targetIds,placement:'inline',previewToken:preview.previewToken}),/blog ini/);
+});
+
+test('RC64 article humanizer compares factual tokens and requires explicit version preview, preserves source and safe metadata',async()=>{
+ const t={accountId:'beta',blogId:'2'},rw=require('../lib/dashboard/rewrite');
+ const a=s.saveArticle({...t,title:'Humanizer test',body:'Original with 25 examples. [Ref](https://example.org/ref).',featuredImageUrl:'https://example.org/image.jpg',slug:'humanizer-test'});
+ const x=rw.humanizeCreate({...t,articleId:a.id,language:'en'}),ctx={...t,id:x.id};
+ const v=rw.save({...ctx,body:'Revised with 30 examples.',origin:'muse'}),args={...ctx,versionId:v.id};
+ const c=rw.humanizeCompare(args);assert.deepEqual(c.readability.changedNumbers,{removed:['25'],added:['30']});assert.equal(c.missingUrls.length,1);
+ assert.throws(()=>rw.humanizeApply({...args,action:'new-draft'}),/konfirmasi/i);
+ assert.throws(()=>rw.humanizeApply({...args,action:'new-draft',confirm:true,previewToken:'bad'}),/preview/i);
+ const applied=rw.humanizeApply({...args,action:'new-draft',confirm:true,previewToken:c.previewToken}),draft=s.getArticle(applied.articleId);
+ assert.equal(draft.featuredImageUrl,a.featuredImageUrl);assert.equal(draft.slug,undefined);assert.equal(draft.status,'draft');assert.equal(s.getArticle(a.id).body,a.body);
+ assert.throws(()=>rw.humanizeCompare({...args,accountId:'alpha',blogId:'1'}),/tidak ditemukan/);
+});
+test('RC64 FAQ schema only generated from visible article, opt-in, stale checks, sanitization and local scope',async()=>{
+ const t={accountId:'beta',blogId:'2'},faq=require('../lib/dashboard/article-faq');
+ const a=s.saveArticle({...t,title:'FAQ test',body:'## Introduction\n\nSome prose.\n\n## FAQ\n\n### What is this?\n\nA useful answer with &lt;script&gt; as text.\n\n### How long?\n\nAbout 10 minutes.\n\n## Conclusion\n\nNot an FAQ.\n\n<script>alert(1)</script>'}),args={...t,id:a.id};
+ const p=faq.preview(args);assert.equal(p.valid,true);assert.equal(p.questionCount,2);assert.equal(p.enabled,false);assert.doesNotMatch(s.renderArticle(a).html,/application\/ld\+json/);
+ assert.equal(p.schema.mainEntity[1].acceptedAnswer.text,'About 10 minutes.');
+ assert.throws(()=>faq.set({...args,enabled:true,previewToken:p.previewToken}),/Konfirmasi/);
+ assert.throws(()=>faq.preview({...args,accountId:'alpha',blogId:'1'}),/tidak ditemukan/);
+ const enabled=faq.set({...args,enabled:true,confirm:true,previewToken:p.previewToken});assert.equal(enabled.faqSchemaEnabled,true);assert.equal(enabled.body,a.body);
+ const html=s.renderArticle(enabled).html;assert.equal((html.match(/<script/g)||[]).length,1);assert.doesNotMatch(html,/alert\(1\)/);assert.match(html,/\\u003cscript\\u003e/);
+ const parsed=JSON.parse(html.match(/<script type="application\/ld\+json">([^]*?)<\/script>/)[1]);assert.deepEqual(parsed,p.schema);
+ assert.throws(()=>faq.set({...args,enabled:false,confirm:true,previewToken:p.previewToken}),/kedaluwarsa/);
+ const bad=s.saveArticle({...enabled,body:'## FAQ\n\n### Same question?\n\nAnswer.\n\n### Same question?\n\nOther answer.'},a.id);assert.equal(faq.preview(args).valid,false);assert.equal(s.renderArticle(bad).changes.faqSchema,'invalid-skipped');assert.doesNotMatch(s.renderArticle(bad).html,/application\/ld\+json/);
+ const r=await req('/dashboard/api/studio/quality/faq-preview',args);assert.equal(r.status,200);assert.equal((await r.json()).valid,false);
+ assert.match(await(await req('/')).text(),/cq-faq-preview/);
+ const m=await req('/mcp',{jsonrpc:'2.0',id:6401,method:'tools/call',params:{name:'preview_article_faq_schema',arguments:args}},{Accept:'application/json, text/event-stream','X-API-Key':key});assert.equal(m.status,200);assert.match(await m.text(),/Pertanyaan berulang/);
+});
+
+test('RC65 featured image gallery preview is scoped, stale-safe and preserves body, alt and existing inline images',async()=>{
+ const t={accountId:'beta',blogId:'2'},media=require('../lib/dashboard/media'),asset=media.register({...t,title:'RC65 hero',alt:'Blue ceramic bowl',url:'https://example.org/rc65-bowl.jpg',rightToUse:true});
+ const a=s.saveArticle({...t,title:'RC65 hero test',body:'Intro.\n\n![]('+asset.url+')'}),args={...t,articleId:a.id,assetId:asset.id};
+ const p=media.previewFeatured(args);assert.equal(p.next.alt,'Blue ceramic bowl');assert.equal(p.formatChanges.featuredImage,'moved');assert.equal(p.firstImage,asset.url);
+ assert.throws(()=>media.previewFeatured({...args,accountId:'alpha',blogId:'1'}),/tidak ditemukan/);
+ assert.throws(()=>media.applyFeatured({...args,previewToken:p.previewToken}),/Konfirmasi/);
+ assert.throws(()=>media.applyFeatured({...args,confirm:true,previewToken:'invalid'}),/preview baru/);
+ const saved=media.applyFeatured({...args,confirm:true,previewToken:p.previewToken});assert.equal(saved.body,a.body);assert.equal(saved.featuredImageUrl,asset.url);
+ const rendered=s.renderArticle(saved,{hero:true});assert.match(rendered.html,/^<p><img[^>]+alt="Blue ceramic bowl"/);assert.equal((rendered.html.match(/rc65-bowl\.jpg/g)||[]).length,1);
+ assert.equal(media.auditImages(args).summary.publicationMissingAlt,0);
+ const old=s.saveArticle({...saved,body:'Intro.\n\n![Existing alt]('+asset.url+')'},a.id);
+ assert.match(s.renderArticle(old,{hero:true}).html,/alt="Existing alt"/);
+ assert.throws(()=>media.applyFeatured({...args,confirm:true,previewToken:p.previewToken}),/preview baru/);
+ const clear={...t,articleId:a.id,clear:true},cp=media.previewFeatured(clear);
+ const cleared=media.applyFeatured({...clear,confirm:true,previewToken:cp.previewToken});assert.equal(cleared.featuredImageUrl,'');assert.equal(cleared.featuredImageAlt,'');assert.match(cleared.body,/rc65-bowl/);
+ const next=s.saveArticle({...t,title:'No body image',body:'Content.'}),na={...args,articleId:next.id,alt:'An <example> & "quote"'};
+ const n=media.applyFeatured({...na,confirm:true,previewToken:media.previewFeatured(na).previewToken});
+ const html=s.renderArticle(n,{hero:true}).html;assert.match(html,/&lt;example&gt; &amp; &quot;quote&quot;/);assert.equal(n.body,next.body);
+ s.queueArticle(next.id);assert.throws(()=>media.applyFeatured({...na,confirm:true,previewToken:media.previewFeatured(na).previewToken}),/diantrekan/);s.queueArticle(next.id,false);
+ const r=await req('/dashboard/api/studio/media/preview-featured',args);assert.equal(r.status,200);
+ const m=await req('/mcp',{jsonrpc:'2.0',id:6501,method:'tools/call',params:{name:'preview_featured_image',arguments:args}},{Accept:'application/json, text/event-stream','X-API-Key':key});assert.equal(m.status,200);assert.match(await m.text(),/Blue ceramic bowl/);
+ assert.match(await(await req('/')).text(),/media-featured-apply/);
+});
+test('RC65 thumbnail presets validate exact center-cropped output when server engine is installed',async()=>{
+ const im=require('../lib/dashboard/image-processing'),t={accountId:'beta',blogId:'2'};
+ assert.equal(im.options({}).preset,'fit');assert.deepEqual(im.capabilities().presets['blog-featured'],[1200,630]);assert.throws(()=>im.options({preset:'invalid'}),/Preset/);
+ if(!im.capabilities().serverOptimizer)return;
+ const sample=require('node:child_process').execFileSync('magick',['-size','640x320','gradient:navy-white','png:-'],{timeout:10000,maxBuffer:1000000,windowsHide:true}).toString('base64');
+ for(const [preset,size] of Object.entries(im.presets)){if(!size)continue;const r=await im.optimize({...t,base64:sample,preset,format:'webp'});assert.deepEqual([r.result.width,r.result.height],size);assert.equal(r.result.format,'webp');assert.equal(r.preset,preset);}
+});
+
+test('RC66 authenticated Auto Blogging MCP and route, Muse result audit local scope',async()=>{
+ const t={accountId:'beta',blogId:'2'},args={...t,provider:'muse',topics:['RC66 MCP workflow'],postProcess:{faqSchema:true,avoidDuplicate:true}};
+ async function call(name,params){const r=await req('/mcp',{jsonrpc:'2.0',id:6601,method:'tools/call',params:{name,arguments:params}},{Accept:'application/json, text/event-stream','X-API-Key':key});assert.equal(r.status,200);const j=await r.json();assert.equal(j.result.isError,undefined,JSON.stringify(j));return JSON.parse(j.result.content[0].text);}
+ const batch=await call('create_auto_blog_batch',args),task=batch.tasks[0],claim=await call('claim_writing_task',{id:task.id});
+ const out=await call('complete_writing_task',{id:task.id,leaseToken:claim.leaseToken,title:task.topic,body:'## FAQ\n\n### What is this?\n\nA real answer.'});assert.equal(out.status,'draft');assert.equal(out.faqSchemaEnabled,true);assert.equal(out.generationReport.faqSchema,'enabled');
+ assert.equal((await fetch(base+'/dashboard/api/studio/auto-batches',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(args)})).status,401);
+ assert.match(await(await req('/')).text(),/auto-muse-tasks/);
 });

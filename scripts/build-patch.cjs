@@ -1,7 +1,7 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const root=path.resolve(__dirname,'..');
-const out=path.resolve(process.argv[2]||path.join(root,'..','patch-rc62'));
+const out=path.resolve(process.argv[2]||path.join(root,'..','patch-rc67'));
 if(fs.existsSync(out))throw Error('Output folder must not exist: '+out);
 const allowExt=/\.(js|cjs|json|md|txt|cmd|html|css)$/i;
 const dirs=['lib','bin','scripts','docs','tests'];

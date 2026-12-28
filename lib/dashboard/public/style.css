@@ -26,3 +26,5 @@
 .longform-pre,#view-novel-studio pre,#view-book-studio pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:35rem;overflow:auto;}
 
 .longform-cover-canvas{display:block;width:min(100%,320px);height:auto;border:1px solid var(--line,#d5dce3);border-radius:8px}.longform-cover-canvas[hidden]{display:none}
+
+#media-local-preview{max-width:100%;height:auto;border-radius:8px;}
