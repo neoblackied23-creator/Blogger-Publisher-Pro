@@ -1,3 +1,7 @@
+## 1.6.0-rc.60
+
+- RC56–60 cumulative: local diagnostics, private encrypted backup/staged restore, publication dry-run and persistent queue holds, local SEO audit, CSV reporting, optional Telegram alerts and lighter patch. Adds 10 MCP tools (299 total). Remote UAT pending.
+
 ## 1.6.0-rc.55 — Muse inspection follow-up
 
 - RC51: durable optional MCP idempotency keys for draft creation, Blogger sending/publishing and social direct schedule/send/proposals, plus status lookup.

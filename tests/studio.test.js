@@ -461,7 +461,7 @@ test('RC21 catalog matches advertised schemas; invalid nested arguments are reje
  const client=new Client({name:'audit-fixture',version:'1.0.0'}),transport=new StreamableHTTPClientTransport(new URL(base+'/mcp'),{requestInit:{headers:{Authorization:'Bearer '+key}}});
  const scope={accountId:'alpha',blogId:'1'};
  try{await client.connect(transport);const tools=(await client.listTools()).tools,cap=await client.callTool({name:'get_mcp_capabilities',arguments:{}}),catalog=JSON.parse(cap.content[0].text);
- assert.equal(catalog.toolCount,289);assert.equal(catalog.toolCount,tools.length);assert.equal(new Set(tools.map(x=>x.name)).size,tools.length);
+ assert.equal(catalog.toolCount,299);assert.equal(catalog.toolCount,tools.length);assert.equal(new Set(tools.map(x=>x.name)).size,tools.length);
  assert.equal((await fetch(base+'/dashboard/api/studio/mcp-capabilities')).status,401);const dashboard=await(await req('/dashboard/api/studio/mcp-capabilities')).json();assert.deepEqual(dashboard,catalog);
  const count=s.listArticles().length;const bad=[['create_draft',{...scope,title:'invalid',body:'Body',labels:'string'}],['create_draft',{...scope,title:'invalid',body:'Body',unexpected:true}],['save_super_page',{...scope,title:'RC21 invalid page',blocks:[{type:'link',label:'Go',url:'https://example.org',affiliate:'false'}]}],['save_content_plan',{...scope,name:'bad',niche:'Tech',startDate:'2027-01-01',items:[{topic:'bad',role:'bad'}]}],['upload_media_asset',{...scope,title:'bad upload',base64:'ZmFrZQ==',rightToUse:'true'}],['list_writing_tasks',{accountId:'alpha'}]];
  for(const [name,args] of bad){const r=await client.callTool({name,arguments:args});assert.equal(r.isError,true,name);assert.doesNotMatch(JSON.stringify(r),/refresh_token|fixture-key/);}
@@ -1131,7 +1131,7 @@ test('RC51–55 MCP replay, structured errors, metadata, pagination, health, gro
   assert.equal((await call('list_articles',{accountId:'beta',blogId:'2',query:'RC55 metadata',cursor:pag.nextCursor})).isError,true);
   assert.ok(Array.isArray((await call('list_articles',scope)).structuredContent.data));
   const h=(await call('health_check')).structuredContent.data;assert.equal(h.storageWritable,true);assert.equal(h.bloggerAccounts,2);assert.equal(h.remoteConnectivityVerified,false);
-  const groups=(await call('list_tool_groups',{group:'blogger'})).structuredContent.data;assert.equal(groups.groups.reduce((n,g)=>n+g.count,0),289);assert.ok(groups.tools.some(x=>x.name==='create_draft'));assert.ok(!groups.tools.some(x=>x.name==='publish_social_now'));
+  const groups=(await call('list_tool_groups',{group:'blogger'})).structuredContent.data;assert.equal(groups.groups.reduce((n,g)=>n+g.count,0),299);assert.ok(groups.tools.some(x=>x.name==='create_draft'));assert.ok(!groups.tools.some(x=>x.name==='publish_social_now'));
   const w=(await call('get_publishing_workflow_status',{...scope,articleId:a.id})).structuredContent.data;assert.equal(w.article.id,a.id);assert.equal(w.article.remoteUrl,null);assert.equal(w.remoteConnectivityVerified,false);
   assert.equal((await call('get_publishing_workflow_status',{accountId:'beta',blogId:'2',articleId:a.id})).isError,true);
  }finally{await client.close();}

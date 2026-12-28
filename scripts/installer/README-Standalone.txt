@@ -18,4 +18,4 @@ The installer does not carry credentials or your previous private data.
 
 Stop the old dashboard if port 1826 is in use. Do not stop the Cloudflare Tunnel.
 Enable-AutoStart.cmd is optional and runs only when this user logs in.
-RC55 remains a release candidate pending real account and VPS acceptance testing.
+RC60 remains a release candidate pending real account and VPS acceptance testing.

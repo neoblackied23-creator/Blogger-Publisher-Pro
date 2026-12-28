@@ -109,6 +109,10 @@ jobs:
           $zip = "dist\Blogger-Publisher-Pro-v$env:APP_VERSION-Universal-Cumulative-Patch.zip"
           node scripts/build-patch.cjs "$patch"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $lite = "dist\Blogger-Publisher-Pro-v$env:APP_VERSION-Lite-Cumulative-Patch.zip"
+          Compress-Archive -Path "$patch\*" -DestinationPath $lite
+          $hash = (Get-FileHash -Algorithm SHA256 $lite).Hash.ToLowerInvariant()
+          "$hash  $(Split-Path $lite -Leaf)" | Add-Content -Encoding ascii "dist\SHA256SUMS.txt"
           New-Item -ItemType Directory (Join-Path $patch 'runtime') | Out-Null
           Copy-Item (Join-Path $env:STAGE_DIR 'runtime\node.exe') (Join-Path $patch 'runtime\node.exe')
           Copy-Item (Join-Path $env:STAGE_DIR 'runtime\LICENSE.txt') (Join-Path $patch 'runtime\LICENSE.txt')
@@ -145,11 +149,13 @@ jobs:
           tag="v${version}"
           asset="dist/Blogger-Publisher-Pro-v${version}-Windows-x64-Setup.exe"
           patch="dist/Blogger-Publisher-Pro-v${version}-Universal-Cumulative-Patch.zip"
+          lite="dist/Blogger-Publisher-Pro-v${version}-Lite-Cumulative-Patch.zip"
+          test -f "$lite"
           test -f "$asset"
           test -f "$patch"
           if gh release view "$tag" >/dev/null 2>&1; then
-            gh release upload "$tag" "$asset" "$patch" dist/SHA256SUMS.txt --clobber
+            gh release upload "$tag" "$asset" "$patch" "$lite" dist/SHA256SUMS.txt --clobber
             gh release edit "$tag" --latest --prerelease=false
           else
-            gh release create "$tag" "$asset" "$patch" dist/SHA256SUMS.txt --target "$GITHUB_SHA" --title "Blogger Publisher Pro $tag - Windows Standalone" --notes "Windows x64 standalone installer with bundled Node.js 24 and dependencies. Fresh installation in an empty folder; cumulative patch for existing installations. RC55 remains a release candidate pending real VPS/account UAT. Installer is not code-signed." --latest
+            gh release create "$tag" "$asset" "$patch" "$lite" dist/SHA256SUMS.txt --target "$GITHUB_SHA" --title "Blogger Publisher Pro $tag - Windows Standalone" --notes "Windows x64 standalone installer with bundled Node.js 24 and dependencies. Fresh installation in an empty folder; cumulative patch for existing installations. RC60 remains a release candidate pending real VPS/account UAT. Installer is not code-signed." --latest
           fi

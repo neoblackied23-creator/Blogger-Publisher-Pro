@@ -10,7 +10,11 @@ Private self-hosted publishing workspace built on [irfnrdh/blogger-publisher](ht
 
 ## Windows standalone installer (x64)
 
-Download the Windows setup executable from [Releases](https://github.com/neoblackied23-creator/Blogger-Publisher-Pro/releases/latest) after the Windows installer workflow finishes. It packages Node.js 24 and the locked application dependencies, so normal startup needs no separate Node or npm installation. Choose a new/empty destination (the default is under the current user's LocalAppData). Existing installations should use the cumulative patch. Start the dashboard from the Start Menu or Start-Dashboard.cmd; use your original Windows profile and workspace if migrating private data. The executable is unsigned; verify SHA256SUMS.txt before opening. Source and Windows smoke test are in the standalone workflow. RC55 is a release candidate, not final.
+Download the Windows setup executable from [Releases](https://github.com/neoblackied23-creator/Blogger-Publisher-Pro/releases/latest) after the Windows installer workflow finishes. It packages Node.js 24 and the locked application dependencies, so normal startup needs no separate Node or npm installation. Choose a new/empty destination (the default is under the current user's LocalAppData). Existing installations should use the cumulative patch. Start the dashboard from the Start Menu or Start-Dashboard.cmd; use your original Windows profile and workspace if migrating private data. The executable is unsigned; verify SHA256SUMS.txt before opening. Source and Windows smoke test are in the standalone workflow. RC60 is a release candidate, not final.
+
+## v1.6.0-rc.60 — Operations, queue safety and backup
+
+See [RC60 operations guide](docs/operations-rc60.md) for deep diagnostics, read-only Blogger connectivity test, dry-run, held queues, encrypted private backup, SEO audit, CSV and optional Telegram reports. Lite cumulative patch is available from the Windows release workflow.
 
 ## v1.6.0-rc.55 — Muse reliability and publishing workflow
 
