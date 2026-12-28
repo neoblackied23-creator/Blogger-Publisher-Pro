@@ -1,3 +1,7 @@
+## 1.6.0-rc.61
+
+- Remote Google Blogger OAuth account onboarding, verified email, automatic blog discovery, selection before saving; legacy OAuth retained. Credential-specific refresh client and selection filtering. Dashboard admin login remains unchanged.
+
 ## 1.6.0-rc.60
 
 - RC56–60 cumulative: local diagnostics, private encrypted backup/staged restore, publication dry-run and persistent queue holds, local SEO audit, CSV reporting, optional Telegram alerts and lighter patch. Adds 10 MCP tools (299 total). Remote UAT pending.

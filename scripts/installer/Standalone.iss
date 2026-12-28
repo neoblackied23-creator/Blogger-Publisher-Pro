@@ -1,5 +1,5 @@
 #ifndef AppVersion
-  #define AppVersion "1.6.0-rc.60"
+  #define AppVersion "1.6.0-rc.61"
 #endif
 #ifndef StageDir
   #error "StageDir is required"
