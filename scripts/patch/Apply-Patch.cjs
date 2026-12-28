@@ -1,6 +1,6 @@
 'use strict';
 const fs=require('node:fs'), path=require('node:path'), os=require('node:os'), crypto=require('node:crypto'), net=require('node:net'), {execFileSync}=require('node:child_process'), readline=require('node:readline/promises');
-const ROOT=__dirname, PAYLOAD=path.join(ROOT,'payload'), VERSION='1.6.0-rc.50';
+const ROOT=__dirname, PAYLOAD=path.join(ROOT,'payload'), VERSION='1.6.0-rc.55';
 const hash=f=>crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex');
 function detectCommand(line){
  const m=String(line||'').match(/^\s*(?:"[^"]+"|\S+)\s+(?:"([^"]+?[\\/]bin[\\/]serve\.js)"|(.+?[\\/]bin[\\/]serve\.js))(?:\s|$)/i);
@@ -18,7 +18,7 @@ function listener(){
 }
 function validTarget(target){
  const pkg=JSON.parse(fs.readFileSync(path.join(target,'package.json'),'utf8'));
- if(pkg.name!=='blogger-publisher'||!/^1\.(3|4|5)\.\d+(?:-[\w.]+)?$|^1\.6\.0-rc\.(?:[1-9]|1[0-9]|2[0-9]|3[0-9]|4[0-9]|50)$/.test(pkg.version)||!fs.existsSync(path.join(target,'bin','serve.js')))throw Error('Folder bukan instalasi Blogger Publisher yang didukung.');
+ if(pkg.name!=='blogger-publisher'||!/^1\.(3|4|5)\.\d+(?:-[\w.]+)?$|^1\.6\.0-rc\.(?:[1-9]|1[0-9]|2[0-9]|3[0-9]|4[0-9]|5[0-5])$/.test(pkg.version)||!fs.existsSync(path.join(target,'bin','serve.js')))throw Error('Folder bukan instalasi Blogger Publisher yang didukung.');
  return pkg;
 }
 function safeFile(root,rel){
@@ -89,9 +89,9 @@ async function main(){
  const rl=readline.createInterface({input:process.stdin,output:process.stdout});
  try{
  const fresh=process.argv.includes('--fresh');
- if(fresh){console.log('Instalasi source baru RC50 ke folder pilihan Anda. Tidak mengubah data home.');const input=(await rl.question('Folder instalasi baru (path lengkap): ')).trim().replace(/^"(.*)"$/,'$1');if(!input)throw Error('Folder belum dipilih.');if(await listener())throw Error('Server aktif pada port 1826. Hentikan dulu sebelum memasang instalasi baru.');if((await rl.question('Buat instalasi baru? (Y/N): ')).trim().toLowerCase()!=='y')return;const r=installFresh(input);console.log('BERHASIL: '+r.count+' file. Jalankan Install-and-Start.cmd di folder baru.');return;}
+ if(fresh){console.log('Instalasi source baru RC55 ke folder pilihan Anda. Tidak mengubah data home.');const input=(await rl.question('Folder instalasi baru (path lengkap): ')).trim().replace(/^"(.*)"$/,'$1');if(!input)throw Error('Folder belum dipilih.');if(await listener())throw Error('Server aktif pada port 1826. Hentikan dulu sebelum memasang instalasi baru.');if((await rl.question('Buat instalasi baru? (Y/N): ')).trim().toLowerCase()!=='y')return;const r=installFresh(input);console.log('BERHASIL: '+r.count+' file. Jalankan Install-and-Start.cmd di folder baru.');return;}
  const detected=detectWindows();
- console.log('Blogger Publisher Pro - Patch Kumulatif RC1-RC50');
+ console.log('Blogger Publisher Pro - Patch Kumulatif RC1-RC55');
  if(detected)console.log('Server aktif terdeteksi: '+detected);
  const input=await rl.question('Folder instalasi'+(detected?' (Enter = lokasi terdeteksi)':' (isi path lengkap)')+': ');
  const selected=input.trim().replace(/^"(.*)"$/,'$1')||detected;

@@ -12,7 +12,7 @@ test('universal patch upgrades a spaced path, backs up source, protects user dat
   fs.writeFileSync(path.join(target,'.env'),'TEST=private');
   fs.mkdirSync(path.join(target,'articles'));fs.writeFileSync(path.join(target,'articles','keep.md'),'keep');
   const result=patch.apply(target);
-  assert.equal(require(path.join(target,'package.json')).version,'1.6.0-rc.50');
+  assert.equal(require(path.join(target,'package.json')).version,'1.6.0-rc.55');
   assert.equal(fs.readFileSync(path.join(result.backup,'bin','serve.js'),'utf8'),'// original');
   assert.equal(fs.readFileSync(path.join(target,'.env'),'utf8'),'TEST=private');
   assert.equal(fs.readFileSync(path.join(target,'articles','keep.md'),'utf8'),'keep');
@@ -21,16 +21,16 @@ test('universal patch upgrades a spaced path, backs up source, protects user dat
   const pkg=path.join(build,'payload','package.json');fs.appendFileSync(pkg,'bad');
   assert.throws(()=>patch.apply(target),/rusak/);
   assert.equal(fs.readFileSync(path.join(target,'.env'),'utf8'),'TEST=private');
-  fs.writeFileSync(path.join(target,'package.json'),JSON.stringify({name:'blogger-publisher',version:'1.6.0-rc.51'}));
+  fs.writeFileSync(path.join(target,'package.json'),JSON.stringify({name:'blogger-publisher',version:'1.6.0-rc.56'}));
   assert.throws(()=>patch.validTarget(target),/yang didukung/);
  }finally{fs.rmSync(tmp,{recursive:true,force:true});}
 });
-test('RC50 fresh installer rejects nonempty locations and verifies every declared asset',()=>{
+test('RC55 fresh installer rejects nonempty locations and verifies every declared asset',()=>{
  const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'bp-final-'));
  try{const build=path.join(tmp,'bundle'),target=path.join(tmp,'Portable Folder Ω'),workspace=path.join(tmp,'separate workspace');
  execFileSync(process.execPath,[path.join(__dirname,'../scripts/build-patch.cjs'),build]);
  const patch=require(path.join(build,'Apply-Patch.cjs'));fs.mkdirSync(workspace);fs.writeFileSync(path.join(workspace,'.env'),'SECRET=fixture');
- const r=patch.installFresh(target);assert.ok(r.count>100);assert.equal(patch.validTarget(target).version,'1.6.0-rc.50');assert.ok(patch.verifySource(target).includes('book-publishing.js'));
+ const r=patch.installFresh(target);assert.ok(r.count>100);assert.equal(patch.validTarget(target).version,'1.6.0-rc.55');assert.ok(patch.verifySource(target).includes('book-publishing.js'));
  assert.throws(()=>patch.installFresh(target),/folder kosong/);assert.equal(fs.readFileSync(path.join(workspace,'.env'),'utf8'),'SECRET=fixture');
  assert.equal(fs.existsSync(path.join(target,'.env')),false);assert.equal(fs.existsSync(path.join(target,'node_modules')),false);
  assert.equal(fs.existsSync(path.join(build,'Install-New.cmd')),true);

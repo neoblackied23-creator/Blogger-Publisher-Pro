@@ -10,7 +10,11 @@ Private self-hosted publishing workspace built on [irfnrdh/blogger-publisher](ht
 
 ## Windows standalone installer (x64)
 
-Download the Windows setup executable from [Releases](https://github.com/neoblackied23-creator/Blogger-Publisher-Pro/releases/latest) after the Windows installer workflow finishes. It packages Node.js 24 and the locked application dependencies, so normal startup needs no separate Node or npm installation. Choose a new/empty destination (the default is under the current user's LocalAppData). Existing installations should use the cumulative patch. Start the dashboard from the Start Menu or Start-Dashboard.cmd; use your original Windows profile and workspace if migrating private data. The executable is unsigned; verify SHA256SUMS.txt before opening. Source and Windows smoke test are in the standalone workflow. RC50 is a release candidate, not final.
+Download the Windows setup executable from [Releases](https://github.com/neoblackied23-creator/Blogger-Publisher-Pro/releases/latest) after the Windows installer workflow finishes. It packages Node.js 24 and the locked application dependencies, so normal startup needs no separate Node or npm installation. Choose a new/empty destination (the default is under the current user's LocalAppData). Existing installations should use the cumulative patch. Start the dashboard from the Start Menu or Start-Dashboard.cmd; use your original Windows profile and workspace if migrating private data. The executable is unsigned; verify SHA256SUMS.txt before opening. Source and Windows smoke test are in the standalone workflow. RC55 is a release candidate, not final.
+
+## v1.6.0-rc.55 — Muse reliability and publishing workflow
+
+Includes RC51–RC54 and a Windows standalone release. See [MCP reliability guide](docs/mcp-rc55.md) for optional idempotency keys, compact health, filtered catalog, metadata, pagination and workflow status. Existing clients can still use the original text payload and tool names. No live publishing was performed during testing.
 
 ## v1.6.0-rc.50 — Integrated release candidate
 

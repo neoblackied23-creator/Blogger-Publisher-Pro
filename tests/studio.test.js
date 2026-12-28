@@ -461,7 +461,7 @@ test('RC21 catalog matches advertised schemas; invalid nested arguments are reje
  const client=new Client({name:'audit-fixture',version:'1.0.0'}),transport=new StreamableHTTPClientTransport(new URL(base+'/mcp'),{requestInit:{headers:{Authorization:'Bearer '+key}}});
  const scope={accountId:'alpha',blogId:'1'};
  try{await client.connect(transport);const tools=(await client.listTools()).tools,cap=await client.callTool({name:'get_mcp_capabilities',arguments:{}}),catalog=JSON.parse(cap.content[0].text);
- assert.equal(catalog.toolCount,285);assert.equal(catalog.toolCount,tools.length);assert.equal(new Set(tools.map(x=>x.name)).size,tools.length);
+ assert.equal(catalog.toolCount,289);assert.equal(catalog.toolCount,tools.length);assert.equal(new Set(tools.map(x=>x.name)).size,tools.length);
  assert.equal((await fetch(base+'/dashboard/api/studio/mcp-capabilities')).status,401);const dashboard=await(await req('/dashboard/api/studio/mcp-capabilities')).json();assert.deepEqual(dashboard,catalog);
  const count=s.listArticles().length;const bad=[['create_draft',{...scope,title:'invalid',body:'Body',labels:'string'}],['create_draft',{...scope,title:'invalid',body:'Body',unexpected:true}],['save_super_page',{...scope,title:'RC21 invalid page',blocks:[{type:'link',label:'Go',url:'https://example.org',affiliate:'false'}]}],['save_content_plan',{...scope,name:'bad',niche:'Tech',startDate:'2027-01-01',items:[{topic:'bad',role:'bad'}]}],['upload_media_asset',{...scope,title:'bad upload',base64:'ZmFrZQ==',rightToUse:'true'}],['list_writing_tasks',{accountId:'alpha'}]];
  for(const [name,args] of bad){const r=await client.callTool({name,arguments:args});assert.equal(r.isError,true,name);assert.doesNotMatch(JSON.stringify(r),/refresh_token|fixture-key/);}
@@ -1106,4 +1106,44 @@ test('RC49 authenticated publishing center and Muse status tools',async()=>{
  const x=await(await req('/dashboard/api/studio/book-publishing/settings',{projectId:p.id,revision:0,kdpSelect:'not-enrolled'})).json();assert.equal(x.revision,1);
  const rec=await(await req('/dashboard/api/studio/book-publishing/record',{projectId:p.id,revision:1,projectRevision:p.revision,platform:'google-play-books',status:'planned',confirm:true})).json();assert.equal(rec.records['google-play-books'].status,'planned');
  const h=await(await req('/')).text();assert.match(h,/view-book-publishing/);assert.equal((await req('/dashboard/assets/book-publishing.js')).status,200);
+});
+
+test('RC51–55 MCP replay, structured errors, metadata, pagination, health, groups and scoped workflow',async()=>{
+ const {Client}=require('@modelcontextprotocol/sdk/client/index.js'),{StreamableHTTPClientTransport}=require('@modelcontextprotocol/sdk/client/streamableHttp.js');
+ const client=new Client({name:'rc55-test',version:'1.0.0'}),transport=new StreamableHTTPClientTransport(new URL(base+'/mcp'),{requestInit:{headers:{'X-API-Key':key}}});
+ const scope={accountId:'alpha',blogId:'1'},call=(name,args={})=>client.callTool({name,arguments:args});
+ try{
+  await client.connect(transport);
+  const args={...scope,title:'RC55 metadata unique',body:'Body',slug:'rc55-metadata',featuredImageUrl:'https://example.org/image.jpg',affiliateLinks:[{url:'https://example.org/product',label:'Product'}],affiliateDisclosure:'Affiliate notice',scheduledAt:'2028-01-01T08:00:00+07:00',idempotencyKey:'rc55-create'};
+  const first=await call('create_draft',args),a=first.structuredContent.data;
+  assert.deepEqual(a,JSON.parse(first.content[0].text));assert.equal(a.status,'draft');assert.equal(a.slug,args.slug);assert.equal(a.scheduledAt,'2028-01-01T01:00:00.000Z');
+  assert.equal((await call('create_draft',{...args})).structuredContent.data.id,a.id);
+  assert.equal(s.listArticles().filter(x=>x.title===args.title).length,1);
+  assert.equal((await call('create_draft',{...args,title:'different'})).structuredContent.error.code,'IDEMPOTENCY_CONFLICT');
+  assert.equal((await call('get_idempotency_status',{tool:'create_draft',idempotencyKey:args.idempotencyKey})).structuredContent.data.state,'completed');
+  assert.equal((await call('create_draft',{...scope,title:'bad link',body:'body',featuredImageUrl:'javascript:alert(1)'})).structuredContent.error.code,'INVALID_ARGUMENT');
+  const updated=(await call('update_article',{...scope,id:a.id,body:'Changed'})).structuredContent.data;assert.equal(updated.slug,args.slug);
+  await call('create_draft',{...scope,title:'RC55 metadata another',body:'second'});
+  const pag=(await call('list_articles',{...scope,query:'RC55 metadata',limit:1})).structuredContent.data;
+  assert.equal(pag.total,2);assert.equal(pag.articles.length,1);assert.ok(pag.nextCursor);
+  const page2=(await call('list_articles',{...scope,query:'RC55 metadata',limit:1,cursor:pag.nextCursor})).structuredContent.data;
+  assert.notEqual(page2.articles[0].id,pag.articles[0].id);assert.equal(page2.nextCursor,null);
+  assert.equal((await call('list_articles',{accountId:'beta',blogId:'2',query:'RC55 metadata',cursor:pag.nextCursor})).isError,true);
+  assert.ok(Array.isArray((await call('list_articles',scope)).structuredContent.data));
+  const h=(await call('health_check')).structuredContent.data;assert.equal(h.storageWritable,true);assert.equal(h.bloggerAccounts,2);assert.equal(h.remoteConnectivityVerified,false);
+  const groups=(await call('list_tool_groups',{group:'blogger'})).structuredContent.data;assert.equal(groups.groups.reduce((n,g)=>n+g.count,0),289);assert.ok(groups.tools.some(x=>x.name==='create_draft'));assert.ok(!groups.tools.some(x=>x.name==='publish_social_now'));
+  const w=(await call('get_publishing_workflow_status',{...scope,articleId:a.id})).structuredContent.data;assert.equal(w.article.id,a.id);assert.equal(w.article.remoteUrl,null);assert.equal(w.remoteConnectivityVerified,false);
+  assert.equal((await call('get_publishing_workflow_status',{accountId:'beta',blogId:'2',articleId:a.id})).isError,true);
+ }finally{await client.close();}
+});
+test('RC51 journal blocks concurrent retry, replays successful result and caches uncertain failures',async()=>{
+ const r=require('../lib/mcp/reliability');let calls=0,release;
+ const args={id:'fake-remote',idempotencyKey:'rc55-concurrent'};
+ const pending=r.execute('send_draft',args,async()=>{calls++;await new Promise(resolve=>release=resolve);return {remoteId:'fake'};});
+ await assert.rejects(()=>r.execute('send_draft',args,()=>{calls++;}),e=>e.toolCode==='REQUEST_IN_PROGRESS');
+ release();await pending;
+ assert.deepEqual(await r.execute('send_draft',args,()=>{calls++;}),{remoteId:'fake'});assert.equal(calls,1);
+ const failed={id:'fake-remote',idempotencyKey:'rc55-timeout'};
+ await assert.rejects(()=>r.execute('publish_article',failed,()=>{throw Error('secret upstream');}),e=>e.toolCode==='UNCERTAIN_PUBLISH'&&!e.message.includes('secret'));
+ await assert.rejects(()=>r.execute('publish_article',failed,()=>{calls++;}),e=>e.toolCode==='UNCERTAIN_PUBLISH');assert.equal(calls,1);
 });

@@ -1,3 +1,11 @@
+## 1.6.0-rc.55 — Muse inspection follow-up
+
+- RC51: durable optional MCP idempotency keys for draft creation, Blogger sending/publishing and social direct schedule/send/proposals, plus status lookup.
+- RC52: compact health check, structured results/error codes, filtered tool groups, opt-in list pagination; original text protocol maintained.
+- RC53: validated local article metadata with dashboard editing and earliest queued publish time.
+- RC54: scoped Blogger + social workflow tracker across months, with explicit delivery limitations.
+- RC55: cumulative patch and Windows installer build/verification; live accounts remain untested.
+
 ## 1.6.0-rc.50 — Integrated release candidate
 
 - Resolve Publishing Center/Brand profile DOM ID collisions; add direct handoff from Novel/Book Studio.
