@@ -1,3 +1,10 @@
+## 1.6.0-rc.50 — Integrated release candidate
+
+- Resolve Publishing Center/Brand profile DOM ID collisions; add direct handoff from Novel/Book Studio.
+- Reconcile legacy and Publishing Center reported publication status by newest record; preserve existing APIs.
+- Universal cumulative upgrade and optional fresh source installer for arbitrary empty folders, manifest integrity checks, all dashboard assets checked by live verifier.
+- Regression tests for complete navigation/asset loading, portable paths, file backup and protected data. No direct new external publishing API.
+
 ## 1.6.0-rc.49 — Publishing Center
 
 - Destination-specific readiness, metadata and separate local status for KDP, Google Play Books, QuarterFull including per-chapter status.

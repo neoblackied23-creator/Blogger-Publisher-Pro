@@ -8,6 +8,10 @@ Private self-hosted publishing workspace built on [irfnrdh/blogger-publisher](ht
 
 - [SEO Writing & Content Studio — feature reference and proposed roadmap](docs/seo-writing-reference.md) (24 Dec 2026). This is a requirements reference, not shipped functionality.
 
+## v1.6.0-rc.50 — Integrated release candidate
+
+RC50 combines the previously shipped features. Use the Universal Cumulative Patch to update RC1–RC49 (also permits reapplying RC50) from the real installation folder. For a separate, empty folder, use Install-New.cmd and then Install-and-Start.cmd. Node.js 24 LTS and npm are required. Keep the original Windows user profile and workspace to retain credentials, tokens, schedules and manuscripts. Back up the private data directory and workspace separately before upgrading. No cloud or platform credentials are embedded in the patch. Verify-Dashboard.cmd checks the running version, all declared assets, key menus and unauthenticated rejection of API/MCP. External platform publishing and provider behavior still require authenticated live account tests.
+
 ## v1.6.0-rc.49 — Publishing Center
 
 Select a book or novel, set rights, categories, ISBN/GGKEY, KDP Select and translation disclosure, and review independent destination checklists. Export a local ZIP (extract it first), targeted EPUB with selected embedded cover, KDP DOCX, or QuarterFull chapter text. For PDF use the print preview and Save as PDF; review pagination and cover separately. The system tracks submitter-reported title and QuarterFull chapter statuses with freshness markers; no remote upload, platform validation, or publishing credentials are implemented. Google automated content fetching requires separate publisher setup; the dashboard does not expose manuscripts for fetching. Validate EPUB using EPUBCheck or Kindle Previewer. Official references: [KDP formats](https://kdp.amazon.com/en_US/help/topic/G200634390), [KDP disclosure](https://kdp.amazon.com/en_US/help/topic/G200672390), [Google Play Books file requirements](https://support.google.com/books/partner/answer/3424254), [QuarterFull authors](https://authors.quarterfull.io/id/).

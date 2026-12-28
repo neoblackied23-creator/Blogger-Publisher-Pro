@@ -106,3 +106,11 @@ test('admin change requires old password, invalidates every session and preserve
  assert.equal(cfg.getOrCreateApiKey(),key);assert.equal(cfg.listAccounts().length,4);
  const raw=fs.readFileSync(path.join(cfg.BASE_DIR,'dashboard-admin.json'),'utf8');assert.doesNotMatch(raw,/new-fixture-pass-123|fixture-pass-12345/);
 });
+test('RC50 all dashboard navigation and declared static assets are compatible',async()=>{
+ const html=await(await fetch(base)).text(),ids=[...html.matchAll(/\sid="([^"]+)"/g)].map(m=>m[1]);
+ assert.equal(new Set(ids).size,ids.length,'duplicate DOM IDs');
+ const nav=[...new Set([...html.matchAll(/\bdata-view="([^"]+)"/g)].map(m=>m[1]))];
+ for(const view of nav)assert.ok(ids.includes('view-'+view),'missing view: '+view);
+ const files=[...new Set([...html.matchAll(/(?:src|href)="\/dashboard\/assets\/([a-z0-9.-]+)"/g)].map(m=>m[1]))];
+ for(const f of files){const r=await fetch(base+'/dashboard/assets/'+f);assert.equal(r.status,200,f);const contents=await r.text();if(f.endsWith('.js'))assert.doesNotThrow(()=>new (require('node:vm').Script)(contents,{filename:f}));}
+});

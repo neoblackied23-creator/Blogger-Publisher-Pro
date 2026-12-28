@@ -340,3 +340,11 @@ test('RC49 local publishing center records independent platform and chapter stat
  p=l.writeChapter({...scope(p),chapterId:p.chapters[0].id,body:'Updated chapter'});r=pub.inspect(a);assert.equal(r.chapters[0].record.stale,true);assert.equal(r.destinations.find(d=>d.platform==='kdp').record.stale,true);assert.equal(r.ai.textGeneratedRecorded,true);
  assert.equal(pub.inspect(scope(fixture('book'))).destinations.length,2);
 });
+test('RC50 publication records reconcile legacy and center without deleting manuscripts',()=>{
+ const pub=require('../lib/dashboard/book-publishing');let p=fixture('book');p=l.writeChapter({...scope(p),chapterId:p.chapters[0].id,body:'Retain manuscript'});
+ const a={projectId:p.id};pub.record({...a,revision:0,projectRevision:p.revision,platform:'kdp',status:'uploaded',confirm:true});
+ p=l.publication({...scope(p),platform:'kdp',status:'published',url:'https://example.org/book'});
+ assert.equal(pub.inspect(a).destinations.find(x=>x.platform==='kdp').record.status,'published');
+ pub.record({...a,revision:1,projectRevision:p.revision,platform:'kdp',status:'unpublished',confirm:true});
+ assert.equal(l.preflight(a).publication.kdp.status,'unpublished');assert.equal(l.get(a).chapters[0].body,'Retain manuscript');
+});
