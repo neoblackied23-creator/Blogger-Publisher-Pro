@@ -70,8 +70,13 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $target = Join-Path $env:RUNNER_TEMP 'Standalone Test Folder'
           $setup = Get-Item "dist\Blogger-Publisher-Pro-v$env:APP_VERSION-Windows-x64-Setup.exe"
-          $install = Start-Process -FilePath $setup.FullName -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/DIR="' + $target + '"') -Wait -PassThru
-          if ($install.ExitCode -ne 0) { throw "Installer failed: $($install.ExitCode)" }
+          $installLog = Join-Path $env:RUNNER_TEMP 'bp-install.log'
+          $setupArgs = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR="{0}" /LOG="{1}"' -f $target, $installLog
+          $install = Start-Process -FilePath $setup.FullName -ArgumentList $setupArgs -Wait -PassThru
+          if ($install.ExitCode -ne 0) {
+            if (Test-Path $installLog) { Get-Content $installLog -Tail 80 }
+            throw "Installer failed: $($install.ExitCode)"
+          }
           $node = Join-Path $target 'runtime\node.exe'
           & $node --version
           if ($LASTEXITCODE -ne 0) { throw 'Bundled Node failed' }
