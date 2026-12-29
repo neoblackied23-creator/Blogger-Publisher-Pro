@@ -1,0 +1,41 @@
+'use strict';
+const {test,after}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
+const home=fs.mkdtempSync(path.join(os.tmpdir(),'bp-rc75-'));process.env.HOME=home;process.env.USERPROFILE=home;delete process.env.YOUTUBE_DATA_API_KEY;
+const n=require('../lib/dashboard/news-discovery'),s=require('../lib/dashboard/studio'),m=require('../lib/dashboard/muse'),cfg=require('../lib/multiconfig');
+const scope={accountId:'fixture',blogId:'1'},id='aaaaaaaaaaa',key='fixture_private_key_123456',env='fixture_env_key_123456';
+cfg.saveAccountCredentials(scope.accountId,{tokens:{refresh_token:'fixture'}});cfg.saveAccountBlogs(scope.accountId,[{blogId:'1',name:'News'}]);
+after(()=>fs.rmSync(home,{recursive:true,force:true}));
+const rec={id,snippet:{title:'Original video seed',channelTitle:'Fixture Channel',publishedAt:'2026-12-28T08:00:00Z'},statistics:{viewCount:'100',likeCount:'0',commentCount:'42'}};
+const reply=items=>({ok:true,json:async()=>({items})});
+test('RC75 dashboard key is write-only, precedence and clear fallback explicit',async()=>{
+ assert.equal(n.youtubeSettings().configured,false);
+ process.env.YOUTUBE_DATA_API_KEY=env;assert.equal(n.youtubeSettings().source,'environment');
+ assert.throws(()=>n.saveYoutubeSettings({key:'bad key'}));assert.throws(()=>n.saveYoutubeSettings({clear:true,key}));
+ assert.equal(n.saveYoutubeSettings({key}).source,'dashboard');assert.ok(!JSON.stringify(n.youtubeSettings()).includes(key));assert.ok(!JSON.stringify(n.profile(scope)).includes(key));
+ const result=await n.testYoutubeSettings({fetcher:async(url,opts)=>{assert.equal(url.pathname,'/youtube/v3/i18nRegions');assert.equal(opts.headers['X-Goog-Api-Key'],key);assert.equal(url.searchParams.has('key'),false);return reply([{id:'US'}]);}});
+ assert.equal(result.connected,true);assert.ok(!JSON.stringify(result).includes(key));
+ assert.equal(n.saveYoutubeSettings({clear:true}).source,'environment');
+ delete process.env.YOUTUBE_DATA_API_KEY;assert.equal(n.youtubeSettings().configured,false);
+ n.saveYoutubeSettings({key});
+});
+test('RC75 current video details preserve zero, missing count, restrict scope/id and hide key',async()=>{
+ const calls=[];const fetcher=async(url,opts)=>{calls.push([url,opts]);return reply([rec]);};
+ const out=await n.videoDetails({...scope,videoId:id},{fetcher,now:Date.parse('2026-12-29T10:00:00Z')});
+ assert.equal(out.video.viewCount,100);assert.equal(out.video.likeCount,0);assert.equal(out.video.commentCount,42);
+ assert.equal(calls[0][0].host,'youtube.googleapis.com');assert.equal(calls[0][0].searchParams.get('id'),id);
+ assert.equal(calls[0][1].headers['X-Goog-Api-Key'],key);assert.ok(!JSON.stringify(out).includes(key));
+ const incomplete=await n.videoDetails({...scope,videoId:id},{fetcher:async()=>reply([{...rec,statistics:{viewCount:'bad'}}])});assert.equal(incomplete.video.likeCount,null);assert.equal(incomplete.video.viewCount,null);
+ await assert.rejects(n.videoDetails({...scope,blogId:'bad',videoId:id},{fetcher}));
+ await assert.rejects(n.videoDetails({...scope,videoId:'https://evil.example'},{fetcher}));
+ await assert.rejects(n.videoDetails({...scope,videoId:id},{fetcher:async()=>{throw Error(key);}}),e=>!e.message.includes(key));
+ const found=await n.discover({...scope,mode:'popular-chart'},{fetcher:async()=>reply([rec])});assert.equal(found.candidates[0].commentCount,42);
+});
+test('RC75 Muse claim fetches live metadata and retains only video identity in saved task; failure never loses lease',async()=>{
+ const task=n.createTask({...scope,topic:'News brief',videoUrl:'https://www.youtube.com/watch?v='+id});
+ assert.equal(task.newsVideoId,id);
+ const claim=await n.claimTask(task.id,{fetcher:async()=>reply([rec])});assert.equal(claim.status,'claimed');assert.ok(claim.leaseToken);assert.equal(claim.youtubeDiscovery.video.likeCount,0);assert.equal(claim.youtubeDiscovery.video.commentCount,42);assert.match(claim.editorialPrompt,/get_youtube_video_details/);
+ const stored=s.read('muse-tasks',[]).find(x=>x.id===task.id);assert.equal(stored.youtubeDiscovery,undefined);assert.equal(stored.newsVideoId,id);assert.ok(!JSON.stringify(stored).includes('Fixture Channel'));
+ const article=m.complete({id:task.id,leaseToken:claim.leaseToken,title:'New original headline',body:'Original content.'});assert.equal(article.status,'draft');
+ const t=n.createTask({...scope,topic:'Other news',allowFollowUp:true,videoUrl:'https://www.youtube.com/watch?v='+id});const failed=await n.claimTask(t.id,{fetcher:async()=>{throw Error(key);}});assert.equal(failed.status,'claimed');assert.equal(failed.youtubeDiscovery.available,false);assert.ok(failed.leaseToken);assert.ok(!JSON.stringify(failed).includes(key));m.failTask(t.id,failed.leaseToken,'No suitable sources');
+ const generic=m.create({...scope,topics:['Unrelated task']})[0];const genericClaim=await n.claimTask(generic.id,{fetcher:async()=>{throw Error('must not call');}});assert.equal(genericClaim.youtubeDiscovery,undefined);assert.equal(genericClaim.status,'claimed');
+});

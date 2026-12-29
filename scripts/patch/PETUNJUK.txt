@@ -1,6 +1,7 @@
-BLOGGER PUBLISHER PRO — PATCH KUMULATIF RC1–RC67
+BLOGGER PUBLISHER PRO — PATCH KUMULATIF RC1–RC80
+0. Pilih ZIP Lite jika Node.js 24 LTS sudah terpasang; gunakan Universal jika belum.
 1. Extract ZIP ke folder sementara terpisah; jangan langsung timpa instalasi.
-2. Klik Apply-Patch.cmd (ZIP release Windows menyertakan Node untuk menjalankan patch). Masukkan path aplikasi yang sebenarnya, atau Enter jika server aktif terdeteksi. Bukan folder workspace data jika terpisah.
+2. Klik Apply-Patch.cmd (ZIP Universal menyertakan Node; ZIP Lite memakai Node yang sudah terinstal). Masukkan path aplikasi yang sebenarnya, atau Enter jika server aktif terdeteksi. Bukan folder workspace data jika terpisah.
 3. Hentikan dashboard lama dengan Ctrl+C, bukan Cloudflare Tunnel. Jangan biarkan watchdog restart server selama patch.
 4. Konfirmasi Y; patch membackup file source yang ditimpa, memverifikasi SHA-256 dan tidak menyentuh .env, akun, API key, draft, jadwal, node_modules atau data home.
 5. Jalankan Start-Dashboard.cmd di folder target. Jika sebelumnya memakai workspace terpisah (tempat .env/artikel), jalankan Start-Dashboard.cmd "PATH WORKSPACE LAMA" dari CMD (atau tetapkan BP_WORKSPACE). Default baru adalah folder aplikasi. Jika diminta instal dependensi, gunakan Install-and-Start.cmd dengan argumen workspace yang sama.
@@ -14,3 +15,8 @@ INSTALASI BARU (opsional)
 - Data lama di profil Windows tetap ada. Untuk memakai workspace lama, berikan path workspace sebagai argumen launcher.
 - Node.js 24 LTS dan npm diperlukan; instalasi dependensi memerlukan akses registry npm.
 - Jangan gunakan instalasi baru untuk menimpa folder instalasi yang sudah berjalan.
+
+CATATAN RC80
+- Perbarui review editorial berita RC78 karena hash persetujuan berubah di RC79.
+- Uji satu draft berita dan satu akun sebelum meningkatkan jadwal. Pemeriksaan lokal tidak menjamin persetujuan AdSense.
+- Standalone EXE untuk instalasi baru saja, bukan upgrade.

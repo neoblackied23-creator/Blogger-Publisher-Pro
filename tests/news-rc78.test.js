@@ -1,0 +1,94 @@
+'use strict';
+const {test,after}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
+const home=fs.mkdtempSync(path.join(os.tmpdir(),'bp-rc78-'));process.env.HOME=home;process.env.USERPROFILE=home;delete process.env.YOUTUBE_DATA_API_KEY;
+const cfg=require('../lib/multiconfig'),s=require('../lib/dashboard/studio'),news=require('../lib/dashboard/news-discovery'),i=require('../lib/dashboard/news-intelligence'),muse=require('../lib/dashboard/muse'),review=require('../lib/dashboard/news-editorial'),auto=require('../lib/dashboard/news-automation');
+const a={accountId:'owner',blogId:'1'},b={accountId:'owner',blogId:'2'},c={accountId:'owner',blogId:'3'};
+cfg.saveAccountCredentials('owner',{tokens:{refresh_token:'fixture'},selectedBlogIds:['1','2','3']});cfg.saveAccountBlogs('owner',[a,b,c].map(x=>({blogId:x.blogId,url:'https://blog'+x.blogId+'.example/'})));
+after(()=>fs.rmSync(home,{recursive:true,force:true}));
+const checks={facts:true,originalValue:true,rights:true,sources:true,sensitiveContent:true};
+let draft,story;
+test('RC78 new news task awaits human review, publication blocked before network, revisions invalidate approval',async()=>{
+ const t=news.createTask({...a,topic:'Local transit funding',queue:true,confirm:true});const claim=muse.claim(t.id);
+ draft=muse.complete({id:t.id,leaseToken:claim.leaseToken,title:'Transit plan funding details',body:'Original analysis from a [public statement](https://council.example/statement). It explains the proposal and its implications.'});
+ assert.equal(draft.status,'draft');assert.ok(draft.newsEditorial);
+ assert.throws(()=>s.queueArticle(draft.id),/peninjauan|persetujuan editorial/);
+ await assert.rejects(s.publishArticle(draft.id,'published',()=>{throw Error('network called');}),/persetujuan editorial/);
+ const r=review.status({...a,id:draft.id});assert.equal(r.policyVerified,false);assert.equal(r.sourceLinks.length,1);assert.equal(r.approved,false);
+ assert.throws(()=>review.approve({...a,id:draft.id,revision:r.revision,confirm:true,checks:{facts:true}}),/konfirmasi/);
+ assert.equal(review.approve({...a,id:draft.id,revision:r.revision,confirm:true,checks}).approved,true);
+ assert.equal(s.queueArticle(draft.id).status,'queued');
+ const edited=s.saveArticle({...draft,body:draft.body+' New information requires review.'},draft.id);
+ assert.equal(edited.status,'draft');assert.throws(()=>s.queueArticle(draft.id),/persetujuan editorial/);
+ assert.throws(()=>review.approve({...a,id:draft.id,revision:r.revision,confirm:true,checks}),/berubah/);
+ assert.throws(()=>review.status({...b,id:draft.id}),/tidak ditemukan/);
+});
+test('RC78 cross-blog exact and near duplicates, internal link is not a source',()=>{
+ const copy=s.saveArticle({...b,title:draft.title,body:draft.body});const result=review.status({...a,id:draft.id});assert.equal(result.risk,'high');assert.ok(result.matches.some(x=>x.articleId===copy.id&&x.kind==='exact-title'));
+ assert.throws(()=>review.approve({...a,id:draft.id,revision:result.revision,confirm:true,checks}),/risiko tinggi/);
+ const internal=s.saveArticle({...c,title:'Only internal links',body:'[Local blog](https://blog2.example/post)'});assert.equal(review.status({...c,id:internal.id}).sourceLinks.length,0);
+ const text=Array.from({length:40},(_,n)=>'unique word series '+n+' testimony').join(' ');
+ const q=s.saveArticle({...b,title:'Public report notes',body:text}),p=s.saveArticle({...c,title:'Distinct title',body:text+' Added contextual analysis'});
+ assert.ok(review.status({...c,id:p.id}).matches.some(m=>m.articleId===q.id&&m.kind==='shared-phrases'&&m.score>=0.7));
+});
+test('RC78 multi-blog plan validates unique destinations/angles, frozen preview and replay-safe task creation',()=>{
+ story=i.save({...a,topic:'New transit policy',eventKey:'transit-unique-78',sources:[{url:'https://city.example/statement',role:'primary',reviewed:true} ]});
+ const input={...a,storyId:story.id,destinations:[{...b,angle:'Budget implications for families'},{...c,angle:'Accessibility implications for suburban commuters'}]};
+ assert.throws(()=>auto.preview({...input,destinations:[input.destinations[0],{...c,angle:input.destinations[0].angle}]}),/identik/);
+ const plan=auto.preview(input);assert.throws(()=>auto.dispatch({...input,token:plan.token}),/Konfirmasi/);
+ assert.throws(()=>auto.dispatch({...input,token:'bad',confirm:true}),/Rencana berubah/);
+ const r=auto.dispatch({...input,token:plan.token,confirm:true});assert.equal(r.created,2);
+ const task=s.read('muse-tasks',[]).find(x=>x.id===r.results[0].taskId);assert.equal(task.newsResearchSnapshot.topic,story.topic);assert.equal(task.queueOnComplete,false);assert.equal(task.newsEditorialRequired,true);
+ assert.equal(auto.dispatch({...input,token:plan.token,confirm:true}).created,0);
+});
+test('RC78 automation reserves due slot once, fallback to Muse without API, task remains draft-only',async()=>{
+ const now=Date.now();assert.throws(()=>auto.configure({...a,enabled:true},now),/Konfirmasi/);
+ auto.configure({...a,enabled:true,confirm:true,intervalHours:6,mode:'youtube'},now);
+ await auto.tick(now+6*3600000,async()=>{throw Error('provider unavailable');});
+ const r=auto.status(a);assert.equal(r.lastResult.source,'muse-independent-research');assert.equal(r.lastResult.status,'created');
+ const count=s.read('muse-tasks',[]).length;await auto.tick(now+6*3600000,async()=>{throw Error('unexpected');});assert.equal(s.read('muse-tasks',[]).length,count);
+ const task=s.read('muse-tasks',[]).find(x=>x.id===r.lastResult.taskId);assert.equal(task.newsEditorialRequired,true);assert.equal(task.queueOnComplete,false);
+});
+test('RC79 legacy news task provenance is guarded and preserved on edit',async()=>{
+ const t=news.createTask({...c,topic:'Historical bridge rehabilitation',confirm:true});
+ const legacy=s.saveArticle({...c,title:'Bridge rehabilitation details',body:'[Council report](https://city.example/bridge) explains the work.'},undefined,{source:'mcp',sourceTaskId:t.id});
+ assert.equal(legacy.newsEditorial,undefined);
+ assert.equal(review.status({...c,id:legacy.id}).requiresReview,true);
+ assert.throws(()=>s.queueArticle(legacy.id),/persetujuan editorial/);
+ await assert.rejects(s.publishArticle(legacy.id,'published',()=>{throw Error('network called');}),/persetujuan editorial/);
+ assert.ok(s.saveArticle({...legacy,body:legacy.body+' Updated.'},legacy.id).newsEditorial);
+});
+test('RC79 invalid or partial approval cannot display approved or pass publication',()=>{
+ const item=s.saveArticle({...a,title:'Independent flood resilience analysis',body:'[Primary source](https://city.example/flood) with new analysis.'},undefined,{newsEditorial:{angle:'resilience'}});
+ const rev=review.status({...a,id:item.id}).revision;
+ review.approve({...a,id:item.id,revision:rev,confirm:true,checks});
+ s.mutate('news-reviews',[],rows=>rows.map(r=>r.articleId===item.id?{...r,checks:{facts:true}}:r));
+ assert.equal(review.status({...a,id:item.id}).approved,false);
+ assert.throws(()=>s.queueArticle(item.id),/persetujuan editorial/);
+ assert.notEqual(review.digest({...item,newsEditorial:{angle:'different'}}),rev);
+});
+test('RC79 studio backup keeps requirement without importing approval or remote state',()=>{
+ const automation=require('../lib/dashboard/automation');
+ const item=s.saveArticle({...a,title:'Protected backup news',body:'[Source](https://city.example/protected) plus reporting.'},undefined,{newsEditorial:{angle:'backup'}});
+ const rev=review.status({...a,id:item.id}).revision;
+ review.approve({...a,id:item.id,revision:rev,confirm:true,checks});
+ const backup=automation.backup(),entry=backup.articles.find(x=>x.title===item.title);
+ assert.equal(entry.newsReviewRequired,true);assert.equal(entry.review,undefined);
+ const restored=automation.restoreDrafts({confirm:true,backup:{format:backup.format,articles:[{...entry,...b}]}});
+ assert.equal(restored.restored,1);
+ const copy=s.listArticles().find(x=>x.blogId===b.blogId&&x.title===item.title);assert.ok(copy.newsEditorial);
+ assert.equal(review.status({...b,id:copy.id}).approved,false);assert.throws(()=>s.queueArticle(copy.id),/persetujuan editorial/);
+});
+test('RC79 scheduler discards in-flight discovery after stop or reconfiguration',async()=>{
+ const now=Date.now()+20*3600000;
+ auto.configure({...a,enabled:false},now);
+ auto.configure({...b,enabled:true,confirm:true,intervalHours:6,mode:'youtube'},now);
+ let finish;const count=s.read('muse-tasks',[]).length;
+ const pending=auto.tick(now+6*3600000,()=>new Promise(resolve=>{finish=resolve;}));
+ assert.equal(typeof finish,'function');auto.stop();finish({candidates:[]});await pending;
+ assert.equal(s.read('muse-tasks',[]).length,count);
+ assert.equal(auto.status(b).lastResult.status,'reserved');
+ auto.configure({...b,enabled:true,confirm:true,intervalHours:6,mode:'youtube'},now);
+ const pending2=auto.tick(now+6*3600000,()=>new Promise(resolve=>{finish=resolve;}));
+ auto.configure({...b,enabled:false},now);finish({candidates:[]});await pending2;
+ assert.equal(s.read('muse-tasks',[]).length,count);
+});

@@ -1,0 +1,11 @@
+# RC73 — Job and queue recovery
+
+This release extends the local Studio job recovery system and MCP catalog (317 full-access tools). It does not require a fixed installation directory.
+
+- Batch and scheduled AI generation persist a stable source identity on the draft. After restart, an existing receipt is reconciled without another paid generation request or re-queue. Unverified in-flight generation remains interrupted; legacy drafts without a source marker require manual inspection. Resume only untouched pending batch items with explicit quota confirmation. Scheduled generation continues with remaining pending items at subsequent ticks, not missed ticks.
+- Muse claims expire after 30 minutes; `renew_writing_task_lease` extends an active lease using its token, up to four hours from claiming. Three expiries require explicit retry; stale tokens are rejected. Manual retry resets the expiry counter. Draft identity prevents multiple completions from inserting duplicate local drafts. Authentication and connector scopes are unchanged.
+- Studio scheduled Blogger publishers reserve one persistent attempt per account/blog/UTC minute. On startup, outstanding attempts reconcile against stored article state, without remote writes. Uncertain insert outcomes remain held for manual reconciliation; previous missed schedules are not replayed. Existing pre-write transient retry backoff remains 1/2/4 minutes, with the fourth failure held. This scheduler reservation does not cover the legacy file-based scheduler or other platforms.
+- Operations queue diagnostics show recent slot history, held failures and uncertain articles. MCP `get_queue_recovery_status` is read-only; `resume_generation_batch` requires quota confirmation. No new permissions are granted to existing scoped keys.
+- Existing fail-closed process lock protection remains: after a hard kill, a stale lock can require verified manual recovery before starting the server (see stability-rc68.md). Storage integrity errors still suppress background workers. Local recovery is not evidence of remote delivery; verify uncertain publications with existing reconciliation tools, rather than retrying blindly.
+
+Tests use isolated stores and mock provider responses, not live accounts.

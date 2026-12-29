@@ -45,3 +45,17 @@ test('locked dashboard only allows authenticated migration, blocks MCP and publi
  const verify=await post('/dashboard/api/migration/verify',{adminPassword:credentials.password,passphrase:password,archive:bytes.toString('base64')},cookie);assert.equal(verify.status,200);
  }finally{if(server)await new Promise(resolve=>server.close(resolve));m.unlock();}
 });
+test('RC68 backup retention reports limit and rotates only after explicit opt-in and verified replacement',()=>{
+ const s=require('../lib/dashboard/studio'),dest=path.join(tmp,'retention backups');fs.mkdirSync(dest);
+ const fixture=m.snapshot(password,workspace);
+ for(let i=1;i<=7;i++)fs.writeFileSync(path.join(dest,'blogger-migration-2020-01-0'+i+'T00-00-00-000Z.bpb'),fixture.archive);
+ process.env.BP_AUTO_BACKUP_DIR=dest;process.env.BP_AUTO_BACKUP_PASSWORD=password;
+ try{
+  s.write('migration-auto-status',null);m.autoTick();
+  assert.equal(m.status().lastAuto.status,'limit-reached');assert.equal(fs.readdirSync(dest).length,7);
+  process.env.BP_AUTO_BACKUP_ROTATE='true';s.write('migration-auto-status',null);m.autoTick();
+  assert.equal(m.status().lastAuto.status,'saved-live-snapshot');assert.ok(m.status().lastAuto.lastSuccessAt);
+  assert.equal(fs.readdirSync(dest).length,7);assert.equal(fs.existsSync(path.join(dest,'blogger-migration-2020-01-01T00-00-00-000Z.bpb')),false);
+  const latest=fs.readdirSync(dest).sort().at(-1);assert.ok(m.verify(fs.readFileSync(path.join(dest,latest)),password).files>0);
+ }finally{delete process.env.BP_AUTO_BACKUP_DIR;delete process.env.BP_AUTO_BACKUP_PASSWORD;delete process.env.BP_AUTO_BACKUP_ROTATE;}
+});

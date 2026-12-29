@@ -35,6 +35,23 @@ program
   });
 
 program
+  .command('recover-publication')
+  .description('Verifikasi Post ID Blogger dan pulihkan jurnal publikasi Markdown tanpa mengirim artikel baru')
+  .argument('<file>','File Markdown asli')
+  .requiredOption('-a, --account <id>','Akun Blogger')
+  .requiredOption('-b, --blog <id>','Blog ID')
+  .requiredOption('--post-id <id>','Post ID yang telah diperiksa di Blogger')
+  .action(async (file,options)=>{
+    const {getAccountCredentials}=require('../lib/multiconfig');
+    const creds=getAccountCredentials(options.account);
+    if(!creds?.tokens)throw Error('Akun belum terotorisasi.');
+    if(Array.isArray(creds.selectedBlogIds)&&!creds.selectedBlogIds.includes(String(options.blog)))throw Error('Blog belum dipilih.');
+    const {BloggerPublisherCore}=require('../lib/sdk/core');
+    const publisher=new BloggerPublisherCore({authClient:require('../lib/api/helpers/auth-client').buildAuthClient(options.account,creds),blogId:options.blog});
+    console.log(JSON.stringify(await publisher.recoverFile(file,options.postId),null,2));
+  });
+
+program
   .command('pull')
   .description('Men-download (Sync) semua artikel dari Blogger menjadi file Markdown')
   .argument('[target]', 'Folder target untuk menyimpan Markdown (default: ./articles)', './articles')

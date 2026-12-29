@@ -1,3 +1,72 @@
+## 1.6.0-rc.80
+- Cumulative RC1–RC80 release packaging, including international news workflows, editorial review, blog-domain detection, MCP and storage hardening.
+- Portable patch validation, fresh installation guard, source backups, version-aware dashboard checks and Windows x64 standalone CI build.
+- Existing installations should use the patch; the standalone setup is limited to new/empty directories. RC80 is still a release candidate, pending live-account acceptance testing.
+
+## 1.6.0-rc.79
+- Recognize older Muse news drafts with surviving task provenance; preserve review requirements during edits and rewrites.
+- Studio draft backups retain the news-review requirement, never approval or remote publication state. Old backups without provenance cannot be automatically classified.
+- Approval state validates all editorial attestations; review revision now includes provenance. RC78 approvals must be renewed.
+- Discard in-flight recurring news discovery after shutdown, disable or reconfiguration; do not automatically replay a reserved slot.
+- Regression checks for MCP permissions, publication gate and portable cumulative upgrades. No new MCP tools.
+
+## 1.6.0-rc.78
+- Preview and explicitly dispatch different editorial angles from one candidate to up to 30 selected Blogger blogs (draft-only Muse tasks).
+- Opt-in recurring per-blog research, with optional official YouTube seed and independent Muse fallback. Slot reservation prevents automatic replay after interruption.
+- New news tasks require dashboard editorial review tied to the exact article revision before queueing or public Blogger publishing. Rewrites retain the review requirement.
+- Local cross-blog exact and phrase-similarity audit, external source-link check, open questions and manual fact/value/rights/sensitive-content review. This is not a Google AdSense certification or external fact/plagiarism check.
+- Five MCP tools; human approval is deliberately dashboard-only.
+
+## 1.6.0-rc.77
+- Blog-scoped international news candidate board with source provenance, reported publisher grouping, primary-source flags, and unresolved factual questions.
+- Topic similarity against stored candidates, Muse tasks, local articles and cached LIVE titles. Duplicate news writing tasks detect exact event, candidate or video identities; deliberate follow-ups remain available.
+- Muse receives a frozen research snapshot, separate from source instructions, with explicit independent research and factual verification guidance.
+- Four MCP tools and dashboard controls. No external MSN/Yahoo crawler or automatic truth/independence certification.
+
+## 1.6.0-rc.76
+- Detect custom domain changes using the authenticated Blogger Blog ID every six hours, or manually.
+- Keep domain history and reconcile known Post IDs and the remote link index without republishing or replacing local content.
+- Prevent stale domain links from being used by social publication and internal-link suggestions; old reviewed schedules require review.
+- Add dashboard domain controls and three scoped MCP discovery tools. Search Console property ownership and redirects require separate verification.
+
+## 1.6.0-rc.75
+
+- Admin-only write-only YouTube API key setup, connection test, current view/like/comment metadata and live Muse claim enrichment by video ID. No persistent API statistic snapshots; failures preserve valid Muse lease. One new MCP tool (323 total); see docs/youtube-rc75.md.
+
+## 1.6.0-rc.74
+
+- International News Discovery: per-blog region/language preferences, optional official YouTube Data API recent-view search and popular chart, MSN/Yahoo News research leads, and original Muse news writing tasks with optional research dossier. Five new MCP tools (322 total). See docs/news-discovery-rc74.md.
+
+## 1.6.0-rc.73
+
+- Persistent generation receipts, pending-only batch resume, bounded renewable Muse leases, atomic queue failure state, and one persistent Studio scheduled Blogger publication slot per blog/minute. Recovery does not replay uncertain remote writes or paid AI requests. Three new MCP tools (317 total); see docs/recovery-rc73.md.
+
+## 1.6.0-rc.72
+
+- Optional focused MCP discovery by group; prebuilt per-permission catalogs, exact schemas, optional text-only result format and article summary pagination. Existing clients retain 314 tools and original response format.
+- Process-local tool call admission guard, configurable global/per-connector limits and aggregate runtime metrics; no automatic retry or forced interruption of accepted writes. Muse dashboard builds optional connector URLs with measured schema size. See docs/mcp-rc72.md.
+
+## 1.6.0-rc.71
+
+- Admin-managed named MCP keys with hashed storage, explicit optional scopes, filtered tool catalog, expiry, revocation, connector audit ID and separate idempotency namespace. Legacy key remains active by default; 314 tools unchanged for full access.
+- Exact MCP origin check; stricter local OAuth callback checks; PKCE for legacy HTTP Blogger flow; respect explicit blog selection. File-based REST publishing and scheduler enforce approved content roots and disable Markdown-triggered deletion. No installation directory hardcoding. See docs/security-rc71.md.
+
+## 1.6.0-rc.70
+
+- Atomic, validated private JSON storage; preserve one previous generation of article and longform collections, explicit offline recovery export. Never auto-restore publication history.
+- Transactional article compare-and-swap, persistent publish intent, longform revision checks and legacy schedule mutation; one new MCP integrity tool (314 total). Startup suppresses automatic workers on detected storage issues. See docs/storage-rc70.md.
+
+## 1.6.0-rc.69
+
+- Reconcile known Blogger Post IDs and LIVE permalinks without remote writes or replacing local manuscripts. Scoped single/batch checks, optional periodic metadata sync, conservative queue holds and 404 handling. Four new MCP tools (313 total).
+- Protect last complete LIVE link index from invalid metadata and >25% shrink without explicit confirmation. Prefer newer scoped status. See docs/blogger-sync-rc69.md.
+
+## 1.6.0-rc.68
+
+- Legacy Markdown publication now records persistent insert intent and remote ID before optional slug patch; unresolved attempts must be reconciled explicitly. SDK file locks, server private-data singleton lock, same-blog legacy scheduler overlap guard, bounded remote requests, and verified legacy status transitions.
+- Studio activity log failures no longer convert confirmed provider writes into failure; reject mismatched blog identity on insert. Backup success tracking and explicit verified rotation opt-in; runtime locks excluded from new backups.
+- See docs/stability-rc68.md for stale lock and manual recovery procedures. No live posting tested.
+
 ## 1.6.0-rc.67
 
 - Cumulative release of RC63–RC66: article title normalization, scoped LIVE internal links, humanizer, FAQ schema, feature image presets, Muse Auto Blogging and generation reports.

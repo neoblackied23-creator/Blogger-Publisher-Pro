@@ -12,6 +12,26 @@ Private self-hosted publishing workspace built on [irfnrdh/blogger-publisher](ht
 
 Download the Windows setup executable from [Releases](https://github.com/neoblackied23-creator/Blogger-Publisher-Pro/releases/latest) after the Windows installer workflow finishes. It packages Node.js 24 and the locked application dependencies, so normal startup needs no separate Node or npm installation. Choose a new/empty destination (the default is under the current user's LocalAppData). Existing installations should use the cumulative patch. Start the dashboard from the Start Menu or Start-Dashboard.cmd; use your original Windows profile and workspace if migrating private data. The executable is unsigned; verify SHA256SUMS.txt before opening. Source and Windows smoke test are in the standalone workflow. RC67 is a release candidate pending real-account UAT.
 
+## v1.6.0-rc.72 — MCP optimization
+
+Optional focused tool discovery, text-only responses, summary article pages, prebuilt catalogs and bounded MCP tool concurrency. The original URL and 314 tools are retained. See [RC72 MCP optimization](docs/mcp-rc72.md). Local development checkpoint, not a new public release.
+
+## v1.6.0-rc.71 — Security hardening
+
+Optional named MCP credentials with full, read-only and single-blog profiles, revocation and expiry. The existing key remains active by default. See [RC71 security guide](docs/security-rc71.md), including the updated legacy Markdown file policy. Local development checkpoint; no new public release.
+
+## v1.6.0-rc.70 — Data reliability
+
+See [RC70 storage guide](docs/storage-rc70.md) for validated atomic storage, protected article and longform revisions, integrity checks and offline previous-generation exports. Existing JSON data is retained; this is a local development checkpoint.
+
+## v1.6.0-rc.69 — Blogger metadata sync
+
+See [RC69 sync guide](docs/blogger-sync-rc69.md) for scoped read-only metadata reconciliation, optional per-blog periodic checks and link index protection. Local development checkpoint; cumulative release planned for RC80.
+
+## v1.6.0-rc.68 — Publication stability
+
+See [RC68 recovery and stability guide](docs/stability-rc68.md) for persistent legacy publication journal, server worker lock, scheduler overlap prevention and verified opt-in backup rotation. This development checkpoint is not yet the RC80 cumulative release.
+
 ## v1.6.0-rc.67 — Cumulative publishing upgrade
 
 Upgrade directly from RC62 (or supported older releases) using the cumulative patch: extract separately, run Apply-Patch.cmd, select the actual application folder, stop the old server and confirm. Preserve your existing Windows profile and workspace; never overwrite an existing install using the standalone EXE. RC63–RC66 changes include heading normalization, internal links, Humanizer, optional FAQ schema, featured image selection and Muse Auto Blogging. See CHANGELOG for details.
@@ -430,3 +450,44 @@ In Internal Linking, select the target blog and use **Sinkronkan artikel Blogger
 Auto Blogging now offers Muse (MCP Connector) batch generation without a direct AI API key, or direct AI API batches/schedules. The application cannot wake or schedule Muse itself; ask Muse to poll and claim jobs. Optional per-run postProcess fields: avoidDuplicate (exact normalized title in same blog local inventory and last complete LIVE index), internalLinks, faqSchema (only if visible FAQ passes validation), featuredImage (direct OpenAI image or scoped Muse imageAssetId from the gallery). New results include a local heuristic SEO generation snapshot. Scores and FAQ warnings are advisory, not Google rank or fact verification. Missing requested image leaves the article as a draft. Explicit queue=true and confirmation authorize the existing Blogger publish queue, which only delivers when its separate publication schedule is active. Old Muse tasks remain draft-only; repeated completion never requeues. If interrupted after local save, draft is recovered without retrying queue automatically.
 
 MCP: create_auto_blog_batch; complete_writing_task now accepts optional imageAssetId for eligible tasks, and create_generation_schedule accepts postProcess for direct providers. No additional WordPress/Yield or indexing API automation was added in RC66.
+
+### RC73 job recovery
+
+See [Job and queue recovery](docs/recovery-rc73.md) for persistent generation receipts, Muse lease renewal, safe pending-batch resume, publication slot history, and restart limitations.
+
+### International News Discovery (RC74)
+
+See [News Discovery](docs/news-discovery-rc74.md) for regional video discovery and Muse-led news research.
+
+### YouTube API key and Muse handoff (RC75)
+
+See [Direct YouTube data for Muse](docs/youtube-rc75.md) for dashboard credential setup, live metadata and compatibility.
+
+### Automatic Blogger domain detection (RC76)
+
+Each authorized, selected blog is checked by Blog ID once every six hours. In **Artikel → Sinkronisasi status Blogger**, choose the blog and use **Periksa domain** or **Sinkronkan permalink** to check sooner. The worker records up to 20 domain transitions, updates the cached URL, reconciles up to 10 known posts per pass and refreshes the remote link index. It never guesses new paths, rewrites manuscripts or republishes posts. Old domain links are withheld from new social publication and internal-link suggestions; cancel/recreate reviewed native schedules and manual tasks whose URLs have changed. Remote Postiz schedules already submitted must be reviewed separately. Search Console binding follows the new prefix, but the new property's ownership and sitemap must be verified and selected by the owner. No direct probes of arbitrary custom domains or claims of redirect/TLS verification.
+
+MCP: `get_blog_domain_status`, `check_blog_domain`, `reconcile_blog_domain`.
+
+### News Intelligence (RC77)
+
+In **News Discovery → News Intelligence**, select a blog and create a candidate. Add source URLs, original publisher and original article link for syndicated pieces, publication date, source role, notes and submitter-reported review status. The assessment groups reviewed reports by original hostname or reported publisher name; MSN/Yahoo without an original source and YouTube videos do not increase the corroboration count. Two groups do not prove independence or accuracy. Save unresolved factual questions and use the candidate for Muse. Muse receives a frozen source snapshot with its own live research instructions; no server scraping, auto fact-check claim, or automatic publication is added.
+
+Use **Cek kemiripan topik** to check local candidates, active/completed writing tasks, articles and the stored LIVE index. Exact duplicate news tasks (event key, story ID, video ID or normalized topic) are rejected unless you intentionally enable the follow-up option; similar headlines are advisory only. The existing draft/explicit queue workflow remains unchanged.
+
+MCP: `list_news_stories`, `get_news_story`, `save_news_story`, `find_news_topic_matches`. Existing `create_news_writing_task` supports `storyId` and `allowFollowUp`. The snapshot is preserved if the source candidate is edited later. Source URLs are not fetched by the server.
+
+### News distribution, automation and editorial review (RC78)
+
+In **News Discovery**, select a saved research candidate and explicitly choose destination blogs and distinct editorial angles. Preview before dispatch. No need to force the same story onto every blog. Each Muse task receives original event/source context and the selected angle. Only local drafts are created. An optional per-blog recurring scheduler can request independent Muse research or use the existing YouTube Data API; if the API is unavailable or no fresh unused seed is returned, use independent Muse research. Intervals are 6–168 hours. Slots are reserved before work, not automatically replayed after interruption. The server must be online, and Muse must claim tasks.
+
+News drafts completed in RC78 (including new drafts produced through their Content Rewriter sessions) require human editorial approval for the exact content revision before local queueing or public Blogger publication. The dashboard review panel allows inspection of the manuscript, source links, local title/phrase similarity, open questions, and explicit human attestations about accuracy, original value, copyright, attribution and sensitive content. Changing the manuscript invalidates approval. Exact titles/bodies and high shared five-word phrase containment hold publication; medium similarity is advisory. The phrase scan is bounded to 500 recent local articles and 8000 words per article, exact comparison covers local stored articles; no live web plagiarism scan, no independent fact verification, and no guarantee of Google AdSense approval. Old articles outside RC78 news workflow and direct external publishing routes are not automatically certified or retroactively protected. Actual website/ad-account compliance remains the owner's responsibility.
+
+MCP: `preview_news_distribution`, `dispatch_news_distribution`, `get_news_automation`, `configure_news_automation`, `audit_news_editorial`. Cross-blog and scheduling tools require full access. The human approval action is available only in the admin dashboard, never an MCP approval tool.
+
+### RC79 integration hardening
+
+Recognizable pre-RC78 news drafts linked to surviving Muse task IDs require the same editorial review. The revision hash includes news metadata and provenance; renew RC78 approvals before queue or publish. Older Studio backups without a news-review marker and articles without task provenance cannot be automatically classified. RC79 Studio backups preserve the review requirement but not approval, remote state or the original research dossier; recheck sources after restoration. This gate applies to Studio publication, not arbitrary external publishing tools. In-flight recurring news discovery is discarded on shutdown or configuration changes, without replay of the reserved slot. Local checks do not certify news accuracy or Google AdSense eligibility.
+
+### RC80 cumulative release
+Use the Lite cumulative patch with existing Node.js 24 LTS or the Universal Windows patch with a bundled patch runtime. Use the standalone Windows x64 EXE only for a new or empty directory. Stop the old dashboard (not the Cloudflare tunnel), back up the private home data and workspace, and use the real installation path. Never overwrite credentials or relocate the workspace using the patch. Confirm the runtime version via Verify-Dashboard.cmd. External provider and production acceptance tests remain separate.

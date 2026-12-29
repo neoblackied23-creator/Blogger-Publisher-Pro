@@ -461,7 +461,7 @@ test('RC21 catalog matches advertised schemas; invalid nested arguments are reje
  const client=new Client({name:'audit-fixture',version:'1.0.0'}),transport=new StreamableHTTPClientTransport(new URL(base+'/mcp'),{requestInit:{headers:{Authorization:'Bearer '+key}}});
  const scope={accountId:'alpha',blogId:'1'};
  try{await client.connect(transport);const tools=(await client.listTools()).tools,cap=await client.callTool({name:'get_mcp_capabilities',arguments:{}}),catalog=JSON.parse(cap.content[0].text);
- assert.equal(catalog.toolCount,309);assert.equal(catalog.toolCount,tools.length);assert.equal(new Set(tools.map(x=>x.name)).size,tools.length);
+ assert.equal(catalog.toolCount,335);assert.equal(catalog.toolCount,tools.length);assert.equal(new Set(tools.map(x=>x.name)).size,tools.length);
  assert.equal((await fetch(base+'/dashboard/api/studio/mcp-capabilities')).status,401);const dashboard=await(await req('/dashboard/api/studio/mcp-capabilities')).json();assert.deepEqual(dashboard,catalog);
  const count=s.listArticles().length;const bad=[['create_draft',{...scope,title:'invalid',body:'Body',labels:'string'}],['create_draft',{...scope,title:'invalid',body:'Body',unexpected:true}],['save_super_page',{...scope,title:'RC21 invalid page',blocks:[{type:'link',label:'Go',url:'https://example.org',affiliate:'false'}]}],['save_content_plan',{...scope,name:'bad',niche:'Tech',startDate:'2027-01-01',items:[{topic:'bad',role:'bad'}]}],['upload_media_asset',{...scope,title:'bad upload',base64:'ZmFrZQ==',rightToUse:'true'}],['list_writing_tasks',{accountId:'alpha'}]];
  for(const [name,args] of bad){const r=await client.callTool({name,arguments:args});assert.equal(r.isError,true,name);assert.doesNotMatch(JSON.stringify(r),/refresh_token|fixture-key/);}
@@ -1131,7 +1131,7 @@ test('RC51–55 MCP replay, structured errors, metadata, pagination, health, gro
   assert.equal((await call('list_articles',{accountId:'beta',blogId:'2',query:'RC55 metadata',cursor:pag.nextCursor})).isError,true);
   assert.ok(Array.isArray((await call('list_articles',scope)).structuredContent.data));
   const h=(await call('health_check')).structuredContent.data;assert.equal(h.storageWritable,true);assert.equal(h.bloggerAccounts,2);assert.equal(h.remoteConnectivityVerified,false);
-  const groups=(await call('list_tool_groups',{group:'blogger'})).structuredContent.data;assert.equal(groups.groups.reduce((n,g)=>n+g.count,0),309);assert.ok(groups.tools.some(x=>x.name==='create_draft'));assert.ok(!groups.tools.some(x=>x.name==='publish_social_now'));
+  const groups=(await call('list_tool_groups',{group:'blogger'})).structuredContent.data;assert.equal(groups.groups.reduce((n,g)=>n+g.count,0),335);assert.ok(groups.tools.some(x=>x.name==='create_draft'));assert.ok(!groups.tools.some(x=>x.name==='publish_social_now'));
   const w=(await call('get_publishing_workflow_status',{...scope,articleId:a.id})).structuredContent.data;assert.equal(w.article.id,a.id);assert.equal(w.article.remoteUrl,null);assert.equal(w.remoteConnectivityVerified,false);
   assert.equal((await call('get_publishing_workflow_status',{accountId:'beta',blogId:'2',articleId:a.id})).isError,true);
  }finally{await client.close();}
@@ -1171,7 +1171,7 @@ test('RC63 Blogger LIVE metadata pagination feeds scoped suggestions, audit and 
  const targetIds=[suggestions.find(x=>x.title==='Energy saving guide').id],preview=il.preview({...args,targetIds,placement:'inline'});assert.equal(preview.added.length,1);assert.match(preview.body,/\[Energy saving guide\]/);
  await assert.rejects(()=>idx.sync(t,()=>({posts:{list:async()=>{throw Error('offline');}}})));assert.equal(idx.status(t).count,2);
  const response=await req('/dashboard/api/studio/internal-links/index?'+new URLSearchParams(t));assert.equal((await response.json()).count,2);
- await idx.sync(t,()=>({posts:{list:async()=>({data:{items:[]}})}}));assert.equal(idx.status(t).count,0);assert.throws(()=>il.apply({...args,targetIds,placement:'inline',previewToken:preview.previewToken}),/blog ini/);
+ await assert.rejects(()=>idx.sync(t,()=>({posts:{list:async()=>({data:{items:[]}})}})),/menyusut/);assert.equal(idx.status(t).count,2);await idx.sync({...t,confirmShrink:true},()=>({posts:{list:async()=>({data:{items:[]}})}}));assert.equal(idx.status(t).count,0);assert.throws(()=>il.apply({...args,targetIds,placement:'inline',previewToken:preview.previewToken}),/blog ini/);
 });
 
 test('RC64 article humanizer compares factual tokens and requires explicit version preview, preserves source and safe metadata',async()=>{
@@ -1241,4 +1241,49 @@ test('RC66 authenticated Auto Blogging MCP and route, Muse result audit local sc
  const out=await call('complete_writing_task',{id:task.id,leaseToken:claim.leaseToken,title:task.topic,body:'## FAQ\n\n### What is this?\n\nA real answer.'});assert.equal(out.status,'draft');assert.equal(out.faqSchemaEnabled,true);assert.equal(out.generationReport.faqSchema,'enabled');
  assert.equal((await fetch(base+'/dashboard/api/studio/auto-batches',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(args)})).status,401);
  assert.match(await(await req('/')).text(),/auto-muse-tasks/);
+});
+
+test('RC69 known-ID reconciliation protects manuscript, scope, queued edits and scheduled/missing remote posts',async()=>{
+ const t={accountId:'beta',blogId:'2'},a=s.saveArticle({...t,title:'RC69 draft',body:'Local manuscript',labels:['Local']});
+ await s.publishArticle(a.id,'draft',()=>({posts:{insert:async()=>({data:{id:'rc69-linked'}})}}));
+ const input={...t,articleId:a.id},fake=(data)=>()=>({posts:{get:async(q,opts)=>{assert.equal(q.postId,'rc69-linked');assert.equal(q.blogId,'2');assert.equal(q.fetchBody,false);assert.equal(opts.retry,false);return {data};}}});
+ const live={id:'rc69-linked',blog:{id:'2'},status:'LIVE',title:'Remote title',url:'https://example.org/linked'};
+ await assert.rejects(()=>s.syncKnownArticle({...input,accountId:'alpha',blogId:'1'},fake(live)),/blog ini/);
+ await assert.rejects(()=>s.syncKnownArticle(input,fake({...live,blog:{id:'1'}})),/tidak cocok/);
+ await assert.rejects(()=>s.syncKnownArticle(input,fake({...live,url:'https://example.org/'})),/Permalink/);
+ assert.equal(s.getArticle(a.id).remoteStatus,'draft');
+ s.queueArticle(a.id);const synced=await s.syncKnownArticle(input,fake(live));
+ assert.equal(synced.status,'edited');assert.equal(synced.remoteStatus,'published');assert.equal(s.getArticle(a.id).body,a.body);assert.equal(s.getArticle(a.id).title,a.title);assert.deepEqual(s.getArticle(a.id).labels,a.labels);assert.throws(()=>s.queueArticle(a.id));
+ const scheduled=await s.syncKnownArticle(input,fake({...live,status:'SCHEDULED'}));assert.equal(scheduled.remoteStatus,'scheduled');assert.equal(scheduled.remoteUrl,'');assert.throws(()=>s.queueArticle(a.id),/Status remote/);await assert.rejects(()=>s.publishArticle(a.id,'published',()=>{throw Error('unexpected provider call');}),/Status remote/);
+ const missing=await s.syncKnownArticle(input,()=>({posts:{get:async()=>{throw Object.assign(Error('not found'),{response:{status:404}});}}}));assert.equal(missing.remoteStatus,'missing');assert.equal(s.getArticle(a.id).remoteId,'rc69-linked');assert.equal(s.getArticle(a.id).body,a.body);
+ const before=s.getArticle(a.id);await assert.rejects(()=>s.syncKnownArticle(input,()=>({posts:{get:async()=>{throw Error('network');}}})));assert.deepEqual(s.getArticle(a.id),before);
+ let resolve;const pending=s.syncKnownArticle(input,()=>({posts:{get:()=>new Promise(r=>resolve=r)}}));assert.throws(()=>s.saveArticle({...a,body:'Race'},a.id),/sedang diproses/);resolve({data:live});assert.equal((await pending).remoteStatus,'published');assert.equal(s.getArticle(a.id).status,'edited');
+});
+test('RC69 opt-in batch cursor and periodic sync use isolated read-only calls',async()=>{
+ const t={accountId:'alpha',blogId:'1'},other={accountId:'beta',blogId:'2'},sync=require('../lib/dashboard/blogger-sync');
+ assert.equal(sync.status(t).enabled,false);assert.equal(sync.status(other).enabled,false);
+ let gets=0;const fake=()=>({posts:{get:async q=>{gets++;return {data:{id:q.postId,blog:{id:q.blogId},status:'LIVE',url:'https://example.org/'+q.postId,title:'Remote'}};},list:async()=>({data:{items:[]}})}});
+ const first=await sync.batch({...t,limit:1},fake);assert.equal(first.processed,1);assert.equal(first.readOnlyRemote,true);if(first.nextCursor){const second=await sync.batch({...t,limit:1,afterId:first.nextCursor},fake);assert.notEqual(second.results[0]?.articleId,first.results[0].articleId);}
+ const prior=gets;await sync.tick(fake,Date.now()+10000000);assert.equal(gets,prior);assert.throws(()=>sync.configure({...t,enabled:true,intervalMinutes:10}),/Interval/);
+ const configured=sync.configure({...t,enabled:true,intervalMinutes:60});await sync.tick(fake,Date.parse(configured.nextRunAt)+1);assert.ok(gets>prior);assert.ok(sync.status(t).lastRunAt);assert.equal(sync.status(other).enabled,false);
+ sync.configure({...t,enabled:false});assert.equal(sync.status(t).enabled,false);assert.equal(sync.status(t).nextRunAt,null);
+ const r=await req('/dashboard/api/studio/blogger-sync?'+new URLSearchParams(t));assert.equal(r.status,200);assert.equal((await r.json()).enabled,false);
+ const unauthorized=await fetch(base+'/dashboard/api/studio/blogger-sync?'+new URLSearchParams(t));assert.equal(unauthorized.status,401);
+});
+test('RC69 local and LIVE index timestamps prevent stale draft or unavailable post recommendations',async()=>{
+ const t={accountId:'beta',blogId:'2'},idx=require('../lib/dashboard/remote-link-index'),il=require('../lib/dashboard/internal-links');
+ const previous=s.read('remote-link-index',[]),articlesBefore=s.listArticles();
+ try{
+  const a=s.saveArticle({...t,title:'Solar energy guide',body:'A guide'});
+  await s.publishArticle(a.id,'draft',()=>({posts:{insert:async()=>({data:{id:'rc69-index'}})}}));
+  s.write('articles',s.listArticles().map(x=>x.id===a.id?{...x,remoteSyncedAt:'2020-01-01T00:00:00.000Z'}:x));
+  const item={id:'rc69-index',blog:{id:'2'},status:'LIVE',title:a.title,url:'https://example.org/rc69-index'};
+  const fake=(items)=>()=>({posts:{list:async()=>({data:{items}})}});
+  await idx.sync({...t,confirmShrink:true},fake([item]));
+  const source=s.saveArticle({...t,title:'Solar energy guide tips',body:'Solar energy guide offers advice.'});
+  assert.ok(il.suggest({...t,id:source.id}).suggestions.some(x=>x.url===item.url));
+  await assert.rejects(()=>idx.sync(t,fake([{...item,url:'https://example.org/'}])),/Metadata LIVE/);assert.equal(idx.status(t).count,1);
+  await s.syncKnownArticle({...t,articleId:a.id},()=>({posts:{get:async()=>({data:{...item,status:'DRAFT'}})}}));
+  assert.ok(!il.suggest({...t,id:source.id}).suggestions.some(x=>x.url===item.url));
+ }finally{s.write('remote-link-index',previous);s.write('articles',articlesBefore);}
 });

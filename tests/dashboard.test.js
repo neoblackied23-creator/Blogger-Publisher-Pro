@@ -91,6 +91,22 @@ test('account connect starts OAuth with distinct random state, local callback, n
   assert.deepEqual(cfg.getAccountCredentials('newone'),{status:'pending_auth'});
   assert.equal((await post('/dashboard/api/accounts/no-such/refresh',{},headers)).status,404);
 });
+test('RC74 News Discovery HTTP routes require auth and provide Muse-only brief without YouTube credentials',async()=>{
+ const scope={accountId:'first',blogId:'123'},url='/dashboard/api/studio/news/profile?'+new URLSearchParams(scope),headers={Cookie:cookie};
+ assert.equal((await fetch(base+url)).status,401);
+ const result=await fetch(base+url,{headers});assert.equal(result.status,200);assert.equal((await result.json()).region,'US');
+ const brief=await post('/dashboard/api/studio/news/brief',{...scope,topic:'News fixture'},headers);assert.equal(brief.status,200);assert.equal((await brief.json()).sources.length,3);
+ assert.equal((await post('/dashboard/api/studio/news/profile',{...scope,region:'GB'},{...headers,Origin:'https://evil.example'})).status,403);
+});
+test('RC75 YouTube key dashboard routes are session protected and write-only',async()=>{
+ const url='/dashboard/api/studio/news/youtube-settings',headers={Cookie:cookie},key='fixture-secret-youtube-key';
+ assert.equal((await fetch(base+url)).status,401);assert.equal((await post(url,{key})).status,401);
+ assert.equal((await post(url,{key},{...headers,Origin:'https://evil.example'})).status,403);
+ const saved=await post(url,{key},headers);assert.equal(saved.status,200);assert.ok(!(await saved.text()).includes(key));
+ const status=await fetch(base+url,{headers});assert.equal(status.status,200);const data=await status.json();assert.equal(data.source,'dashboard');assert.ok(!JSON.stringify(data).includes(key));
+ const profile=await fetch(base+'/dashboard/api/studio/news/profile?accountId=first&blogId=123',{headers});assert.equal((await profile.json()).youtubeKeyConfigured,true);
+ assert.equal((await post(url,{clear:true},headers)).status,200);
+});
 test('logout revokes session',async()=>{
   assert.equal((await post('/dashboard/api/logout',{},{Cookie:cookie})).status,200);assert.equal((await fetch(base+'/dashboard/api/overview',{headers:{Cookie:cookie}})).status,401);
 });

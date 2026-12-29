@@ -1,6 +1,6 @@
 'use strict';
 const fs=require('node:fs'), path=require('node:path'), os=require('node:os'), crypto=require('node:crypto'), net=require('node:net'), {execFileSync}=require('node:child_process'), readline=require('node:readline/promises');
-const ROOT=__dirname, PAYLOAD=path.join(ROOT,'payload'), VERSION='1.6.0-rc.67';
+const ROOT=__dirname, PAYLOAD=path.join(ROOT,'payload'), VERSION='1.6.0-rc.80';
 const hash=f=>crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex');
 function detectCommand(line){
  const m=String(line||'').match(/^\s*(?:"[^"]+"|\S+)\s+(?:"([^"]+?[\\/]bin[\\/]serve\.js)"|(.+?[\\/]bin[\\/]serve\.js))(?:\s|$)/i);
@@ -18,7 +18,7 @@ function listener(){
 }
 function validTarget(target){
  const pkg=JSON.parse(fs.readFileSync(path.join(target,'package.json'),'utf8'));
- if(pkg.name!=='blogger-publisher'||!/^1\.(3|4|5)\.\d+(?:-[\w.]+)?$|^1\.6\.0-rc\.(?:[1-9]|1[0-9]|2[0-9]|3[0-9]|4[0-9]|5[0-9]|6[0-7])$/.test(pkg.version)||!fs.existsSync(path.join(target,'bin','serve.js')))throw Error('Folder bukan instalasi Blogger Publisher yang didukung.');
+ if(pkg.name!=='blogger-publisher'||!/^1\.(3|4|5)\.\d+(?:-[\w.]+)?$|^1\.6\.0-rc\.(?:[1-9]|1[0-9]|2[0-9]|3[0-9]|4[0-9]|5[0-9]|6[0-9]|7[0-9]|80)$/.test(pkg.version)||!fs.existsSync(path.join(target,'bin','serve.js')))throw Error('Folder bukan instalasi Blogger Publisher yang didukung.');
  return pkg;
 }
 function safeFile(root,rel){
@@ -32,9 +32,9 @@ const allowed=rel=>top.has(rel)||/^(?:lib|bin|scripts|docs|tests)\/[a-zA-Z0-9_./
 function verifySource(root){
  const pkg=JSON.parse(fs.readFileSync(path.join(root,'package.json'),'utf8')),html=fs.readFileSync(path.join(root,'lib/dashboard/public/index.html'),'utf8');
  if(pkg.version!==VERSION||!html.includes('Muse AI (MCP Connector)'))throw Error('Versi atau dashboard tidak cocok.');
- for(const view of ['muse','wordpress','yield-studio','novel-studio','book-studio','series','book-publishing','market-research'])if(!html.includes('data-view="'+view+'"'))throw Error('Menu tidak lengkap: '+view);
+ for(const view of ['muse','wordpress','yield-studio','novel-studio','book-studio','series','book-publishing','market-research','news-discovery'])if(!html.includes('data-view="'+view+'"'))throw Error('Menu tidak lengkap: '+view);
  const assets=[...new Set([...html.matchAll(/(?:src|href)="\/dashboard\/assets\/([a-z0-9.-]+)"/g)].map(m=>m[1]))];
- if(!assets.includes('app.js')||!assets.includes('style.css'))throw Error('Aset dashboard tidak lengkap.');
+ if(!assets.includes('app.js')||!assets.includes('style.css')||!assets.includes('mcp-access.js'))throw Error('Aset dashboard tidak lengkap.');
  for(const file of assets)if(!fs.statSync(safeFile(root,'lib/dashboard/public/'+file)).isFile())throw Error('Aset tidak ditemukan: '+file);
  return assets;
 }
@@ -89,9 +89,9 @@ async function main(){
  const rl=readline.createInterface({input:process.stdin,output:process.stdout});
  try{
  const fresh=process.argv.includes('--fresh');
- if(fresh){console.log('Instalasi source baru RC67 ke folder pilihan Anda. Tidak mengubah data home.');const input=(await rl.question('Folder instalasi baru (path lengkap): ')).trim().replace(/^"(.*)"$/,'$1');if(!input)throw Error('Folder belum dipilih.');if(await listener())throw Error('Server aktif pada port 1826. Hentikan dulu sebelum memasang instalasi baru.');if((await rl.question('Buat instalasi baru? (Y/N): ')).trim().toLowerCase()!=='y')return;const r=installFresh(input);console.log('BERHASIL: '+r.count+' file. Jalankan Install-and-Start.cmd di folder baru.');return;}
+ if(fresh){console.log('Instalasi source baru RC80 ke folder pilihan Anda. Tidak mengubah data home.');const input=(await rl.question('Folder instalasi baru (path lengkap): ')).trim().replace(/^"(.*)"$/,'$1');if(!input)throw Error('Folder belum dipilih.');if(await listener())throw Error('Server aktif pada port 1826. Hentikan dulu sebelum memasang instalasi baru.');if((await rl.question('Buat instalasi baru? (Y/N): ')).trim().toLowerCase()!=='y')return;const r=installFresh(input);console.log('BERHASIL: '+r.count+' file. Jalankan Install-and-Start.cmd di folder baru.');return;}
  const detected=detectWindows();
- console.log('Blogger Publisher Pro - Patch Kumulatif RC1-RC67');
+ console.log('Blogger Publisher Pro - Patch Kumulatif RC1-RC80');
  if(detected)console.log('Server aktif terdeteksi: '+detected);
  const input=await rl.question('Folder instalasi'+(detected?' (Enter = lokasi terdeteksi)':' (isi path lengkap)')+': ');
  const selected=input.trim().replace(/^"(.*)"$/,'$1')||detected;
