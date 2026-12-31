@@ -43,7 +43,9 @@ jobs:
           $exe = (Get-Command node.exe).Source
           $license = Join-Path (Split-Path $exe) 'LICENSE'
           $stage = Join-Path $env:RUNNER_TEMP 'bp-standalone'
-          node scripts/installer/stage-standalone.cjs "$stage" "$exe" "$license" "$PWD/node_modules"
+          $magick = Join-Path $env:RUNNER_TEMP 'bp-imagemagick'
+          & scripts/installer/fetch-imagemagick.ps1 -Destination "$magick"
+          node scripts/installer/stage-standalone.cjs "$stage" "$exe" "$license" "$PWD/node_modules" "$magick"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           "STAGE_DIR=$stage" >> $env:GITHUB_ENV
           $version = node -p "require('./package.json').version"
@@ -80,6 +82,15 @@ jobs:
           $node = Join-Path $target 'runtime\node.exe'
           & $node --version
           if ($LASTEXITCODE -ne 0) { throw 'Bundled Node failed' }
+          $magick = Join-Path $target 'runtime\imagemagick\magick.exe'
+          $webp = Join-Path $env:RUNNER_TEMP 'bp-image-smoke.webp'
+          & $magick -size 64x32 gradient:navy-white $webp
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path $webp)) { throw 'Bundled ImageMagick WebP failed' }
+          Push-Location $target
+          try {
+            & $node -e "const im=require('./lib/dashboard/image-processing');const c=im.capabilities();if(!c.serverOptimizer||c.source!=='bundled')process.exit(1); const b=require('node:fs').readFileSync(process.argv[1]);if(im.inspectBuffer(b).format!=='webp')process.exit(1)" "$webp"
+            if ($LASTEXITCODE -ne 0) { throw 'App failed to detect bundled ImageMagick' }
+          } finally { Pop-Location }
           $isolated = Join-Path $env:RUNNER_TEMP 'bp-test-user'
           New-Item -ItemType Directory -Force $isolated | Out-Null
           $env:USERPROFILE = $isolated
@@ -113,6 +124,9 @@ jobs:
           Compress-Archive -Path "$patch\*" -DestinationPath $lite
           $hash = (Get-FileHash -Algorithm SHA256 $lite).Hash.ToLowerInvariant()
           "$hash  $(Split-Path $lite -Leaf)" | Add-Content -Encoding ascii "dist\SHA256SUMS.txt"
+          $patch = Join-Path $env:RUNNER_TEMP 'bp-upgrade-universal'
+          node scripts/build-patch.cjs "$patch" (Join-Path $env:STAGE_DIR 'runtime\imagemagick')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           New-Item -ItemType Directory (Join-Path $patch 'runtime') | Out-Null
           Copy-Item (Join-Path $env:STAGE_DIR 'runtime\node.exe') (Join-Path $patch 'runtime\node.exe')
           Copy-Item (Join-Path $env:STAGE_DIR 'runtime\LICENSE.txt') (Join-Path $patch 'runtime\LICENSE.txt')
@@ -157,5 +171,5 @@ jobs:
             gh release upload "$tag" "$asset" "$patch" "$lite" dist/SHA256SUMS.txt --clobber
             gh release edit "$tag" --latest --prerelease=false
           else
-            gh release create "$tag" "$asset" "$patch" "$lite" dist/SHA256SUMS.txt --target "$GITHUB_SHA" --title "Blogger Publisher Pro $tag - Windows Standalone" --notes "Windows x64 standalone installer with bundled Node.js 24 and dependencies. Fresh installation in an empty folder; cumulative patch for existing installations. Release candidate pending full real-account UAT. Installer is not code-signed." --latest
+            gh release create "$tag" "$asset" "$patch" "$lite" dist/SHA256SUMS.txt --target "$GITHUB_SHA" --title "Blogger Publisher Pro $tag - Windows Standalone" --notes "Windows x64 standalone installer with bundled Node.js 24, ImageMagick 7 and dependencies. Fresh installation in an empty folder; cumulative patch for existing installations. Release candidate pending full real-account UAT. Installer is not code-signed." --latest
           fi

@@ -491,3 +491,31 @@ Recognizable pre-RC78 news drafts linked to surviving Muse task IDs require the 
 
 ### RC80 cumulative release
 Use the Lite cumulative patch with existing Node.js 24 LTS or the Universal Windows patch with a bundled patch runtime. Use the standalone Windows x64 EXE only for a new or empty directory. Stop the old dashboard (not the Cloudflare tunnel), back up the private home data and workspace, and use the real installation path. Never overwrite credentials or relocate the workspace using the patch. Confirm the runtime version via Verify-Dashboard.cmd. External provider and production acceptance tests remain separate.
+
+### RC93 news media workflow
+Muse may inspect permitted source markup with `discover_news_media`, prepare a credited image or official YouTube embed, authorized MP4 or source link using `preview_news_media`, and commit locally using `apply_news_media` with the preview token. Use `validate_article_media` before editorial review. Optional `transfer_authorized_news_video` requires Cloudinary credentials, declared permission, explicit user confirmation of CDN costs and an idempotency key; max 20 MiB direct MP4, no redirects, no YouTube downloads. Transfer returns a candidate Cloudinary JPG poster URL, not a verified or licensed thumbnail; transformation charges may apply. No direct Blogger native upload, HLS download, or automatic license/playback verification. Existing editorial and publication policy remains unchanged.
+
+### RC94 media health
+Use `check_news_media_health` (up to eight media, HEAD and YouTube status), `find_news_media_duplicates` (full workspace, exact URL/ID/gallery hash), `rank_news_media_candidates` (lexical metadata), `preview_news_media_fallback` (apply preview intentionally), `verify_published_news_media` (read-only LIVE API/raw HTML, optional), and `optimize_news_featured_image` (explicit rights to modify/reupload, CDN cost, idempotency key, ImageMagick 7). No playback or rights verification, no automatic republish. Network checks use public IPv4 pinned HTTPS, no redirects.
+
+### RC95 media monitoring
+The News Discovery dashboard can load a local workspace or single-blog media summary. The scoped MCP tool `get_news_media_monitor` returns the latest sample (50 local articles per blog) and saved evidence from explicit media URL and LIVE checks. Only counts and revision hashes are retained. Evidence becomes stale after 24 hours or article changes. No background fetch, no automatic repair or publication, no claim of factual verification, playback or licensing. Windows standalone and Universal patch builds include app-relative ImageMagick 7; Lite preserves any existing bundled runtime.
+
+### RC96 recurring media checks and repair worklist
+Enable independently per authorized blog. Each cycle starts with a due job, then allows 1–10 read-only checks globally serialized across blogs (one scheduled job per minute); interval 6–168 hours between cycles. Optional LIVE verification reads Blogger API and bounded public HTML. Previously checked evidence is refreshed after expiry or content changes. Failures defer the cycle; no automatic download, repair, upload or publication. The derived worklist uses current metadata and evidence and may change when checks expire. MCP tools: `get_news_media_schedule`, `configure_news_media_schedule` (full connector, confirmation for enable), `get_news_media_repair_queue`.
+
+### RC97 news workflow completion
+
+For a claimed news task, pass optional `newsMedia: {image, video}` to `complete_writing_task` with the same rights and embed metadata as `preview_news_media`. Gallery assets, when also provided, must match the structured image URL. A draft is saved only after validation. Existing editorial and queue settings still apply. `get_news_pipeline_status` and the news dashboard show advisory next steps and revision-bound health evidence; they do not certify the facts, rights or monetization eligibility.
+
+### RC98 multi-blog audit performance
+
+Repeated editorial scans reuse only phrase fingerprints (up to 500 entries, 12 million counted characters, 250,000 phrase keys). Content edits invalidate the affected entry immediately. Current exact checks, revision approvals and policy decisions are never cached. Missing legacy manuscripts are reported as incomplete coverage and require editorial review rather than crashing the scan. Task recovery uses a scoped one-pass index; no storage migration needed.
+
+### RC99 final stability audit
+
+Patch validation checks required source files, every file within the declared payload, Windows path aliases, symlinks (including dangling ones), package-lock version, and dashboard news-pipeline marker before writing. Integrity hashes detect damaged payloads but do not independently authenticate a publisher. Persisted media is revalidated before outgoing HTML is rendered; invalid recovered metadata is flagged for repair rather than injected into the article. The Windows executable build, actual OAuth sessions and live provider publication must still pass acceptance testing.
+
+### RC100 release and live acceptance
+
+See [RC100 release guide](docs/release-rc100.md) for upgrade, migration, and Muse/Codex validation. The Windows build workflow produces the full installer and universal ZIP only after build and smoke checks; the Lite ZIP excludes bundled binaries.

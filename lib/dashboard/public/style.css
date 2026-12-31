@@ -28,3 +28,5 @@
 .longform-cover-canvas{display:block;width:min(100%,320px);height:auto;border:1px solid var(--line,#d5dce3);border-radius:8px}.longform-cover-canvas[hidden]{display:none}
 
 #media-local-preview{max-width:100%;height:auto;border-radius:8px;}
+
+.monitor-news-row{padding:12px 0;border-bottom:1px solid var(--border,#e5e7eb)}.monitor-news-row p{margin:5px 0 8px;overflow-wrap:anywhere}.monitor-news-row button{width:auto}

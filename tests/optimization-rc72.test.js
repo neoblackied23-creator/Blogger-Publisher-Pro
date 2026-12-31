@@ -12,7 +12,7 @@ test('RC72 catalog focus preserves legacy catalog, exact schemas, permissions an
  const list=async(query,key)=>{const r=await invoke(query,'tools/list',{},key);assert.equal(r.status,200);return (await r.json()).result.tools;};
  const tool=async(query,name,args={},key)=>{const r=await invoke(query,'tools/call',{name,arguments:args},key);assert.equal(r.status,200);return (await r.json()).result;};
  try{
-  const all=await list(''),focused=await list('?group=blogger');assert.equal(all.length,335);assert.ok(focused.length<all.length/2);
+  const all=await list(''),focused=await list('?group=blogger');assert.equal(all.length,351);assert.ok(focused.length<all.length/2);
   assert.ok(focused.some(t=>t.name==='list_tool_groups'));assert.ok(focused.some(t=>t.name==='create_draft'));
   for(const t of focused)assert.deepEqual(t,all.find(x=>x.name===t.name));
   const {Client}=require('@modelcontextprotocol/sdk/client/index.js'),{StreamableHTTPClientTransport}=require('@modelcontextprotocol/sdk/client/streamableHttp.js');
@@ -22,8 +22,16 @@ test('RC72 catalog focus preserves legacy catalog, exact schemas, permissions an
   assert.equal(cap.full.bytes,Buffer.byteLength(JSON.stringify({tools:all})));assert.equal(cap.groups.find(x=>x.group==='blogger').bytes,Buffer.byteLength(JSON.stringify({tools:focused})));
   console.log('Full schema bytes:',cap.full.bytes,'Blogger focus:',cap.groups.find(x=>x.group==='blogger').bytes,'tools:',focused.length);
   const names=(await tool('?group=blogger','list_tool_groups',{group:'blogger',namesOnly:true})).structuredContent.data;assert.ok(names.tools.every(t=>Object.keys(t).length===1));
-  assert.equal(names.groups.reduce((n,x)=>n+x.count,0),335);
+  assert.equal(names.groups.reduce((n,x)=>n+x.count,0),351);
   assert.ok(!(await list('?group=blogger',read)).some(t=>t.name==='create_draft'));
+  const scoped=await list('?group=blogger',read),allRead=await list('',read);
+  const diag=(await tool('?group=blogger','list_tool_groups',{},read)).structuredContent.data.catalog;
+  assert.equal(diag.authorizedToolCount,allRead.length);assert.equal(diag.advertisedToolCount,scoped.length);assert.equal(diag.serverToolCount,351);assert.equal(diag.focus,'blogger');
+  assert.equal(diag.advertisedSchemaSha256,require('node:crypto').createHash('sha256').update(JSON.stringify({tools:scoped})).digest('hex'));
+  assert.equal((await tool('?group=blogger','get_mcp_capabilities',{},read)).structuredContent.error.code,'FORBIDDEN');
+  const fullFocused=(await tool('?group=blogger','get_mcp_capabilities')).structuredContent.data;
+  assert.equal(fullFocused.toolCount,all.length);assert.equal(fullFocused.catalog.advertisedToolCount,focused.length);assert.equal(fullFocused.catalog.clientCacheVerified,false);
+
   assert.equal((await tool('?group=system','create_draft',{...scope,title:'Allowed outside discovery',body:'Created'},read)).structuredContent.error.code,'FORBIDDEN');
   const created=(await tool('?group=system','create_draft',{...scope,title:'Allowed outside discovery',body:'Created'})).structuredContent.data;assert.equal(created.status,'draft');
   assert.equal((await invoke('?group=invalid','tools/list')).status,400);

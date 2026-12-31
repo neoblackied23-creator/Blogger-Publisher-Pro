@@ -92,3 +92,80 @@ test('RC79 scheduler discards in-flight discovery after stop or reconfiguration'
  auto.configure({...b,enabled:false},now);finish({candidates:[]});await pending2;
  assert.equal(s.read('muse-tasks',[]).length,count);
 });
+test('RC81 news task requests featured image and renders it once, rejects cross-blog asset',()=>{
+ const media=require('../lib/dashboard/media');
+ const task=news.createTask({...a,topic:'Park restoration and community participation'});
+ assert.equal(task.postProcess.featuredImage,true);
+ assert.match(task.editorialPrompt,/imageAssetId/);
+ assert.match(task.editorialPrompt,/editorial illustration/);
+ const img=media.register({...a,title:'Park illustration',alt:'Illustration of a neighborhood park',url:'https://images.example/park.jpg',rightToUse:true});
+ const wrong=media.register({...b,title:'Wrong scope',alt:'An image',url:'https://images.example/other.jpg',rightToUse:true});
+ const claim=muse.claim(task.id),input={id:task.id,leaseToken:claim.leaseToken,title:'Residents discuss park restoration funding',body:'[Public record](https://example.org/park) describes the park proposal.'};
+ assert.throws(()=>muse.complete({...input,imageAssetId:wrong.id}),/Aset tidak ditemukan/);
+ const item=muse.complete({...input,imageAssetId:img.id});
+ assert.equal(item.featuredImageUrl,img.url);assert.equal(item.featuredImageAlt,img.alt);
+ assert.equal(item.generationReport.featuredImage,'selected');assert.equal(item.status,'draft');
+ const html=s.renderArticle(item,{hero:true}).html;
+ assert.equal((html.match(/<img\b/g)||[]).length,1);assert.ok(html.includes(img.url));assert.ok(html.includes(img.alt));
+ assert.equal(review.status({...a,id:item.id}).approved,false);
+});
+test('RC81 missing news image remains draft and visible advisory, legacy pending task gains prompt',()=>{
+ const t=news.createTask({...c,topic:'New library expansion consultation'});
+ s.mutate('muse-tasks',[],rows=>rows.map(x=>x.id===t.id?{...x,postProcess:{avoidDuplicate:true},editorialPrompt:'Legacy news task'}:x));
+ const claim=muse.claim(t.id);assert.equal(claim.postProcess.featuredImage,true);assert.match(claim.editorialPrompt,/imageAssetId/);
+ const item=muse.complete({id:t.id,leaseToken:claim.leaseToken,title:'Library expansion consultation opens',body:'[Public notice](https://example.org/library) outlines the consultation.'});
+ assert.equal(item.status,'draft');assert.equal(item.generationReport.featuredImage,'missing');assert.match(review.status({...c,id:item.id}).warnings.join(' '),/Featured image/);
+});
+test('RC83 editorial policy defaults manual, scopes properly, requires explicit auto opt-in',()=>{
+ const policy=require('../lib/dashboard/news-editorial-policy');
+ assert.equal(policy.get(a).mode,'manual');assert.equal(policy.get(a).inherited,true);
+ assert.throws(()=>policy.save({...a,mode:'auto'}),/Konfirmasi/);
+ assert.throws(()=>policy.save({...a,mode:'wrong'}),/tidak valid/);
+ policy.save({...a,mode:'assisted'});assert.equal(policy.get(a).mode,'assisted');assert.equal(policy.get(b).mode,'manual');
+ policy.save({mode:'auto',confirm:true});assert.equal(policy.get(b).mode,'auto');assert.equal(policy.get(a).mode,'assisted');
+ assert.throws(()=>policy.save({...a,inherit:true}),/Konfirmasi/);
+ policy.save({...a,inherit:true,confirm:true});assert.equal(policy.get(a).mode,'auto');
+ policy.save({mode:'manual'});assert.equal(policy.get(a).mode,'manual');
+});
+test('RC83 removes redundant navigation only, preserves source section and article content',()=>{
+ const n=require('../lib/dashboard/news-content');
+ const body='Intro.\n\n## Actual analysis\nEvidence.\n\n## What Readers Should Watch Next\nSuggested other article.\n\n## Sources\n[Source](https://city.example)';
+ const cleaned=n.clean(body);assert.doesNotMatch(cleaned,/Watch Next|Suggested other/);assert.match(cleaned,/Actual analysis/);assert.match(cleaned,/## Sources/);
+ assert.equal(n.clean('## Outlook\nFacts.'),'## Outlook\nFacts.');
+ assert.equal(n.clean('```md\n## Related News\n```'),'\x60\x60\x60md\n## Related News\n\x60\x60\x60');
+});
+test('RC83 Auto Publish queues explicitly requested eligible news, never fakes approval or bypasses blockers',()=>{
+ const policy=require('../lib/dashboard/news-editorial-policy'),media=require('../lib/dashboard/media'),ops=require('../lib/dashboard/operations');
+ policy.save({...c,mode:'auto',confirm:true});
+ const img=media.register({...c,title:'Transit illustration',alt:'Illustration of train station',url:'https://images.example/station.jpg',rightToUse:true});
+ const t=news.createTask({...c,topic:'Community rail timetable consultation',queue:true,confirm:true});
+ const cl=muse.claim(t.id);assert.equal(cl.editorialMode,'auto');assert.match(cl.editorialPrompt,/What Readers Should Watch Next/);
+ const item=muse.complete({id:t.id,leaseToken:cl.leaseToken,title:'Community rail timetable consultation details',body:'[Official notice](https://rail.example/consultation) outlines the draft timetable.\n\n## What Readers Should Watch Next\nRelated news list.',imageAssetId:img.id});
+ assert.equal(item.status,'queued');assert.doesNotMatch(item.body,/Watch Next/);
+ const r=review.status({...c,id:item.id});assert.equal(r.publishAllowed,true);assert.equal(r.approved,false);assert.equal(r.policyVerified,false);
+ assert.equal(ops.dryRun({...c,articleId:item.id,mode:'published'}).localChecksPassed,true);
+ const missing=s.saveArticle({...c,title:'Distinct story with missing image',body:'[Council notice](https://council.example/local) explains an unrelated proposal.'},undefined,{newsEditorial:{angle:'local'}});
+ assert.equal(review.status({...c,id:missing.id}).publishAllowed,false);assert.throws(()=>s.queueArticle(missing.id),/persetujuan editorial/);
+ const bad=s.saveArticle({...c,title:'No source news',body:'Unsupported story',featuredImageUrl:img.url,featuredImageAlt:img.alt},undefined,{newsEditorial:{angle:'news'}});
+ assert.equal(review.status({...c,id:bad.id}).publishAllowed,false);assert.throws(()=>s.queueArticle(bad.id),/risiko tinggi/);
+ policy.save({...c,mode:'manual'});assert.equal(ops.dryRun({...c,articleId:item.id,mode:'published'}).blockers.includes('NEWS_EDITORIAL_HOLD'),true);
+});
+test('RC83 assisted review automatically reports audit without granting approval',()=>{
+ const policy=require('../lib/dashboard/news-editorial-policy');policy.save({...b,mode:'assisted'});
+ const t=news.createTask({...b,topic:'Municipal library grant allocation',queue:true,confirm:true}),cl=muse.claim(t.id);
+ const item=muse.complete({id:t.id,leaseToken:cl.leaseToken,title:'Municipal library grant allocations announced',body:'[Official grant announcement](https://library.example/grants) contains further details.'});
+ assert.equal(item.status,'draft');const saved=s.read('muse-tasks',[]).find(x=>x.id===t.id);
+ assert.equal(saved.editorialAudit.mode,'assisted');assert.equal(saved.editorialAudit.publishAllowed,false);
+ policy.save({...b,mode:'manual'});
+});
+test('RC83 automatic news queue schedule is opt-in and respects current mode',async()=>{
+ const policy=require('../lib/dashboard/news-editorial-policy'),now=Date.now()+48*3600000;
+ auto.configure({...a,enabled:false},now);auto.configure({...b,enabled:false},now);
+ assert.throws(()=>auto.configure({...c,enabled:true,confirm:true,queueOnComplete:true},now),/Auto Publish/);
+ policy.save({...c,mode:'auto',confirm:true});
+ auto.configure({...c,enabled:true,confirm:true,queueOnComplete:true,intervalHours:6},now);
+ await auto.tick(now+6*3600000);
+ const task=s.read('muse-tasks',[]).find(x=>x.id===auto.status(c).lastResult.taskId);assert.equal(task.queueOnComplete,true);
+ policy.save({...c,mode:'manual'});await auto.tick(now+12*3600000);
+ const next=s.read('muse-tasks',[]).find(x=>x.id===auto.status(c).lastResult.taskId);assert.equal(next.queueOnComplete,false);
+});

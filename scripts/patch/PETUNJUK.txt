@@ -1,4 +1,4 @@
-BLOGGER PUBLISHER PRO — PATCH KUMULATIF RC1–RC80
+BLOGGER PUBLISHER PRO — PATCH KUMULATIF RC1–RC100
 0. Pilih ZIP Lite jika Node.js 24 LTS sudah terpasang; gunakan Universal jika belum.
 1. Extract ZIP ke folder sementara terpisah; jangan langsung timpa instalasi.
 2. Klik Apply-Patch.cmd (ZIP Universal menyertakan Node; ZIP Lite memakai Node yang sudah terinstal). Masukkan path aplikasi yang sebenarnya, atau Enter jika server aktif terdeteksi. Bukan folder workspace data jika terpisah.
@@ -16,7 +16,64 @@ INSTALASI BARU (opsional)
 - Node.js 24 LTS dan npm diperlukan; instalasi dependensi memerlukan akses registry npm.
 - Jangan gunakan instalasi baru untuk menimpa folder instalasi yang sudah berjalan.
 
-CATATAN RC80
+CATATAN RC82
+Format artikel Blogger default Justify; atur di Server & Integrasi > Article Formatting.
+Perubahan hanya diterapkan pada publikasi berikutnya, tidak otomatis mengedit postingan lama.
+RC81 featured image fix juga termasuk.
 - Perbarui review editorial berita RC78 karena hash persetujuan berubah di RC79.
 - Uji satu draft berita dan satu akun sebelum meningkatkan jadwal. Pemeriksaan lokal tidak menjamin persetujuan AdSense.
 - Standalone EXE untuk instalasi baru saja, bukan upgrade.
+
+CATATAN RC83
+- News Discovery > Mode editorial berita: Manual (default), Assisted, Auto Publish. Global atau blog terpilih.
+- Auto Publish tidak mengantrekan artikel lama. Antrean baru memerlukan pilihan eksplisit dan audit lokal.
+- Penulisan Muse menghindari bagian related news yang sudah ditampilkan template.
+- Jika BP_LOCKED, supervisor berhenti. Gunakan Recover-Blogger-Lock.cmd setelah memastikan proses lama berhenti.
+
+CATATAN RC84
+- News Discovery memfilter umur upload untuk kedua mode, juga preferensi bahasa. Metadata bahasa bukan verifikasi audio.
+- Centang Blog berita: semua artikel di Mode editorial berita untuk memasukkan draft/impor lama ke pemeriksaan. Default tidak berubah; label berita eksplisit juga dilindungi.
+- Review risiko tinggi wajib diselesaikan sebelum publikasi. Tidak ada posting otomatis akibat patch.
+
+CATATAN RC85–RC88
+- Indeks LIVE parsial setelah publikasi; lakukan sinkronisasi lengkap untuk arsip lama. Audit menampilkan permalink lama dan usulan URL terbaru berdasarkan Post ID, tanpa mengedit artikel LIVE.
+- Caption galeri diteruskan ke artikel; gunakan keterangan atau label ilustrasi AI yang benar. Caption inline memerlukan pemeriksaan.
+- list_tool_groups menampilkan jumlah tool server, key, fokus endpoint dan fingerprint skema. Refresh konektor Muse/Codex bila daftar client berbeda.
+- Versi sebelumnya tidak perlu dipasang terlebih dahulu; patch kumulatif mencakup semua perubahan sebelumnya.
+
+CATATAN RC89
+- SEO Analyzer hanya menerapkan deskripsi; rekomendasi tautan bersifat advisory.
+- Tautan otomatis hanya inline dengan anchor alami dan relevansi topik; tanpa heading Baca juga otomatis. Penempatan related manual tetap tersedia.
+
+CATATAN RC90
+- Advanced Rewrite/Humanizer membandingkan ekspresi numerik pada judul dan teks terlihat. Hasil heuristik, bukan verifikasi fakta.
+- Revisi berita dengan perubahan angka memerlukan preview terbaru dan konfirmasi eksplisit sebelum diterapkan sebagai draft. Untuk MCP, acknowledgeNumericChanges=true setelah pemeriksaan pengguna; tidak memublikasikan.
+- Audit sumber berita menampilkan perbedaan ekspresi numerik; catatan awal bukan daftar fakta lengkap.
+
+CATATAN RC91
+- Panduan editorial berita internasional berlaku pada brief, Muse, AI Writer berita dan revisi berita.
+- Audit judul dan lead bersifat saran. 5W+1H, kebenaran fakta dan hak gambar tetap memerlukan pemeriksaan; tidak ada persetujuan otomatis baru.
+
+CATATAN RC92
+- Sinkronisasi otomatis dibatasi 10 artikel per putaran, maksimal 3 akun berbeda berjalan bersamaan. Satu akun tidak diproses paralel dalam antrean batch.
+- Kegagalan sementara memakai retry bertahap, cursor tersimpan, dan jeda akun saat kuota. Indeks 5000 LIVE per blog tetap berlaku; hanya metadata lokal yang diperbarui.
+
+RC93: metadata gambar/video berita, embed YouTube resmi, MP4 berizin via Cloudinary, kredit & audit media lokal. Tidak ada download YouTube/HLS atau publikasi otomatis dari tool transfer.
+
+RC94: cek HEAD media, status embed YouTube, duplikat metadata antar-blog, preview fallback, audit markup LIVE, WebP berizin dengan ImageMagick 7. Tidak otomatis mengubah artikel LIVE.
+
+ImageMagick 7: patch Universal dengan runtime portable menyertakan engine di
+runtime\imagemagick di folder target; patch Lite tidak menyertakan engine
+dan tidak menghapus engine yang sudah ada. Tidak perlu mengubah PATH Windows.
+
+RC95: Monitoring media berita per blog dan lintas blog; pemeriksaan lokal tercatat, berlaku 24 jam atau sampai artikel berubah. Tidak ada publikasi otomatis.
+
+RC96: jadwal pemeriksaan media opt-in per blog, antrean rekomendasi dinamis, batas 1 pekerjaan terjadwal setiap menit. Tidak menerbitkan otomatis.
+
+RC97: penyelesaian tugas berita Muse dengan media terstruktur dalam satu draft, status kesiapan lokal.
+
+RC98: audit arsip lama tanpa crash, cache fingerprint frasa terbatas dengan invalidasi saat naskah berubah, rekonsiliasi tugas Muse terindeks per blog.
+
+RC99: validasi manifest dan path Windows, termasuk tautan rusak, file inti, serta kecocokan versi dependency lock.
+
+RC100: paket kumulatif, catatan rilis, dan panduan audit Muse/Codex. Paket Lite menggunakan Node yang sudah terpasang. Runtime Windows penuh dibangun melalui GitHub Actions.

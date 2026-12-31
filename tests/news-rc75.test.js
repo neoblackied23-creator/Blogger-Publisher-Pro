@@ -28,7 +28,7 @@ test('RC75 current video details preserve zero, missing count, restrict scope/id
  await assert.rejects(n.videoDetails({...scope,blogId:'bad',videoId:id},{fetcher}));
  await assert.rejects(n.videoDetails({...scope,videoId:'https://evil.example'},{fetcher}));
  await assert.rejects(n.videoDetails({...scope,videoId:id},{fetcher:async()=>{throw Error(key);}}),e=>!e.message.includes(key));
- const found=await n.discover({...scope,mode:'popular-chart'},{fetcher:async()=>reply([rec])});assert.equal(found.candidates[0].commentCount,42);
+ const found=await n.discover({...scope,mode:'popular-chart'},{now:Date.parse('2026-12-29T10:00:00Z'),fetcher:async()=>reply([rec])});assert.equal(found.candidates[0].commentCount,42);
 });
 test('RC75 Muse claim fetches live metadata and retains only video identity in saved task; failure never loses lease',async()=>{
  const task=n.createTask({...scope,topic:'News brief',videoUrl:'https://www.youtube.com/watch?v='+id});

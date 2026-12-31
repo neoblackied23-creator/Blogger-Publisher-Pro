@@ -20,9 +20,9 @@ test('RC74 official API search filters by recent uploads, returns real counts an
  await assert.rejects(n.discover(scope),/YOUTUBE_DATA_API_KEY/);
  await assert.rejects(n.discover(scope,{key:'fixture-secret',fetcher:async()=>{throw Error('fixture-secret');}}),e=>!e.message.includes('fixture-secret'));
 });
-test('RC74 popular chart labels scope and does not misrepresent its date window',async()=>{
- const out=await n.discover({...scope,mode:'popular-chart'},{key:'x',fetcher:async(url)=>{assert.equal(url.searchParams.get('chart'),'mostPopular');assert.equal(url.searchParams.has('publishedAfter'),false);return{ok:true,json:async()=>({items:[{id:'aaaaaaaaaaa',snippet:{title:'Chart video'},statistics:{}}]})};}});
- assert.equal(out.publishedAfter,null);assert.equal(out.candidates[0].viewCount,null);assert.equal(out.query,null);
+test('RC84 popular chart applies date window locally and does not misrepresent source scope',async()=>{
+ const out=await n.discover({...scope,mode:'popular-chart'},{key:'x',now:Date.parse('2026-12-29T12:00:00Z'),fetcher:async(url)=>{assert.equal(url.searchParams.get('chart'),'mostPopular');assert.equal(url.searchParams.has('publishedAfter'),false);return{ok:true,json:async()=>({items:[{id:'aaaaaaaaaaa',snippet:{title:'Chart video',publishedAt:'2026-12-28T10:00:00Z'},statistics:{}}]})};}});
+ assert.equal(out.publishedAfter,'2026-12-26T12:00:00.000Z');assert.equal(out.candidates[0].viewCount,null);assert.equal(out.query,null);
 });
 test('RC74 Muse receives independent research guidance, optional scoped dossier, no API key or auto publication required',()=>{
  const topic='International news update',videoUrl='https://www.youtube.com/watch?v=aaaaaaaaaaa';

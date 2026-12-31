@@ -45,3 +45,12 @@ test('studio log failure does not change successful publication result; bad blog
   assert.equal(s.getArticle(b.id).status,'uncertain');
  }finally{fs.rmdirSync(activity);}
 });
+
+test('RC83 server exits with dedicated lock code without deleting stale lock',()=>{
+ const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),{spawnSync}=require('node:child_process');
+ const home=fs.mkdtempSync(path.join(os.tmpdir(),'bp-lock-rc83-')),base=path.join(home,'.blogger-publisher'),lock=path.join(base,'server-worker.lock');
+ try{fs.mkdirSync(base);const record=JSON.stringify({pid:999999,createdAt:new Date().toISOString()});fs.writeFileSync(lock,record);
+ const r=spawnSync(process.execPath,[path.join(__dirname,'../bin/serve.js'),'--port=19826'],{env:{...process.env,HOME:home,USERPROFILE:home},encoding:'utf8',timeout:10000});
+ require('node:assert/strict').equal(r.status,73);require('node:assert/strict').match(r.stderr,/Workspace terkunci/);require('node:assert/strict').equal(fs.readFileSync(lock,'utf8'),record);
+ }finally{fs.rmSync(home,{recursive:true,force:true});}
+});

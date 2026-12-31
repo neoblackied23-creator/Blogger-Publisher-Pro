@@ -1,3 +1,119 @@
+## 1.6.0-rc.100
+
+- Cumulative release candidate covering RC1–RC100, including the RC97–99 media workflow, performance, and release integrity improvements.
+- Portable-path upgrade and fresh-install verification, release acceptance guide, and Windows x64 CI build recipe. Real-account acceptance remains pending.
+
+## 1.6.0-rc.99
+
+- Final release-candidate audit: refuse incomplete or ambiguous patch manifests, unlisted files, device paths and dangling symlinks; verify dependency lock and dashboard readiness marker before install.
+- Revalidate persisted news media before rendering outgoing HTML; report invalid data and hold automatic editorial publication until repaired.
+- Exercise real MCP schema and idempotent structured media completion in integration tests.
+
+## 1.6.0-rc.98
+
+- Bounded in-memory phrase fingerprint reuse for repeated cross-blog editorial audits; no decision caching.
+- Missing legacy archive manuscripts no longer crash duplicate review; warn and retain manual review for incomplete comparisons.
+- Scoped Muse task recovery uses a one-pass article index instead of repeated scans.
+
+## 1.6.0-rc.97
+
+- Muse news completion accepts validated structured image and video provenance in one draft write.
+- Scoped read-only news pipeline status exposes editorial gate, media evidence and next steps via MCP and dashboard. Existing queue policy remains intact.
+
+## 1.6.0-rc.96
+
+- Opt-in per-blog media check scheduler: one background job globally per minute, 6–168h interval, 1–10 checks per cycle. URL checks use existing bounded probes; optional LIVE check uses Blogger API and bounded public HTML. Reserve slots before requests, defer failures, cancel obsolete workers before further requests and evidence persistence.
+- Current scoped repair worklist derived from media metadata and fresh evidence. New authenticated dashboard and three MCP tools; scheduling configuration requires full connector and confirmation on enable.
+- No automatic repair, CDN upload, media download, publication or editorial-policy changes. Retain up to 4,000 count-only evidence records.
+
+## 1.6.0-rc.95
+
+- News media monitoring: read-only dashboard workspace summary and scoped MCP report, latest 50 local articles per selected blog, up to 100 blogs; separates missing metadata, confirmed URL/markup issues, partial evidence and recheck needs.
+- Persist bounded count-only snapshots from explicit URL checks and LIVE verification; invalidate on local revision changes or 24 hours. No remote polling, repairs, publication, or changes to editorial gate.
+- Windows installer and Universal patch workflow now include verified portable ImageMagick 7; Lite preserves the existing local runtime.
+
+## 1.6.0-rc.94
+
+- Bounded media HEAD checks with DNS pinning, no redirects and YouTube embeddable status; differentiated unreachable/inconclusive outcomes.
+- Exact scoped media URL/YouTube ID and stored image SHA reuse report across up to 1000 articles; lexical candidate ranking.
+- Preview-only video source-link or broken-thumbnail fallback, and read-only Blogger LIVE body/public markup inspection.
+- Authorized featured image optimization to WebP via existing optional ImageMagick 7 and gallery CDN upload, revision-safe preview, required confirmation and idempotency. Dashboard/Muse access; no auto republish.
+
+## 1.6.0-rc.93
+
+- News media provenance, supplied HTML discovery (OG, video/iframe, VideoObject), scoped draft preview/apply, safe generated YouTube embeds and authorized MP4 players with visible credit and source links. HLS is source-link only.
+- Optional VideoObject when sufficient licensed metadata exists; media revision invalidates approval. Muse prompts and dashboard editorial audit include media workflow.
+- Authorized direct MP4 to configured Cloudinary, 20 MiB cap, pinned public IPv4 TLS, no redirects, two concurrent transfers, explicit confirmation and required MCP idempotency key. No YouTube download, no native Blogger video upload or live playback verification.
+
+## 1.6.0-rc.92
+
+- Account-aware metadata scheduler: up to 3 concurrent batch jobs, 1 per account, automatic chunks of 10, staggered initial due times, reusable client per batch, persisted cursor and exponential retry with Retry-After/account rate-limit cooldown.
+- Retry a failed index refresh without replaying already reconciled manuscripts; obsolete scheduled snapshots cannot commit after stop/reconfigure/migration. Full-index operations have a separate concurrency cap. Avoid redundant unchanged index writes and repeated domain-store reads in internal-link matching.
+- 30-blog mocked workload, throttling, recovery and cancellation regression coverage. Manual sync remains read-only; no change to publication policy or per-blog 5,000 LIVE-post index cap.
+
+## 1.6.0-rc.91
+
+- Adapt the supplied Indonesian contributor news-release guide for international editorial writing: factual headline, lead, 5W+1H, inverted pyramid, language and context, source attribution, genuine bylines and authentic authorized visuals.
+- News discovery briefs, new and legacy Muse tasks, direct news writing and rewrites receive the guide. News audit presents headline/lead advisory metrics and manual editorial checks without altering publication policy.
+
+## 1.6.0-rc.90
+
+- Advanced Rewrite/Humanizer compare typed numeric expressions in title and visible article text (currencies, units, percentages, scales, signs, ranges and dates). URL paths, image attributes and code are ignored. Conservative comparison, not fact verification.
+- News revisions with detected changes require explicit numeric-review acknowledgement, confirmation and the current preview token before local application. Saving versions is never blocked. Non-news retains prior application flow.
+- News source-note audit adds typed numeric expression differences; incomplete notes are not proof of factual error. Muse research/writing prompts preserve numerical facts and qualifiers.
+
+## 1.6.0-rc.89
+
+- Shared conservative canonical internal-link ranking for SEO, MCP and dashboard. Ignore generic terms and label-only matches; require topic evidence.
+- Automatic draft augmentation is inline-only and may return zero links. SEO recommendations are advisory; the apply button updates only the description. Explicit manual related-section placement remains supported.
+- Regression coverage for BYD-like unrelated recommendations, linked targets and protected markup.
+
+## 1.6.0-rc.88
+
+- Cumulative release RC1–RC88. Preserve adjacent explicit caption when moving hero to the front, report inline caption limitations in editorial and gallery audit.
+- Regression checks for scoped catalog diagnostics, partial LIVE index and old permalink mapping, news classification, number hints and visible captions.
+- Existing installs use the portable cumulative patch; no automatic LIVE changes during installation.
+
+## 1.6.0-rc.87
+
+- MCP catalog diagnostics report server, authorized, advertised counts, bytes, schema fingerprint, version and focus. No claim that a client loaded all advertised tools.
+- Capabilities respect the connector's authorization profile; dashboard continues to show full catalog. No extra tools or broadened permissions.
+- Catalog guidance explicitly acknowledges editorial policy.
+
+## 1.6.0-rc.86
+
+- Fact hints extract visible article numbers, ignoring URLs and HTML attributes; still not factual verification.
+- Preserve explicitly supplied gallery featured caption through Muse completion, featured-image preview/apply, manuscript metadata and news approval digest. Render escaped visible caption once for a standalone hero; existing inline image captions require review. No invented image credit.
+- Studio editor and MCP article metadata expose caption.
+
+## 1.6.0-rc.85
+
+- Incremental known LIVE post index updated after confirmed Blogger publication, import, recovery, and metadata sync; partial indexes remain distinct from complete snapshots.
+- Preserve up to ten observed permalink aliases per remote post ID, report stale links and current replacements without rewriting LIVE articles or assuming redirects.
+- News automatic internal links require stronger relevance and natural anchor placement; no automatic related section.
+
+## 1.6.0-rc.84
+
+- Apply upload age filter to both YouTube discovery modes; bounded 50-item sample, no stale backfill. Prefer, strict metadata-match, or any source language; report evidence and title hints, not speech or factual verification.
+- Optional whole-blog news classification, explicit newsArticle flag, and unambiguous news labels. News provenance survives edits; existing ordinary blogs retain unclassified scope. High-risk news remains blocked in all modes.
+- No remote writes or automatic publication caused by upgrading.
+
+## 1.6.0-rc.83
+
+- Global/per-blog news editorial modes: manual (default), assisted audit, and opt-in Auto Publish. Original local risk gates and explicit publish/queue authorization remain.
+- News scheduled tasks can opt into queue-on-completion; distribution remains draft-only. Local checks are not factual, rights or AdSense verification.
+- Muse news prompts omit generic related-news sections; newly generated Markdown removes named redundant sections, preserving other headings and source sections. Existing live posts are not changed.
+- Stop supervisor restart loop on BP_LOCKED; bundle conservative lock recovery CMD.
+
+## 1.6.0-rc.82
+- Blogger Studio publication formatting: default justified prose, centered standalone images, responsive image and table markup, paragraph spacing and line height. Authenticated global defaults and per-blog override in Server & Integrasi. Existing posts are unchanged until explicitly updated. WordPress, Yield, legacy and book export unchanged.
+- Includes RC81 news featured image workflow.
+
+## 1.6.0-rc.81
+- News Discovery requests a featured image by default for manual, scheduled and distributed Muse news tasks. Legacy pending tasks gain image instructions on claim.
+- Muse can supply an authorized same-blog gallery image during completion; featured URL and alt text render once in the Blogger article. Missing media remains a local draft and is flagged in editorial review.
+- No paid image generation without authorization, no automatic image scraping, and no automatic public updates.
+
 ## 1.6.0-rc.80
 - Cumulative RC1–RC80 release packaging, including international news workflows, editorial review, blog-domain detection, MCP and storage hardening.
 - Portable patch validation, fresh installation guard, source backups, version-aware dashboard checks and Windows x64 standalone CI build.

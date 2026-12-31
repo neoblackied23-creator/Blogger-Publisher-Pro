@@ -12,4 +12,4 @@ if (isNaN(rawPort) || rawPort < 1024 || rawPort > 65535) {
   process.exit(1);
 }
 
-startApiServer(rawPort);
+try{startApiServer(rawPort);}catch(e){if(e.code!=='BP_LOCKED')throw e;console.error('Workspace terkunci. Hentikan proses pemilik lock dan periksa recovery sebelum menjalankan Recover-Blogger-Lock.cmd.');process.exitCode=73;}

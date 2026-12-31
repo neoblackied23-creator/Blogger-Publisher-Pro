@@ -461,7 +461,7 @@ test('RC21 catalog matches advertised schemas; invalid nested arguments are reje
  const client=new Client({name:'audit-fixture',version:'1.0.0'}),transport=new StreamableHTTPClientTransport(new URL(base+'/mcp'),{requestInit:{headers:{Authorization:'Bearer '+key}}});
  const scope={accountId:'alpha',blogId:'1'};
  try{await client.connect(transport);const tools=(await client.listTools()).tools,cap=await client.callTool({name:'get_mcp_capabilities',arguments:{}}),catalog=JSON.parse(cap.content[0].text);
- assert.equal(catalog.toolCount,335);assert.equal(catalog.toolCount,tools.length);assert.equal(new Set(tools.map(x=>x.name)).size,tools.length);
+ assert.equal(catalog.toolCount,351);assert.equal(catalog.toolCount,tools.length);assert.equal(new Set(tools.map(x=>x.name)).size,tools.length);
  assert.equal((await fetch(base+'/dashboard/api/studio/mcp-capabilities')).status,401);const dashboard=await(await req('/dashboard/api/studio/mcp-capabilities')).json();assert.deepEqual(dashboard,catalog);
  const count=s.listArticles().length;const bad=[['create_draft',{...scope,title:'invalid',body:'Body',labels:'string'}],['create_draft',{...scope,title:'invalid',body:'Body',unexpected:true}],['save_super_page',{...scope,title:'RC21 invalid page',blocks:[{type:'link',label:'Go',url:'https://example.org',affiliate:'false'}]}],['save_content_plan',{...scope,name:'bad',niche:'Tech',startDate:'2027-01-01',items:[{topic:'bad',role:'bad'}]}],['upload_media_asset',{...scope,title:'bad upload',base64:'ZmFrZQ==',rightToUse:'true'}],['list_writing_tasks',{accountId:'alpha'}]];
  for(const [name,args] of bad){const r=await client.callTool({name,arguments:args});assert.equal(r.isError,true,name);assert.doesNotMatch(JSON.stringify(r),/refresh_token|fixture-key/);}
@@ -634,7 +634,7 @@ test('RC25 actual server ImageMagick optimization when present; animated inputs 
  const animated='R0lGODlhAgACAPAAAP8AAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQACgAAACwAAAAAAgACAAACAoRRACH5BAAKAAAALAAAAAACAAIAgAAA/wAAAAIChFEAOw==';assert.equal(im.inspect({...t,base64:animated}).animated,true);await assert.rejects(()=>im.optimize({...t,base64:animated,format:'webp'}),/Animasi/);
  if(!im.capabilities().serverOptimizer){await assert.rejects(()=>im.optimize({...t,base64,format:'webp'}),/ImageMagick/);return;}
  for(const format of ['webp','jpeg','png']){const r=await im.optimize({...t,base64,format,maxEdge:320,quality:80});assert.equal(r.result.format,format);assert.equal(r.result.width,1);assert.equal(r.result.height,1);assert.equal(r.savedBytes,r.original.bytes-r.result.bytes);}
- const sample=require('node:child_process').execFileSync('magick',['-size','640x320','gradient:navy-white','png:-'],{timeout:10000,maxBuffer:1000000,windowsHide:true}).toString('base64');const resized=await im.optimize({...t,base64:sample,format:'webp',maxEdge:320});assert.equal(resized.result.width,320);assert.equal(resized.result.height,160);
+ const sample=require('node:child_process').execFileSync(im.resolveEngine().command,['-size','640x320','gradient:navy-white','png:-'],{timeout:10000,maxBuffer:1000000,windowsHide:true}).toString('base64');const resized=await im.optimize({...t,base64:sample,format:'webp',maxEdge:320});assert.equal(resized.result.width,320);assert.equal(resized.result.height,160);
 });
 test('RC25 heading placement and image audit are scoped and stale-safe',async()=>{
  const media=require('../lib/dashboard/media'),t={accountId:'beta',blogId:'2'},asset=media.list(t).find(x=>x.title==='RC25 measured image');
@@ -1131,7 +1131,7 @@ test('RC51–55 MCP replay, structured errors, metadata, pagination, health, gro
   assert.equal((await call('list_articles',{accountId:'beta',blogId:'2',query:'RC55 metadata',cursor:pag.nextCursor})).isError,true);
   assert.ok(Array.isArray((await call('list_articles',scope)).structuredContent.data));
   const h=(await call('health_check')).structuredContent.data;assert.equal(h.storageWritable,true);assert.equal(h.bloggerAccounts,2);assert.equal(h.remoteConnectivityVerified,false);
-  const groups=(await call('list_tool_groups',{group:'blogger'})).structuredContent.data;assert.equal(groups.groups.reduce((n,g)=>n+g.count,0),335);assert.ok(groups.tools.some(x=>x.name==='create_draft'));assert.ok(!groups.tools.some(x=>x.name==='publish_social_now'));
+  const groups=(await call('list_tool_groups',{group:'blogger'})).structuredContent.data;assert.equal(groups.groups.reduce((n,g)=>n+g.count,0),351);assert.ok(groups.tools.some(x=>x.name==='create_draft'));assert.ok(!groups.tools.some(x=>x.name==='publish_social_now'));
   const w=(await call('get_publishing_workflow_status',{...scope,articleId:a.id})).structuredContent.data;assert.equal(w.article.id,a.id);assert.equal(w.article.remoteUrl,null);assert.equal(w.remoteConnectivityVerified,false);
   assert.equal((await call('get_publishing_workflow_status',{accountId:'beta',blogId:'2',articleId:a.id})).isError,true);
  }finally{await client.close();}
@@ -1154,17 +1154,17 @@ test('RC63 publish normalizes duplicate title, headings and explicit featured im
  const a=s.saveArticle({...t,title,body,featuredImageUrl:image});let html;
  const fake=()=>({posts:{insert:async x=>{html=x.requestBody.content;return{data:{id:'rc63-render',url:'https://example.org/rc63-render'}};}}});
  await s.publishArticle(a.id,'draft',fake);
- assert.match(html,/^<p><img[^>]*alt="Specific alt"/);assert.doesNotMatch(html,/<h1>/);assert.doesNotMatch(html,/An Original/);assert.match(html,/<h2>Different opening<\/h2>/);assert.match(html,/<h2>More details<\/h2>/);assert.match(html,/&lt;h1&gt;Example&lt;\/h1&gt;/);assert.equal((html.match(/hero\.jpg/g)||[]).length,1);assert.equal(s.getArticle(a.id).body,body);
+ assert.match(html,/^<p(?: [^>]*)?><img[^>]*alt="Specific alt"/);assert.doesNotMatch(html,/<h1>/);assert.doesNotMatch(html,/An Original/);assert.match(html,/<h2(?: [^>]*)?>Different opening<\/h2>/);assert.match(html,/<h2(?: [^>]*)?>More details<\/h2>/);assert.match(html,/&lt;h1&gt;Example&lt;\/h1&gt;/);assert.equal((html.match(/hero\.jpg/g)||[]).length,1);assert.equal(s.getArticle(a.id).body,body);
  const wp=s.renderArticle({title:'Title',body:'<h1>Title</h1><h3>New</h3>\n\nText'});assert.match(wp.html,/<h2>New<\/h2>/);assert.doesNotMatch(wp.html,/<h1>/);
- const missing=s.renderArticle({title,body:'Intro',featuredImageUrl:image},{hero:true});assert.equal(missing.changes.featuredImage,'inserted');assert.match(missing.html,/^<p><img/);
+ const missing=s.renderArticle({title,body:'Intro',featuredImageUrl:image},{hero:true});assert.equal(missing.changes.featuredImage,'inserted');assert.match(missing.html,/^<p(?: [^>]*)?><img/);
  const op=require('../lib/dashboard/operations').dryRun({...t,articleId:a.id});assert.equal(op.formatChanges.removedTitle,1);
 });
 test('RC63 Blogger LIVE metadata pagination feeds scoped suggestions, audit and preview without importing posts',async()=>{
  const t={accountId:'alpha',blogId:'1'},other={accountId:'beta',blogId:'2'},idx=require('../lib/dashboard/remote-link-index'),il=require('../lib/dashboard/internal-links'),before=s.listArticles().length;
  const item=(id,title,status='LIVE',blogId='1')=>({id,title,status,blog:{id:blogId},url:'https://example.org/'+id,labels:['Energy']});
- let calls=0;
+ const otherBefore=idx.status(other).count;let calls=0;
  const fake=()=>({posts:{list:async p=>{calls++;assert.deepEqual(p.status,['live']);assert.equal(p.fetchBodies,false);return {data:p.pageToken?{items:[item('old-energy','Energy saving guide'),item('draft-energy','Energy draft','DRAFT'),item('cross-blog','Energy other','LIVE','2')]}:{items:[item('old-utility','Utility bills guide')],nextPageToken:'page2'}};}}});
- assert.equal((await idx.sync(t,fake)).count,2);assert.equal(calls,2);assert.equal(s.listArticles().length,before);assert.equal(idx.status(other).count,0);
+ assert.equal((await idx.sync(t,fake)).count,2);assert.equal(calls,2);assert.equal(s.listArticles().length,before);assert.equal(idx.status(other).count,otherBefore);
  const a=s.saveArticle({...t,title:'Utility bills and energy saving',body:'Utility bills can change.\n\nEnergy saving guide can help.\n\n[Existing](https://example.org/old-utility)'});
  const args={...t,id:a.id},audit=il.audit(args);assert.equal(audit.links[0].kind,'known-article');assert.equal(audit.summary.unknown,0);
  const suggestions=il.suggest(args).suggestions;assert.ok(suggestions.some(x=>x.title==='Energy saving guide'));assert.ok(!suggestions.some(x=>/draft|other|Utility bills guide/.test(x.title)));
@@ -1211,7 +1211,7 @@ test('RC65 featured image gallery preview is scoped, stale-safe and preserves bo
  assert.throws(()=>media.applyFeatured({...args,previewToken:p.previewToken}),/Konfirmasi/);
  assert.throws(()=>media.applyFeatured({...args,confirm:true,previewToken:'invalid'}),/preview baru/);
  const saved=media.applyFeatured({...args,confirm:true,previewToken:p.previewToken});assert.equal(saved.body,a.body);assert.equal(saved.featuredImageUrl,asset.url);
- const rendered=s.renderArticle(saved,{hero:true});assert.match(rendered.html,/^<p><img[^>]+alt="Blue ceramic bowl"/);assert.equal((rendered.html.match(/rc65-bowl\.jpg/g)||[]).length,1);
+ const rendered=s.renderArticle(saved,{hero:true});assert.match(rendered.html,/^<p(?: [^>]*)?><img[^>]+alt="Blue ceramic bowl"/);assert.equal((rendered.html.match(/rc65-bowl\.jpg/g)||[]).length,1);
  assert.equal(media.auditImages(args).summary.publicationMissingAlt,0);
  const old=s.saveArticle({...saved,body:'Intro.\n\n![Existing alt]('+asset.url+')'},a.id);
  assert.match(s.renderArticle(old,{hero:true}).html,/alt="Existing alt"/);
@@ -1230,7 +1230,7 @@ test('RC65 thumbnail presets validate exact center-cropped output when server en
  const im=require('../lib/dashboard/image-processing'),t={accountId:'beta',blogId:'2'};
  assert.equal(im.options({}).preset,'fit');assert.deepEqual(im.capabilities().presets['blog-featured'],[1200,630]);assert.throws(()=>im.options({preset:'invalid'}),/Preset/);
  if(!im.capabilities().serverOptimizer)return;
- const sample=require('node:child_process').execFileSync('magick',['-size','640x320','gradient:navy-white','png:-'],{timeout:10000,maxBuffer:1000000,windowsHide:true}).toString('base64');
+ const sample=require('node:child_process').execFileSync(im.resolveEngine().command,['-size','640x320','gradient:navy-white','png:-'],{timeout:10000,maxBuffer:1000000,windowsHide:true}).toString('base64');
  for(const [preset,size] of Object.entries(im.presets)){if(!size)continue;const r=await im.optimize({...t,base64:sample,preset,format:'webp'});assert.deepEqual([r.result.width,r.result.height],size);assert.equal(r.result.format,'webp');assert.equal(r.preset,preset);}
 });
 
@@ -1286,4 +1286,93 @@ test('RC69 local and LIVE index timestamps prevent stale draft or unavailable po
   await s.syncKnownArticle({...t,articleId:a.id},()=>({posts:{get:async()=>({data:{...item,status:'DRAFT'}})}}));
   assert.ok(!il.suggest({...t,id:source.id}).suggestions.some(x=>x.url===item.url));
  }finally{s.write('remote-link-index',previous);s.write('articles',articlesBefore);}
+});
+
+test('RC82 scoped article formatting is authenticated, preserves drafts and applies at Blogger insert and patch',async()=>{
+ const path='/dashboard/api/studio/article-format', t={accountId:'beta',blogId:'2'},other={accountId:'alpha',blogId:'1'};
+ const g=(await (await req(path)).json()).format;
+ assert.equal(g.textAlign,'justify');
+ assert.equal((await fetch(base+path)).status,401);
+ assert.equal((await req(path,{...t,format:{...g,textAlign:'left; color:red'}})).status,400);
+ assert.equal((await req(path,{accountId:'beta',blogId:'1',format:g})).status,404);
+ const body='# Format Example\n\nA paragraph of text.\n\n![Hero](https://example.org/format.jpg)\n\n## Section\n\n| Column |\n| --- |\n| Value |';
+ const a=s.saveArticle({...t,title:'Format Example',body,featuredImageUrl:'https://example.org/format.jpg'});
+ let html,insert=0,patch=0;
+ const fake=()=>({posts:{insert:async({requestBody})=>{html=requestBody.content;insert++;return {data:{id:'rc82-format'}};},patch:async({postId,requestBody})=>{assert.equal(postId,'rc82-format');html=requestBody.content;patch++;return {data:{id:postId}};}}});
+ await s.publishArticle(a.id,'draft',fake);
+ assert.match(html,/text-align: justify; line-height: 1.65; margin-bottom: 1em/);
+ assert.match(html,/text-align: center/);assert.match(html,/max-width: 100%; height: auto/);assert.match(html,/overflow-x: auto/);
+ assert.match(html,/<h2 style="text-align: left;">Section<\/h2>/);assert.equal((html.match(/format\.jpg/g)||[]).length,1);
+ assert.doesNotMatch(html,/<h1/);assert.equal(s.getArticle(a.id).body,body);
+ const r=await req(path,{...t,format:{...g,textAlign:'left',imageAlign:'right',spacing:'0.75',responsiveTables:false}});
+ assert.equal(r.status,200);assert.equal((await r.json()).inherited,false);
+ assert.equal((await (await req(path+'?'+new URLSearchParams(other))).json()).format.textAlign,'justify');
+ await s.publishArticle(a.id,'draft',fake);assert.equal(insert,1);assert.equal(patch,1);assert.match(html,/text-align: left; line-height: 1.65; margin-bottom: 0.75em/);assert.doesNotMatch(html,/overflow-x: auto/);assert.match(html,/text-align: right/);
+ assert.equal((await (await req(path,{...t,inherit:true})).json()).inherited,true);
+ assert.equal(s.renderArticle(a,{hero:true}).changes.articleFormatting.profile.textAlign,'justify');
+ assert.equal(s.renderArticle(a).changes.articleFormatting,undefined);
+ assert.equal((await req('/dashboard/assets/article-format.js')).status,200);
+});
+
+test('RC95 media monitoring dashboard and MCP require auth, scoped access and local-only summary',async()=>{
+ const t={accountId:'alpha',blogId:'1'},other={accountId:'beta',blogId:'2'};
+ const a=s.saveArticle({...t,newsArticle:true,title:'RC95 alpha news',body:'A source link: https://example.net/'});
+ const b=s.saveArticle({...other,newsArticle:true,title:'RC95 private beta news',body:'Another report'});
+ const url='/dashboard/api/studio/news/media-monitor';
+ assert.equal((await fetch(base+url)).status,401);
+ const workspace=await (await req(url)).json();assert.ok(workspace.blogs.some(r=>r.blogId==='1'));assert.ok(workspace.blogs.some(r=>r.blogId==='2'));
+ const scoped=await (await req(url+'?'+new URLSearchParams(t))).json();
+ assert.ok(scoped.articles.some(r=>r.articleId===a.id));assert.ok(!scoped.articles.some(r=>r.articleId===b.id));
+ const auth=require('../lib/mcp/access').issue({label:'RC95 scoped monitor',profile:'blog-read',...t});
+ async function call(args){const r=await req('/mcp',{jsonrpc:'2.0',id:9501,method:'tools/call',params:{name:'get_news_media_monitor',arguments:args}},{Accept:'application/json, text/event-stream','X-API-Key':auth.key});assert.equal(r.status,200);return (await r.json()).result;}
+ const result=await call(t);assert.notEqual(result.isError,true);assert.ok(result.structuredContent.data.articles.some(x=>x.articleId===a.id));assert.doesNotMatch(JSON.stringify(result),/RC95 private beta news/);
+ assert.equal((await call(other)).structuredContent.error.code,'FORBIDDEN');
+ assert.match(await (await req('/')).text(),/id="news-monitor-refresh"/);
+});
+
+test('RC96 schedule and repair queue authenticated routes and MCP scopes; no implicit scheduling',async()=>{
+ const t={accountId:'alpha',blogId:'1'},other={accountId:'beta',blogId:'2'};
+ const draft=s.saveArticle({...t,newsArticle:true,title:'RC96 needs media',body:'News report'});
+ const schedule='/dashboard/api/studio/news/media-schedule',queue='/dashboard/api/studio/news/media-repair-queue',query='?'+new URLSearchParams(t);
+ assert.equal((await fetch(base+schedule+query)).status,401);assert.equal((await fetch(base+queue+query)).status,401);
+ assert.equal((await (await req(schedule+query)).json()).enabled,false);
+ assert.equal((await req(schedule,{...t,enabled:true})).status,400);
+ const r=await req(schedule,{...t,enabled:true,confirm:true,maxChecks:2,intervalHours:12});assert.equal(r.status,200);
+ assert.equal((await r.json()).enabled,true);
+ const list=await (await req(queue+query)).json();assert.ok(list.items.some(x=>x.articleId===draft.id));
+ const auth=require('../lib/mcp/access').issue({label:'RC96 scoped',profile:'blog-read',...t});
+ async function call(name,args,token=auth.key){const r=await req('/mcp',{jsonrpc:'2.0',id:9601,method:'tools/call',params:{name,arguments:args}},{Accept:'application/json, text/event-stream','X-API-Key':token});assert.equal(r.status,200);return (await r.json()).result;}
+ assert.equal((await call('get_news_media_schedule',t)).structuredContent.data.enabled,true);
+ assert.equal((await call('get_news_media_repair_queue',other)).structuredContent.error.code,'FORBIDDEN');
+ assert.equal((await call('configure_news_media_schedule',{...t,enabled:false})).structuredContent.error.code,'FORBIDDEN');
+ assert.equal((await call('configure_news_media_schedule',{...t,enabled:false},key)).structuredContent.data.enabled,false);
+ assert.match(await (await req('/')).text(),/id="news-media-schedule-save"/);
+});
+
+test('RC97 pipeline status is authenticated and scoped through HTTP and MCP',async()=>{
+ const t={accountId:'alpha',blogId:'1'},other={accountId:'beta',blogId:'2'};
+ const a=s.saveArticle({...t,newsArticle:true,title:'RC97 pipeline fixture',body:'A [source](https://publisher.example/news).'});
+ const route='/dashboard/api/studio/news/pipeline',args={...t,articleId:a.id};
+ assert.equal((await fetch(base+route+'?'+new URLSearchParams(args))).status,401);
+ assert.equal((await (await req(route+'?'+new URLSearchParams(args))).json()).articleId,a.id);
+ assert.equal((await req(route+'?'+new URLSearchParams({...other,articleId:a.id}))).status,404);
+ const auth=require('../lib/mcp/access').issue({label:'RC97 scoped',profile:'blog-read',...t});
+ async function call(args){const r=await req('/mcp',{jsonrpc:'2.0',id:9701,method:'tools/call',params:{name:'get_news_pipeline_status',arguments:args}},{Accept:'application/json, text/event-stream','X-API-Key':auth.key});return (await r.json()).result;}
+ assert.equal((await call(args)).structuredContent.data.articleId,a.id);
+ assert.equal((await call({...other,articleId:a.id})).structuredContent.error.code,'FORBIDDEN');
+ assert.match(await (await req('/')).text(),/id="news-pipeline-check"/);
+});
+
+test('RC99 actual MCP schema accepts structured news completion, rejects unsafe nested input, and retries without extra draft',async()=>{
+ const t={accountId:'alpha',blogId:'1'},muse=require('../lib/dashboard/muse'),news=require('../lib/dashboard/news-discovery');
+ const claim=muse.claim(news.createTask({...t,topic:'RC99 structured completion smoke test'}).id);
+ const input={id:claim.id,leaseToken:claim.leaseToken,title:claim.topic,body:'A distinct local news article references a [statement](https://publisher.example/report).',
+  newsMedia:{image:{url:'https://publisher.example/photo.jpg',sourceUrl:'https://publisher.example/report',publisher:'Fixture',credit:'Fixture author',rightToUse:true,permissionBasis:'Test license',alt:'Station exterior'},
+   video:{url:'https://youtu.be/abc123XYZ_9',sourceUrl:'https://publisher.example/report',publisher:'Fixture',credit:'Fixture author',mode:'youtube',embedAllowed:true,title:'Official recording'}}};
+ async function call(args){const r=await req('/mcp',{jsonrpc:'2.0',id:9901,method:'tools/call',params:{name:'complete_writing_task',arguments:args}},{Accept:'application/json, text/event-stream','X-API-Key':key});assert.equal(r.status,200);return (await r.json()).result;}
+ const invalid=await call({...input,newsMedia:{...input.newsMedia,extra:true}});assert.equal(invalid.isError,true);
+ assert.equal(s.listArticles().filter(x=>x.sourceTaskId===claim.id).length,0);
+ const first=await call(input);assert.notEqual(first.isError,true);const a=first.structuredContent.data;assert.equal(a.status,'draft');assert.equal(a.newsMedia.image.url,input.newsMedia.image.url);
+ const replay=await call(input);assert.equal(replay.structuredContent.data.id,a.id);assert.equal(s.listArticles().filter(x=>x.sourceTaskId===claim.id).length,1);
+ assert.match(s.renderArticle(a,{hero:true}).html,/youtube-nocookie\.com\/embed\/abc123XYZ_9/);
 });
